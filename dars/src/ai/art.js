@@ -49,7 +49,7 @@ export function sheet(ids, n, cell = 100) {
 }
 
 // ---- the five big pictures ----
-function brush(g) {
+export function brush(g) {
   g.lineJoin = g.lineCap = 'round';
   g.strokeStyle = INK;
   g.lineWidth = 9;

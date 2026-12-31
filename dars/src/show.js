@@ -14,6 +14,8 @@ import { AiStage } from './ai/stage.js';
 import { aiPanel } from './ai/panel.js';
 import { TalkStage } from './talk/stage.js';
 import { talkPanel } from './talk/panel.js';
+import { PaintStage } from './paint/stage.js';
+import { paintPanel } from './paint/panel.js';
 import { timePanel } from './time/panel.js';
 import { drawOver, flightSound, filmSound, Recorder, LOOKS } from './time/film.js';
 
@@ -150,6 +152,7 @@ export class Show {
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write() })
         : lesson === 'talk' ? new TalkStage(canvas, { small, calm, onChange: () => (this.sound.play('hop'), this.write()) })
+        : lesson === 'paint' ? new PaintStage(canvas, { small, calm, onChange: () => (this.sound.play('brush'), this.write()), onSound: (name) => this.sound.play(name) })
         : new Stage(canvas, { small, calm, onStop: (stop, slow) => slow && stop && this.sound.play(stop === 'screen' ? 'good' : 'hop') });
     } catch (error) {
       console.warn('no 3D on this device', error);
@@ -270,6 +273,10 @@ export class Show {
       const word = this.screen === 'write' && this.stage.told >= this.state.w.say.length ? this.stage.crateAt(e.offsetX, e.offsetY) : null;
       return void (word && this.act({ type: 'w.pick', word }));
     }
+    if (this.lesson === 'paint') {
+      const i = this.screen === 'safe' && this.state.p.q < 0 ? this.stage.mistakeAt(e.offsetX, e.offsetY) : -1;
+      return void (i >= 0 && this.act({ type: 'p.spot', i }));
+    }
     if (this.lesson === 'time') {
       if (this.stage.busy) return;
       if (this.screen === 'mach') {
@@ -341,11 +348,11 @@ export class Show {
     let timer = null;
     const send = () => {
       timer = null;
-      if (dots.length) this.act({ type: 'a.ink', d: dots });
+      if (dots.length) this.act({ type: this.lesson === 'paint' ? 'p.ink' : 'a.ink', d: dots });
       dots = [];
     };
     const stroke = (e) => {
-      const i = this.lesson === 'ai' && this.stage && e.target.tagName === 'CANVAS' && this.allowed() ? this.stage.dotUnder(e.offsetX, e.offsetY) : -1;
+      const i = (this.lesson === 'ai' || this.lesson === 'paint') && this.stage && e.target.tagName === 'CANVAS' && this.allowed() ? this.stage.dotUnder(e.offsetX, e.offsetY) : -1;
       if (i < 0) return (last = -1);
       const from = last < 0 ? i : last;
       const [x0, y0, x1, y1] = [from % SIDE, Math.floor(from / SIDE), i % SIDE, Math.floor(i / SIDE)];
@@ -442,6 +449,14 @@ export class Show {
       else p(b.glue > a.glue ? 'hop' : 'click');
       return;
     }
+    if (now.lesson === 'paint') {
+      const [a, b] = [old.p, now.p];
+      if (old.s !== now.s || a === b || b.ink !== a.ink) return;
+      if (b.v !== null && a.v === null) p(b.hits > a.hits ? 'good' : 'bad');
+      else if (b.found.length > a.found.length || (b.end && !a.end) || (b.same && !a.same) || (now.s === 0 && b.lv === 3 && a.lv === 2)) p('good');
+      else p(now.s === 0 ? 'brush' : 'click');
+      return;
+    }
     if (old.open !== now.open) p('open');
     if (now.sel && !old.sel) p('good');
     if (now.miss && now.miss.n !== old.miss?.n) p('bad');
@@ -457,7 +472,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : panel(state);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : panel(state);
     if (html === this.html) return;
     // the racing bar must not start again with every answer
     const running = state.race && !state.race.end && this.panel.querySelector('.time');

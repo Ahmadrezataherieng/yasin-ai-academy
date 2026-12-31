@@ -7,21 +7,23 @@ import { STOPS } from './stops.js';
 import { BITS_SCREENS, BITS_GUEST, initialBits, enterBits, reduceBits } from './bits/state.js';
 import { AI_SCREENS, AI_GUEST, initialAi, enterAi, reduceAi } from './ai/state.js';
 import { TALK_SCREENS, TALK_GUEST, initialTalk, enterTalk, reduceTalk } from './talk/state.js';
+import { PAINT_SCREENS, PAINT_GUEST, initialPaint, enterPaint, reducePaint } from './paint/state.js';
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
 export const SCREENS = ['box', 'parts', 'trip', 'power', 'race'];
-export const LESSONS = ['time', 'box', 'bits', 'ai', 'talk']; // in the order of the call
+export const LESSONS = ['time', 'box', 'bits', 'ai', 'talk', 'paint']; // in the order of the call
 export const PART_IDS = ['cpu', 'ram', 'ssd', 'gpu', 'board', 'psu', 'cooler'];
 export const RIDDLE_ORDER = ['ram', 'gpu', 'cooler', 'ssd', 'psu', 'board', 'cpu'];
 export const MAX_TEXT = 8;
 export const RACE_SECONDS = 20;
 
 export const initial = () => ({
-  lesson: 'box', // 'box' = inside the computer, 'time' = the time machine, 'bits' = zero and one, 'ai' = how a machine learns, 'talk' = how an AI talks
+  lesson: 'box', // 'box' = inside the computer, 'time' = the time machine, 'bits' = zero and one, 'ai' = how a machine learns, 'talk' = how an AI talks, 'paint' = how an AI paints and films
   t: initialTime(), // everything of the time machine
   b: initialBits(), // everything of zero and one
   a: initialAi(), // everything of how a machine learns; a.name is the robot's name in every lesson
   w: initialTalk(), // everything of how an AI talks
+  p: initialPaint(), // everything of how an AI paints and films
   s: 0, // screen index
   open: false, // side glass off?
   riddle: null, // part id that is being asked for
@@ -42,7 +44,7 @@ export const initial = () => ({
 
 const clean = (value) => String(value ?? '').replace(/[\u0000-\u001f]/g, '');
 
-export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, ai: AI_SCREENS, talk: TALK_SCREENS })[state.lesson] ?? SCREENS;
+export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, ai: AI_SCREENS, talk: TALK_SCREENS, paint: PAINT_SCREENS })[state.lesson] ?? SCREENS;
 
 function goTime(state, index) {
   const s = Math.max(0, Math.min(TIME_SCREENS.length - 1, index | 0));
@@ -64,7 +66,13 @@ function goTalk(state, index) {
   return s === state.s ? state : { ...state, s, w: enterTalk(state.w, TALK_SCREENS[s]) };
 }
 
+function goPaint(state, index) {
+  const s = Math.max(0, Math.min(PAINT_SCREENS.length - 1, index | 0));
+  return s === state.s ? state : { ...state, s, p: enterPaint(state.p, PAINT_SCREENS[s]) };
+}
+
 function goTo(state, index) {
+  if (state.lesson === 'paint') return goPaint(state, index);
   if (state.lesson === 'talk') return goTalk(state, index);
   if (state.lesson === 'ai') return goAi(state, index);
   if (state.lesson === 'bits') return goBits(state, index);
@@ -108,10 +116,14 @@ export function reduce(state, action) {
     const a = reduceAi(state.a, AI_SCREENS[state.s], action);
     return a === state.a ? state : { ...state, a };
   }
-  if (state.lesson === 'talk' && action?.type === 'a.name') return { ...state, a: reduceAi(state.a, '', action) };
+  if ((state.lesson === 'talk' || state.lesson === 'paint') && action?.type === 'a.name') return { ...state, a: reduceAi(state.a, '', action) };
   if (state.lesson === 'talk' && String(action?.type).startsWith('w.')) {
     const w = reduceTalk(state.w, TALK_SCREENS[state.s], action);
     return w === state.w ? state : { ...state, w };
+  }
+  if (state.lesson === 'paint' && String(action?.type).startsWith('p.')) {
+    const p = reducePaint(state.p, PAINT_SCREENS[state.s], action);
+    return p === state.p ? state : { ...state, p };
   }
   const screen = state.lesson === 'box' ? SCREENS[state.s] : '';
   switch (action?.type) {
@@ -191,7 +203,7 @@ export function reduce(state, action) {
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
-export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer', ...TIME_GUEST, ...BITS_GUEST, ...AI_GUEST, ...TALK_GUEST]);
+export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer', ...TIME_GUEST, ...BITS_GUEST, ...AI_GUEST, ...TALK_GUEST, ...PAINT_GUEST]);
 
 /** The i-th sum of a race: the same on every device, because it only depends on the seed. */
 export function question(seed, i) {

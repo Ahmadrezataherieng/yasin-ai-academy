@@ -62,4 +62,13 @@ The fifth lesson, `state.lesson === 'talk'`; its state is `state.w`, its actions
 - `stage.js`: a station at dusk; board = sentence, crates = possible next words, train = chosen words. `stage.told` is how many words of the story are out; the panel waits for it.
 - `panel.js`, `teach.js`, `script.js` as in the other lessons. A form in the show with `data-send` sends its text as that action. Test: `test/talk.test.mjs`, pictures: `test/talk-pictures.mjs`.
 
+## How an AI paints and films (`src/paint/`)
+
+The sixth lesson, `state.lesson === 'paint'`; its state is `state.p`, its actions start with `p.`. Five screens: riddles under the snow, the painter's class, painting, film, detective and safe use. Its last beat announces the duel with school questions.
+
+- `mind.js` is a real, small diffusion model (32 x 32 dots, eight words, about 240,000 numbers in `weights.js`, trained on Google's Quick, Draw! drawings, CC BY 4.0). The same number gives the same snow, so every device paints the same picture.
+- `painter.js` runs it in its own thread. `build.mjs` packs `worker.js` without the weights; the page hands them over, so they are in the file only once. `stage.step` is how many looks are on the canvas; the panel waits for it.
+- `frames.js`: three films painted beforehand by the same model with `node test/make-film.mjs` (about a minute), each once from one snow and once from twelve.
+- A sketch with the finger uses `paper()` in `show.js` like the fourth lesson, action `p.ink`. Test: `test/paint.test.mjs`, pictures: `test/paint-pictures.mjs`.
+
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).

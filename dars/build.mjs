@@ -8,8 +8,12 @@ const ARABIC = 'U+0600-06FF,U+0750-077F,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+
 const face = async (family, weight, path, range) =>
   `@font-face{font-family:${family};font-weight:${weight};font-display:swap;src:url(${await font(path)}) format("woff2");unicode-range:${range}}`;
 
+// The painter of the sixth lesson works in its own thread. Its network is in the page only once.
+const once = { name: 'once', setup: (b) => b.onLoad({ filter: /paint\/weights\.js$/ }, () => ({ contents: 'export const { TABLE, BYTES, DRAWINGS } = self.PAINTER;' })) };
+const painter = await build({ entryPoints: ['src/paint/worker.js'], bundle: true, minify: true, plugins: [once], format: 'iife', target: 'es2021', write: false });
+
 const [js, css, ...fonts] = await Promise.all([
-  build({ entryPoints: ['src/main.js'], bundle: true, minify: true, define: { VERSION: String(Math.floor(Date.now() / 1000)) }, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
+  build({ entryPoints: ['src/main.js'], bundle: true, minify: true, define: { PAINT_WORKER: JSON.stringify(painter.outputFiles[0].text), VERSION: String(Math.floor(Date.now() / 1000)) }, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
   build({ entryPoints: ['src/style.css'], minify: true, write: false }),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2', ARABIC),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2', 'U+0000-00FF'),

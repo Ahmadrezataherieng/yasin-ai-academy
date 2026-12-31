@@ -12,9 +12,11 @@ import { aiBeat, AI_NOTES } from './ai/script.js';
 import { aiControls } from './ai/teach.js';
 import { talkBeat, TALK_NOTES } from './talk/script.js';
 import { talkControls } from './talk/teach.js';
+import { paintBeat, PAINT_NOTES } from './paint/script.js';
+import { paintControls } from './paint/teach.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'ماشین زمان', box: 'توی کامپیوتر', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه' };
+const LESSON_NAMES = { time: 'ماشین زمان', box: 'توی کامپیوتر', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 /** The buttons that make sense right now. */
@@ -23,6 +25,7 @@ function controls(state) {
   if (state.lesson === 'bits') return bitsControls(state);
   if (state.lesson === 'ai') return aiControls(state);
   if (state.lesson === 'talk') return talkControls(state);
+  if (state.lesson === 'paint') return paintControls(state);
   switch (SCREENS[state.s]) {
     case 'box':
       return act({ type: 'open' }, state.open ? 'در رو ببند' : B.open, state.open ? '' : 'main');
@@ -161,7 +164,7 @@ export function teacher(root, hub) {
     const now = `${state.lesson} ${state.s} ${time ? state.t.way + JSON.stringify(state.t.pr) : ''}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES }[state.lesson] ?? NOTES;
+    const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES }[state.lesson] ?? NOTES;
     $('.which').value = state.lesson;
     root.querySelectorAll('[data-s]').forEach((b, i) => {
       b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
@@ -184,7 +187,7 @@ export function teacher(root, hub) {
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
     nextAction = b.next?.action;
     const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
@@ -292,7 +295,7 @@ export function teacher(root, hub) {
     }
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step) return dispatch({ type: 'go', s: state.s + step });
-    if (state.lesson === 'time' || state.lesson === 'ai' || state.lesson === 'talk') return;
+    if (['time', 'ai', 'talk', 'paint'].includes(state.lesson)) return;
     if (state.lesson === 'bits') {
       if (screensOf(state)[state.s] !== 'char') return;
       if (e.key === 'Backspace') dispatch({ type: 'b.rub' });

@@ -77,6 +77,7 @@ export class Sound {
   play(name) {
     const s = {
       click: () => this.tone(1900, 0.03, { type: 'square', gain: 0.05 }),
+      brush: () => this.tone(900 + Math.random() * 500, 0.12, { to: 300, type: 'triangle', gain: 0.035 }),
       hop: () => this.tone(420, 0.16, { to: 760, type: 'triangle' }),
       good: () => [523, 659, 784].forEach((f, i) => this.tone(f, 0.22, { delay: i * 0.08, type: 'triangle' })),
       bad: () => this.tone(210, 0.28, { to: 130, type: 'sawtooth', gain: 0.06 }),
