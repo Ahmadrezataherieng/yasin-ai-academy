@@ -5,19 +5,21 @@
 
 import { STOPS } from './stops.js';
 import { BITS_SCREENS, BITS_GUEST, initialBits, enterBits, reduceBits } from './bits/state.js';
+import { AI_SCREENS, AI_GUEST, initialAi, enterAi, reduceAi } from './ai/state.js';
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
 export const SCREENS = ['box', 'parts', 'trip', 'power', 'race'];
-export const LESSONS = ['time', 'box', 'bits']; // in the order of the call
+export const LESSONS = ['time', 'box', 'bits', 'ai']; // in the order of the call
 export const PART_IDS = ['cpu', 'ram', 'ssd', 'gpu', 'board', 'psu', 'cooler'];
 export const RIDDLE_ORDER = ['ram', 'gpu', 'cooler', 'ssd', 'psu', 'board', 'cpu'];
 export const MAX_TEXT = 8;
 export const RACE_SECONDS = 20;
 
 export const initial = () => ({
-  lesson: 'box', // 'box' = inside the computer, 'time' = the time machine, 'bits' = zero and one
+  lesson: 'box', // 'box' = inside the computer, 'time' = the time machine, 'bits' = zero and one, 'ai' = how a machine learns
   t: initialTime(), // everything of the time machine
   b: initialBits(), // everything of zero and one
+  a: initialAi(), // everything of how a machine learns
   s: 0, // screen index
   open: false, // side glass off?
   riddle: null, // part id that is being asked for
@@ -38,7 +40,7 @@ export const initial = () => ({
 
 const clean = (value) => String(value ?? '').replace(/[\u0000-\u001f]/g, '');
 
-export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS })[state.lesson] ?? SCREENS;
+export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, ai: AI_SCREENS })[state.lesson] ?? SCREENS;
 
 function goTime(state, index) {
   const s = Math.max(0, Math.min(TIME_SCREENS.length - 1, index | 0));
@@ -50,7 +52,13 @@ function goBits(state, index) {
   return s === state.s ? state : { ...state, s, b: enterBits(state.b, BITS_SCREENS[s]) };
 }
 
+function goAi(state, index) {
+  const s = Math.max(0, Math.min(AI_SCREENS.length - 1, index | 0));
+  return s === state.s ? state : { ...state, s, a: enterAi(state.a, AI_SCREENS[s]) };
+}
+
 function goTo(state, index) {
+  if (state.lesson === 'ai') return goAi(state, index);
   if (state.lesson === 'bits') return goBits(state, index);
   if (state.lesson === 'time') return goTime(state, index);
   const s = Math.max(0, Math.min(SCREENS.length - 1, index | 0));
@@ -87,6 +95,10 @@ export function reduce(state, action) {
   if (state.lesson === 'bits' && String(action?.type).startsWith('b.')) {
     const b = reduceBits(state.b, BITS_SCREENS[state.s], action);
     return b === state.b ? state : { ...state, b };
+  }
+  if (state.lesson === 'ai' && String(action?.type).startsWith('a.')) {
+    const a = reduceAi(state.a, AI_SCREENS[state.s], action);
+    return a === state.a ? state : { ...state, a };
   }
   const screen = state.lesson === 'box' ? SCREENS[state.s] : '';
   switch (action?.type) {
@@ -166,7 +178,7 @@ export function reduce(state, action) {
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
-export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer', ...TIME_GUEST, ...BITS_GUEST]);
+export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer', ...TIME_GUEST, ...BITS_GUEST, ...AI_GUEST]);
 
 /** The i-th sum of a race: the same on every device, because it only depends on the seed. */
 export function question(seed, i) {

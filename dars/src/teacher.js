@@ -1,20 +1,24 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
-import { SCREENS, PART_IDS, screensOf } from './state.js';
+import { SCREENS, LESSONS, PART_IDS, screensOf } from './state.js';
 import { NOTES, PARTS, BEFORE_CALL, BUTTONS as B } from './content.js';
 import { beat, NOTICES, RESCUE } from './script.js';
 import { fa, esc, measureRate } from './util.js';
 import { timeBeat, copies, FLOW_STEPS, TIME_BEFORE, TIME_NOTES } from './time/script.js';
 import { bitsBeat, BITS_NOTES } from './bits/script.js';
 import { bitsControls } from './bits/teach.js';
+import { aiBeat, AI_NOTES } from './ai/script.js';
+import { aiControls } from './ai/teach.js';
 import { timeControls } from './time/teach.js';
 
+const LESSON_NAMES = { time: 'ماشین زمان', box: 'توی کامپیوتر', bits: 'صفر و یک', ai: 'هوش مصنوعی' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 /** The buttons that make sense right now. */
 function controls(state) {
   if (state.lesson === 'time') return timeControls(state);
   if (state.lesson === 'bits') return bitsControls(state);
+  if (state.lesson === 'ai') return aiControls(state);
   switch (SCREENS[state.s]) {
     case 'box':
       return act({ type: 'open' }, state.open ? 'در رو ببند' : B.open, state.open ? '' : 'main');
@@ -43,7 +47,7 @@ export function teacher(root, hub) {
   root.innerHTML = `
     <header>
       <p class="knock" role="status" hidden>یاسین زد روی صفحه</p>
-      <div class="which" role="group" aria-label="کدوم درس"><button data-lesson="time">۱. ماشین زمان</button><button data-lesson="box">۲. توی کامپیوتر</button><button data-lesson="bits">۳. صفر و یک</button></div>
+      <select class="which" aria-label="کدوم درس">${LESSONS.map((id, i) => `<option value="${id}">${fa(i + 1)}. ${LESSON_NAMES[id]}</option>`).join('')}</select>
       <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart>درس از اول</button></div>
       <div class="links">
         <button class="chip" data-open><i></i><span>باز کردن نمایش روی مانیتور بزرگ</span></button>
@@ -148,8 +152,8 @@ export function teacher(root, hub) {
     const now = `${state.lesson} ${state.s} ${time ? state.t.way + JSON.stringify(state.t.pr) : ''}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES }[state.lesson] ?? NOTES;
-    root.querySelectorAll('[data-lesson]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lesson === state.lesson));
+    const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES }[state.lesson] ?? NOTES;
+    $('.which').value = state.lesson;
     root.querySelectorAll('[data-s]').forEach((b, i) => {
       b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
       b.innerHTML = `<b>${fa(i + 1)}</b>${notes[i].name}`;
@@ -161,7 +165,7 @@ export function teacher(root, hub) {
     $('.extra').innerHTML = `
       ${texts.length ? `<h2>برای کپی کردن</h2>${flow}${texts.map(([title, how, text], i) => `<div class="copy"><b>${title}</b><button data-text="${i}">کپی</button><p>${how}</p><pre dir="ltr">${esc(text)}</pre></div>`).join('')}` : ''}
       <p class="goal"><b>هدف این صفحه</b>${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
-      ${first && state.lesson !== 'bits' && (time || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
+      ${first && (time || state.lesson === 'box') && (time || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
       <h2>اگه پرسید</h2>${n.ask.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
       ${n.site ? `<p class="site"><a href="${n.site.url}" target="_blank" rel="noopener noreferrer">یه کلیک: ${n.site.name}</a>${n.site.text}</p>` : ''}
       <h2>اگه گیر کردی</h2>${RESCUE.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
@@ -171,7 +175,7 @@ export function teacher(root, hub) {
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
     nextAction = b.next?.action;
     const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
@@ -240,6 +244,10 @@ export function teacher(root, hub) {
     field.blur();
   });
 
+  $('.which').addEventListener('change', (e) => {
+    dispatch({ type: 'lesson', id: e.target.value });
+    e.target.blur();
+  });
   $('.do').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = e.target.elements.v;
@@ -250,7 +258,6 @@ export function teacher(root, hub) {
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.lesson) dispatch({ type: 'lesson', id: b.dataset.lesson });
     if (b.dataset.text) {
       const text = copies(hub.state)[+b.dataset.text][2];
       await navigator.clipboard.writeText(text).then(() => (b.textContent = 'کپی شد!'), () => getSelection().selectAllChildren(b.parentElement.querySelector('pre')));
@@ -267,7 +274,7 @@ export function teacher(root, hub) {
     if ('restart' in b.dataset) restart();
   });
   addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (['INPUT', 'SELECT'].includes(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const { state } = hub;
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -275,7 +282,7 @@ export function teacher(root, hub) {
     }
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step) return dispatch({ type: 'go', s: state.s + step });
-    if (state.lesson === 'time') return;
+    if (state.lesson === 'time' || state.lesson === 'ai') return;
     if (state.lesson === 'bits') {
       if (screensOf(state)[state.s] !== 'char') return;
       if (e.key === 'Backspace') dispatch({ type: 'b.rub' });

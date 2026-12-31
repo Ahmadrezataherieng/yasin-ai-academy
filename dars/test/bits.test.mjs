@@ -34,6 +34,10 @@ test('the green button leads through the whole lesson', () => {
       break;
     }
     const next = reduce(s, beat.next.action);
+    if (next.lesson === 'ai') { // the last moment leads to the next lesson
+      ended = true;
+      break;
+    }
     assert.notEqual(next, s, `stuck at «${beat.title}»`);
     s = next;
   }

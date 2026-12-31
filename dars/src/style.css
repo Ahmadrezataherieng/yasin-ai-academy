@@ -196,8 +196,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .phone:not(.mine) :is(.ticket, .hue, .pick, .ask) { pointer-events: none; }
 
 /* ---------- time machine: teacher ---------- */
-.which { display: flex; background: var(--soft); border-radius: 14px; padding: 4px; }
-.which button { font: 400 19px/1.4 Lalezar, Vazirmatn; padding: 6px 16px; white-space: nowrap; } .which [aria-pressed="true"] { background: #14504b; color: #fff; }
+.which { font: 400 21px/1.4 Lalezar, Vazirmatn; color: #14504b; background: var(--soft); border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; cursor: pointer; }
 .set { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; width: 100%; } .set > b { min-width: 4.4em; font-size: 15px; color: #6b6450; }
 .set button { padding: 5px 12px; font-size: 15px; } .do .set .main { background: #ffc04d; border-color: #d99a24; color: #2a1703; } .do .known { background: #dcefdd; }
 .do .hue { width: 38px; padding: 0; border: 0; background: var(--c); border-radius: 9em; } .do .hue[aria-pressed="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #14504b; }
@@ -219,3 +218,21 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .show:not(.wide)[data-lesson="bits"] .panel { gap: calc(var(--u) * 1); } .show:not(.wide)[data-lesson="bits"] .panel p { line-height: 1.55; }
 .show:not(.wide)[data-lesson="bits"] .mission { font-size: calc(var(--u) * 1.85); line-height: 1.55; }
 .show:not(.wide) .codes { gap: calc(var(--u) * .4); } .show:not(.wide) .codes li { padding-block: calc(var(--u) * .15); }
+
+/* ---------- how a machine learns ---------- */
+.show { --h0: #e8a13a; --h1: #3f9fd6; --h2: #d9568a; --h3: #6fb04a; }
+.panel .hot { color: var(--amber); }
+.meter { position: relative; width: 100%; height: calc(var(--u) * 3.8); border-radius: calc(var(--u) * 1.2); background: #071e1d; overflow: hidden; flex: none; }
+.meter i { position: absolute; inset-block: 0; inset-inline-start: 0; background: #2c8a5c; border-radius: inherit; }
+.panel.in .meter i { animation: fill .9s cubic-bezier(.2, .8, .2, 1); } @keyframes fill { from { width: 0; } }
+.meter b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--u) * 2.5)/1 Lalezar, Vazirmatn; padding-top: .15em; }
+.btn.small { font-size: calc(var(--u) * 1.75); padding: calc(var(--u) * .5) calc(var(--u) * 1.4); } .btn[aria-pressed="true"] { background: var(--amber); color: #2a1703; }
+.btn.heap { background: var(--c); color: #1b1408; } .heap small { opacity: .75; }
+.turn { display: flex; align-items: center; gap: calc(var(--u) * 1.1); } .turn .btn { min-width: 48px; }
+.knob { width: calc(var(--u) * 6); aspect-ratio: 1; border-radius: 9em; background: conic-gradient(#e2b566, #8a5a22, #f0cf8c, #8a5a22, #e2b566); position: relative; box-shadow: 0 0 0 calc(var(--u) * .35) #071e1d; transform: rotate(var(--a)); transition: transform .3s; }
+.knob::after { content: ''; position: absolute; left: 46%; top: 6%; width: 8%; height: 36%; border-radius: 9em; background: #2a1703; }
+.guess { display: grid; grid-template-columns: auto 1fr 3.2em; align-items: center; gap: calc(var(--u) * .7) calc(var(--u) * 1.2); width: 100%; font-weight: 750; font-size: calc(var(--u) * 2.1); }
+.guess i { height: calc(var(--u) * 2); border-radius: 9em; background: linear-gradient(to left, #7fb7b0 calc(var(--p) * 100%), #071e1d 0); } .guess .now { background: linear-gradient(to left, var(--amber) calc(var(--p) * 100%), #071e1d 0); }
+.guess b { font-variant-numeric: tabular-nums; }
+.show:not(.wide)[data-lesson="ai"] .panel { gap: calc(var(--u) * .9); } .show:not(.wide)[data-lesson="ai"] .panel p { font-size: calc(var(--u) * 2.15); line-height: 1.5; }
+.show:not(.wide)[data-lesson="ai"] .panel h1 { font-size: calc(var(--u) * 4.2); line-height: 1.15; } .show:not(.wide)[data-lesson="ai"] .mission { font-size: calc(var(--u) * 1.85); line-height: 1.55; }

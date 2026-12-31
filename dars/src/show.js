@@ -4,11 +4,14 @@ import { SCREENS, PART_IDS, screensOf, question, yearsFor, RACE_SECONDS } from '
 import { PARTS, MISSES, TRIP, TEXT, BUTTONS as B } from './content.js';
 import { Stage } from './stage/stage.js';
 import { STOPS } from './stops.js';
+import { SIDE } from './ai/mind.js';
 import { fa, esc, big, measureRate, keyCode, Sound } from './util.js';
 import { TimeStage, FILM_SECONDS } from './time/stage.js';
 import { BitsStage } from './bits/stage.js';
 import { solved } from './bits/state.js';
 import { bitsPanel } from './bits/panel.js';
+import { AiStage } from './ai/stage.js';
+import { aiPanel } from './ai/panel.js';
 import { timePanel } from './time/panel.js';
 import { drawOver, flightSound, filmSound, Recorder, LOOKS } from './time/film.js';
 
@@ -114,6 +117,7 @@ export class Show {
     if (role !== 'phone') addEventListener('keydown', (e) => this.key(e));
     this.watchPointer();
     this.lamps();
+    this.paper();
 
     link.on('state', (s) => this.render(s)).on('point', (m) => this.point(m));
     if (link.state) this.render(link.state);
@@ -142,6 +146,7 @@ export class Show {
       this.stage = lesson === 'time'
         ? new TimeStage(canvas, { small, calm, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
+        : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write() })
         : new Stage(canvas, { small, calm, onStop: (stop, slow) => slow && stop && this.sound.play(stop === 'screen' ? 'good' : 'hop') });
     } catch (error) {
       console.warn('no 3D on this device', error);
@@ -257,7 +262,7 @@ export class Show {
     }
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
-    if (e.target.tagName !== 'CANVAS' || !this.stage || this.lesson === 'bits') return; // lamps: see lamps()
+    if (e.target.tagName !== 'CANVAS' || !this.stage || this.lesson === 'bits' || this.lesson === 'ai') return; // see lamps() and paper()
     if (this.lesson === 'time') {
       if (this.stage.busy) return;
       if (this.screen === 'mach') {
@@ -322,6 +327,40 @@ export class Show {
     addEventListener('pointerup', () => (brush = null));
   }
 
+  /** Drawing on the big sheet: seen here at once, sent on in small bundles. */
+  paper() {
+    let last = -1;
+    let dots = [];
+    let timer = null;
+    const send = () => {
+      timer = null;
+      if (dots.length) this.act({ type: 'a.ink', d: dots });
+      dots = [];
+    };
+    const stroke = (e) => {
+      const i = this.lesson === 'ai' && this.stage && e.target.tagName === 'CANVAS' && this.allowed() ? this.stage.dotUnder(e.offsetX, e.offsetY) : -1;
+      if (i < 0) return (last = -1);
+      const from = last < 0 ? i : last;
+      const [x0, y0, x1, y1] = [from % SIDE, Math.floor(from / SIDE), i % SIDE, Math.floor(i / SIDE)];
+      const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+      const fresh = [];
+      for (let k = 0; k <= steps; k++) {
+        const dot = Math.round(y0 + ((y1 - y0) * k) / steps) * SIDE + Math.round(x0 + ((x1 - x0) * k) / steps);
+        fresh.push(dot, dot + 1, dot + SIDE, dot + SIDE + 1); // a pen two dots wide
+      }
+      last = i;
+      this.stage.wetInk(fresh);
+      dots = [...new Set([...dots, ...fresh])];
+      timer ??= setTimeout(send, 90);
+    };
+    this.root.addEventListener('pointerdown', (e) => {
+      last = -1;
+      stroke(e);
+    });
+    this.root.addEventListener('pointermove', (e) => last >= 0 && e.buttons && stroke(e));
+    addEventListener('pointerup', () => (last = -1));
+  }
+
   fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.().catch(() => {});
@@ -376,6 +415,17 @@ export class Show {
       else p('click');
       return;
     }
+    if (now.lesson === 'ai') {
+      const [a, b] = [old.a, now.a];
+      if (old.s !== now.s || a === b) return;
+      if (b.ink !== a.ink) return void (b.ink.every((r) => !r) && p('click'));
+      if (b.mine.length > a.mine.length || b.bot > a.bot) p('thud');
+      else if (b.prank && !a.prank) p('off');
+      else if (b.n > a.n || (b.k > a.k && b.k === 5) || (b.end && !a.end)) p('good');
+      else if (b.open && !a.open) p('bad');
+      else p('click');
+      return;
+    }
     if (old.open !== now.open) p('open');
     if (now.sel && !old.sel) p('good');
     if (now.miss && now.miss.n !== old.miss?.n) p('bad');
@@ -391,7 +441,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : panel(state);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : panel(state);
     if (html === this.html) return;
     // the racing bar must not start again with every answer
     const running = state.race && !state.race.end && this.panel.querySelector('.time');

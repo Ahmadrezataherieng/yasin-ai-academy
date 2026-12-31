@@ -43,4 +43,12 @@ A second lesson in the same page: `state.lesson` is `'box'` or `'time'`, everyth
 
 The third lesson, `state.lesson === 'bits'`; its state is `state.b`, its actions start with `b.`. Same form as the time machine: `state.js` (five screens: lamps, numbers, magic trick, letters, picture), `stage.js` (one board, always the same 80 light bulbs), `panel.js` (words in the show), `teach.js` and `script.js` (buttons, exact words and notes of the teacher). Test: `test/bits.test.mjs`, pictures: `test/bits-pictures.mjs`.
 
-A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a header button in `teacher.js`.
+## How a machine learns (`src/ai/`)
+
+The fourth lesson, `state.lesson === 'ai'`; its state is `state.a`, its actions start with `a.`. Five screens: rules that fail, supervised (six drawings named by the child, then a real exam), unsupervised (heaps), reward (penalty kicks at a hidden star), drawing.
+
+- `mind.js` is real learning, calculated on every device from the same seed: a network 196-20-3, k-means on two measurements, a robot with one knob. `drawings.js`: 600 drawings from Google's Quick, Draw! dataset (CC BY 4.0).
+- `art.js`, `robot.js`, `stage.js`: pictures, the robot, the cork wall and the pitch. Strokes are shown at once on the device that draws (`wetInk`) and sent in bundles (`a.ink`).
+- `panel.js`, `teach.js`, `script.js` as in the other lessons. Test: `test/ai.test.mjs`, pictures: `test/ai-pictures.mjs`.
+
+A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).
