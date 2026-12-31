@@ -38,3 +38,9 @@ A second lesson in the same page: `state.lesson` is `'box'` or `'time'`, everyth
 | `panel.js`, `teach.js` | buttons in the show and in the teacher window |
 
 `#solo&lesson=time` opens the lesson alone. A fresh teacher window starts with it.
+
+## Zero and one (`src/bits/`)
+
+The third lesson, `state.lesson === 'bits'`; its state is `state.b`, its actions start with `b.`. Same form as the time machine: `state.js` (five screens: lamps, numbers, magic trick, letters, picture), `stage.js` (one board, always the same 80 light bulbs), `panel.js` (words in the show), `teach.js` and `script.js` (buttons, exact words and notes of the teacher). Test: `test/bits.test.mjs`, pictures: `test/bits-pictures.mjs`.
+
+A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a header button in `teacher.js`.

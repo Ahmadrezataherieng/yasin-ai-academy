@@ -6,6 +6,9 @@ import { Stage } from './stage/stage.js';
 import { STOPS } from './stops.js';
 import { fa, esc, big, measureRate, keyCode, Sound } from './util.js';
 import { TimeStage, FILM_SECONDS } from './time/stage.js';
+import { BitsStage } from './bits/stage.js';
+import { solved } from './bits/state.js';
+import { bitsPanel } from './bits/panel.js';
 import { timePanel } from './time/panel.js';
 import { drawOver, flightSound, filmSound, Recorder, LOOKS } from './time/film.js';
 
@@ -61,7 +64,7 @@ export function panel(state) {
         return `<div class="time"><i style="animation-duration:${RACE_SECONDS}s"></i></div><div class="sum" dir="ltr">${fa(q.a)} + ${fa(q.b)}</div><div class="tiles">${tiles}</div>` +
           `<div class="score"><span>تو<b>${fa(race.ok)}</b></span><span>کامپیوتر<b data-count>۰</b></span></div>`;
       }
-      if (race.twist) return words(TEXT.twist) + `<div class="mission"><b>${TEXT.mission.t}</b>${TEXT.mission.p}</div>`;
+      if (race.twist) return words(TEXT.twist);
       const years = yearsFor(race.rate, race.ok);
       return `<h1>تو ${fa(race.ok)} تا، کامپیوتر ${big(race.rate * RACE_SECONDS)}!</h1><p>اگه رئیس هم با سرعت تو حساب می‌کرد، این همه جمع حدود ${big(Math.max(1, Math.round(years)))} سال طول می‌کشید. بدون ناهار!</p>` +
         `<div class="row">${button({ type: 'twist' }, B.twist, 'main')}${button({ type: 'raceStart' }, B.again)}</div>`;
@@ -110,6 +113,7 @@ export class Show {
     });
     if (role !== 'phone') addEventListener('keydown', (e) => this.key(e));
     this.watchPointer();
+    this.lamps();
 
     link.on('state', (s) => this.render(s)).on('point', (m) => this.point(m));
     if (link.state) this.render(link.state);
@@ -137,6 +141,7 @@ export class Show {
     try {
       this.stage = lesson === 'time'
         ? new TimeStage(canvas, { small, calm, onChange: () => this.staged() })
+        : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
         : new Stage(canvas, { small, calm, onStop: (stop, slow) => slow && stop && this.sound.play(stop === 'screen' ? 'good' : 'hop') });
     } catch (error) {
       console.warn('no 3D on this device', error);
@@ -252,7 +257,7 @@ export class Show {
     }
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
-    if (e.target.tagName !== 'CANVAS' || !this.stage) return;
+    if (e.target.tagName !== 'CANVAS' || !this.stage || this.lesson === 'bits') return; // lamps: see lamps()
     if (this.lesson === 'time') {
       if (this.stage.busy) return;
       if (this.screen === 'mach') {
@@ -273,12 +278,14 @@ export class Show {
   key(e) {
     if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     const { screen } = this;
-    const typing = screen === 'trip' || screen === 'power';
+    const typing = screen === 'trip' || screen === 'power' || screen === 'char';
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step) {
       e.preventDefault();
       return this.link.dispatch({ type: 'go', s: this.state.s + step });
     }
+    if (screen === 'char' && e.key === 'Backspace') return this.act({ type: 'b.rub' });
+    if (screen === 'char' && [...e.key].length === 1) return this.act({ type: 'b.key', ch: e.key });
     if (typing && e.key === 'Backspace') return this.act({ type: 'erase' });
     if (typing && [...e.key].length === 1) {
       e.preventDefault();
@@ -294,6 +301,25 @@ export class Show {
     }
     if (!typing && e.code === 'KeyF') this.fullscreen();
     if (!typing && e.code === 'KeyM') this.sound.on = !this.sound.on;
+  }
+
+  /** Lamps are pressed or, in the picture, painted by dragging. */
+  lamps() {
+    let brush = null;
+    const hit = (e) => (this.lesson === 'bits' && this.stage && e.target.tagName === 'CANVAS' ? this.stage.lampAt(e.offsetX, e.offsetY) : -1);
+    this.root.addEventListener('pointerdown', (e) => {
+      const i = hit(e);
+      if (i < 0) return;
+      if (this.screen !== 'pic') return this.act({ type: 'b.flip', i });
+      brush = !((this.state.b.pic[i >> 3] >> (i & 7)) & 1);
+      this.act({ type: 'b.dot', i, on: brush });
+    });
+    this.root.addEventListener('pointermove', (e) => {
+      if (brush === null) return;
+      const i = e.buttons ? hit(e) : -1;
+      if (i >= 0 && !!((this.state.b.pic[i >> 3] >> (i & 7)) & 1) !== brush) this.act({ type: 'b.dot', i, on: brush });
+    });
+    addEventListener('pointerup', () => (brush = null));
   }
 
   fullscreen() {
@@ -342,6 +368,14 @@ export class Show {
       if (b.ask && b.ask !== a.ask) p('hop');
       return;
     }
+    if (now.lesson === 'bits') {
+      const [a, b] = [old.b, now.b];
+      if (old.s !== now.s || a === b) return;
+      if (b.spill && !a.spill) p('off');
+      else if ((now.s === 1 && solved(b) && !solved(a)) || (b.k === 5 && a.k === 4) || (b.secret && !a.secret)) p('good');
+      else p('click');
+      return;
+    }
     if (old.open !== now.open) p('open');
     if (now.sel && !old.sel) p('good');
     if (now.miss && now.miss.n !== old.miss?.n) p('bad');
@@ -357,7 +391,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage) : panel(state);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : panel(state);
     if (html === this.html) return;
     // the racing bar must not start again with every answer
     const running = state.race && !state.race.end && this.panel.querySelector('.time');

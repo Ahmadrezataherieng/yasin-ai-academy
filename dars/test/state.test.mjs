@@ -86,17 +86,18 @@ test('every moment of the call has words and a way on', () => {
     assert.ok(b.title && b.say.length && b.say.every((x) => x && !/undefined|NaN|null/.test(x)), JSON.stringify(b));
     if (b.next?.action === null) { flags.greeted = true; continue; }
     if (!b.next) {
-      if (s.race?.twist) break;
+      assert.ok(!s.race?.twist, 'the last moment leads to the next lesson');
       s = reduce(s, { type: 'raceEnd', id: s.race.id });
       continue;
     }
     const a = b.next.action.type === 'raceStart' ? { ...b.next.action, seed: 5, rate: 1e8 } : b.next.action;
     const next = reduce(s, a);
+    if (next.lesson !== 'box') { assert.equal(next.lesson, 'bits'); break; }
     assert.notEqual(next, s, `button does nothing: ${b.next.label}`);
     s = next;
   }
-  assert.ok(s.race?.twist, 'reaches the goodbye');
-  for (const t of ['سلام و امتحان صدا', 'در باز شد', 'ایستگاه ۶ از ۶', 'برق رفت!', 'پرید!', 'برگشت!', 'نتیجه', 'آخر درس']) assert.ok(seen.has(t), t);
+  assert.ok(s.race?.twist, 'reaches the end');
+  for (const t of ['سلام و امتحان صدا', 'در باز شد', 'ایستگاه ۶ از ۶', 'برق رفت!', 'پرید!', 'برگشت!', 'نتیجه', 'آخر توی کامپیوتر']) assert.ok(seen.has(t), t);
 });
 
 test('the judge gives points, and nonsense gives none', () => {

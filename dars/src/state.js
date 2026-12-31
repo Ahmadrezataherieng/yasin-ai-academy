@@ -4,17 +4,20 @@
 // of them always show the same thing.
 
 import { STOPS } from './stops.js';
+import { BITS_SCREENS, BITS_GUEST, initialBits, enterBits, reduceBits } from './bits/state.js';
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
 export const SCREENS = ['box', 'parts', 'trip', 'power', 'race'];
+export const LESSONS = ['time', 'box', 'bits']; // in the order of the call
 export const PART_IDS = ['cpu', 'ram', 'ssd', 'gpu', 'board', 'psu', 'cooler'];
 export const RIDDLE_ORDER = ['ram', 'gpu', 'cooler', 'ssd', 'psu', 'board', 'cpu'];
 export const MAX_TEXT = 8;
 export const RACE_SECONDS = 20;
 
 export const initial = () => ({
-  lesson: 'box', // 'box' = inside the computer, 'time' = the time machine
+  lesson: 'box', // 'box' = inside the computer, 'time' = the time machine, 'bits' = zero and one
   t: initialTime(), // everything of the time machine
+  b: initialBits(), // everything of zero and one
   s: 0, // screen index
   open: false, // side glass off?
   riddle: null, // part id that is being asked for
@@ -35,14 +38,20 @@ export const initial = () => ({
 
 const clean = (value) => String(value ?? '').replace(/[\u0000-\u001f]/g, '');
 
-export const screensOf = (state) => (state.lesson === 'time' ? TIME_SCREENS : SCREENS);
+export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS })[state.lesson] ?? SCREENS;
 
 function goTime(state, index) {
   const s = Math.max(0, Math.min(TIME_SCREENS.length - 1, index | 0));
   return s === state.s ? state : { ...state, s, t: enter(state.t, TIME_SCREENS[s]) };
 }
 
+function goBits(state, index) {
+  const s = Math.max(0, Math.min(BITS_SCREENS.length - 1, index | 0));
+  return s === state.s ? state : { ...state, s, b: enterBits(state.b, BITS_SCREENS[s]) };
+}
+
 function goTo(state, index) {
+  if (state.lesson === 'bits') return goBits(state, index);
   if (state.lesson === 'time') return goTime(state, index);
   const s = Math.max(0, Math.min(SCREENS.length - 1, index | 0));
   if (s === state.s) return state;
@@ -66,7 +75,7 @@ function pick(state, id) {
 
 export function reduce(state, action) {
   if (action?.type === 'lesson') {
-    if (!['box', 'time'].includes(action.id) || action.id === state.lesson) return state;
+    if (!LESSONS.includes(action.id) || action.id === state.lesson) return state;
     const { turn, t, score } = state;
     return { ...initial(), turn, score, lesson: action.id, t: { ...t, at: null, m: null } };
   }
@@ -74,6 +83,10 @@ export function reduce(state, action) {
     const { to, ...t } = reduceTime(state.t, TIME_SCREENS[state.s], action);
     if (to) return { ...state, t: { ...t }, s: TIME_SCREENS.indexOf(to) };
     return Object.keys(t).every((k) => t[k] === state.t[k]) ? state : { ...state, t };
+  }
+  if (state.lesson === 'bits' && String(action?.type).startsWith('b.')) {
+    const b = reduceBits(state.b, BITS_SCREENS[state.s], action);
+    return b === state.b ? state : { ...state, b };
   }
   const screen = state.lesson === 'box' ? SCREENS[state.s] : '';
   switch (action?.type) {
@@ -153,7 +166,7 @@ export function reduce(state, action) {
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
-export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer', ...TIME_GUEST]);
+export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer', ...TIME_GUEST, ...BITS_GUEST]);
 
 /** The i-th sum of a race: the same on every device, because it only depends on the seed. */
 export function question(seed, i) {
