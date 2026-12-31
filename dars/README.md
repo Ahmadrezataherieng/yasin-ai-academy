@@ -20,9 +20,12 @@ npm ci && npm run build            # writes index.html
 node --test test/state.test.mjs test/time.test.mjs
 npx wrangler dev -c relay/wrangler.jsonc --port 8787   # local relay, then:
 node relay/relay.test.mjs && node test/browser.mjs     # three windows at once
+node test/follow.mjs                                   # does the phone always follow?
 node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments
 node test/time-pictures.mjs /tmp/pic 390 780           # the same for the time machine
 ```
+
+Every build carries its time as a version (`build.mjs`). A phone or show window that is older than the teacher window renews itself; an older teacher window gets a button. If two teacher windows are open, the one that is used leads.
 
 ## The time machine (`src/time/`)
 

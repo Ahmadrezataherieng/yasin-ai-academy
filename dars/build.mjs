@@ -9,7 +9,7 @@ const face = async (family, weight, path, range) =>
   `@font-face{font-family:${family};font-weight:${weight};font-display:swap;src:url(${await font(path)}) format("woff2");unicode-range:${range}}`;
 
 const [js, css, ...fonts] = await Promise.all([
-  build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
+  build({ entryPoints: ['src/main.js'], bundle: true, minify: true, define: { VERSION: String(Math.floor(Date.now() / 1000)) }, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
   build({ entryPoints: ['src/style.css'], minify: true, write: false }),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2', ARABIC),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2', 'U+0000-00FF'),

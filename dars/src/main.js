@@ -46,8 +46,9 @@ function phone(room) {
 async function start() {
   const room = hash.get('y');
   if (room && /^[0-9a-f]{16}$/.test(room)) {
-    await door('سلام یاسین!', 'بزن تا وصل شی. بعدش هر کاری احمدرضا بکنه، همین‌جا می‌بینی.', [['go', 'بزن بریم!']]);
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    if (sessionStorage.getItem('dars-in') !== '1') await door('سلام یاسین!', 'بزن تا وصل شی. بعدش هر کاری احمدرضا بکنه، همین‌جا می‌بینی.', [['go', 'بزن بریم!']]);
+    sessionStorage.setItem('dars-in', '1'); // a page that renews itself goes straight on
+    if (navigator.userActivation?.isActive) document.documentElement.requestFullscreen?.().catch(() => {});
     wakeLock();
     return phone(room);
   }
@@ -56,8 +57,12 @@ async function start() {
     window.dars = { show: new Show(root, new WindowFollower('show'), 'show') };
     return wakeLock();
   }
+  const handheld = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+  if (hash.has('teacher') && handheld) {
+    await door('این‌جا صفحه‌ی معلمه', 'مالِ لپ‌تاپه و روی گوشی همراه کسی عوض نمی‌شه. برای دنبال کردن درس، توی صفحه‌ی معلم روی لپ‌تاپ «کپی لینک» رو بزن و اون لینک رو روی گوشی باز کن.', [['go', 'باشه، ولی همین رو باز کن']]);
+  }
   const who = hash.has('teacher') ? 'teacher' : hash.has('solo') ? 'solo'
-    : await door('سلام! کجا بریم؟', 'درس کامپیوتر و هوش مصنوعیِ یاسین', [
+    : await door('سلام! کجا بریم؟', handheld ? 'یاسین، برای دنبال کردن درس از لینکی که احمدرضا فرستاده بیا تو.' : 'درس کامپیوتر و هوش مصنوعیِ یاسین', [
         ['teacher', 'من احمدرضام', 'صفحه‌ی معلم، برای لپ‌تاپ'],
         ['time', 'ماشین زمان', 'فقط خودِ درس، بدون یادداشت'],
         ['box', 'توی کامپیوتر', 'فقط خودِ درس، بدون یادداشت'],
