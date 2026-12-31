@@ -21,6 +21,7 @@ export const initial = () => ({
   trip: null, // {id, ch, slow}
   power: true,
   cuts: 0,
+  fresh: false, // just switched on again?
   race: null, // {id, seed, rate, i, ok, no, end}
   turn: false, // may Yasin's phone press things?
 });
@@ -75,14 +76,16 @@ export function reduce(state, action) {
     case 'erase':
       if (!state.power || (screen !== 'trip' && screen !== 'power')) return state;
       return { ...state, text: action.all ? '' : [...state.text].slice(0, -1).join(''), trip: null };
+    case 'write':
+      return screen === 'power' && state.power ? { ...state, text: [...clean(action.text)].slice(0, MAX_TEXT).join('') } : state;
     case 'save':
-      return screen === 'power' && state.power ? { ...state, disk: state.text } : state;
+      return screen === 'power' && state.power ? { ...state, disk: state.text, fresh: false } : state;
     case 'cut':
       return screen === 'power' && state.power
-        ? { ...state, power: false, text: '', cuts: state.cuts + 1 }
+        ? { ...state, power: false, text: '', cuts: state.cuts + 1, fresh: false }
         : state;
     case 'on':
-      return screen === 'power' && !state.power ? { ...state, power: true, text: state.disk ?? '' } : state;
+      return screen === 'power' && !state.power ? { ...state, power: true, fresh: true, text: state.disk ?? '' } : state;
     case 'raceStart':
       return screen === 'race'
         ? {
@@ -100,13 +103,15 @@ export function reduce(state, action) {
       return state.race && !state.race.end && action.id === state.race.id
         ? { ...state, race: { ...state.race, end: true } }
         : state;
+    case 'twist':
+      return state.race?.end ? { ...state, race: { ...state.race, twist: true } } : state;
     default:
       return state;
   }
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
-export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'erase', 'save', 'cut', 'on', 'raceStart', 'answer']);
+export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer']);
 
 /** The i-th sum of a race: the same on every device, because it only depends on the seed. */
 export function question(seed, i) {

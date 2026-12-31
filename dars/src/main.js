@@ -1,0 +1,75 @@
+// One page, five faces. The part after # decides which one opens.
+import { Hub, Solo, WindowFollower, PhoneFollower } from './link.js';
+import { Show } from './show.js';
+import { teacher } from './teacher.js';
+
+const root = document.getElementById('app');
+const hash = new URLSearchParams(location.hash.slice(1));
+const inside = parent !== window;
+
+async function wakeLock() {
+  const ask = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').catch(() => {});
+  document.addEventListener('visibilitychange', ask);
+  ask();
+}
+
+function door(title, text, choices) {
+  root.className = 'door';
+  root.innerHTML = `<h1>${title}</h1><p>${text}</p><div>${choices.map(([id, label, small]) => `<button data-id="${id}"><b>${label}</b><span>${small ?? ''}</span></button>`).join('')}</div>`;
+  return new Promise((done) => root.addEventListener('click', function pick(e) {
+    const b = e.target.closest('button');
+    if (!b) return;
+    root.removeEventListener('click', pick);
+    done(b.dataset.id);
+  }));
+}
+
+function phone(room) {
+  const link = new PhoneFollower(room);
+  const show = new Show(root, link, 'phone');
+  window.dars = { link, show };
+  const bar = document.createElement('div');
+  bar.className = 'line';
+  bar.textContent = 'دارم به احمدرضا وصل می‌شم…';
+  root.append(bar);
+  const wait = () => {
+    if (!link.state) bar.textContent = 'منتظرم احمدرضا درس رو شروع کنه…';
+  };
+  link.on('line', (how) => {
+    bar.hidden = how === 'live' && !!link.state;
+    bar.textContent = how === 'lost' ? 'اینترنت قطع شد. خودم دوباره وصل می‌شم…' : how === 'slow' ? 'خط یدکی: یه کم دیرتر می‌رسه' : '';
+    if (how === 'live') wait();
+  });
+  link.on('state', () => (bar.hidden = !bar.textContent.startsWith('خط')));
+}
+
+async function start() {
+  const room = hash.get('y');
+  if (room && /^[0-9a-f]{16}$/.test(room)) {
+    await door('سلام یاسین!', 'بزن تا وصل شی. بعدش هر کاری احمدرضا بکنه، همین‌جا می‌بینی.', [['go', 'بزن بریم!']]);
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    wakeLock();
+    return phone(room);
+  }
+  if (hash.has('preview') && inside) return (window.dars = { show: new Show(root, new WindowFollower('preview'), 'preview') });
+  if (hash.has('show') && opener) {
+    window.dars = { show: new Show(root, new WindowFollower('show'), 'show') };
+    return wakeLock();
+  }
+  const who = hash.has('teacher') ? 'teacher' : hash.has('solo') ? 'solo'
+    : await door('توی این جعبه چه خبره؟', 'بخش ۱ از درس کامپیوتر و هوش مصنوعی', [
+        ['teacher', 'من احمدرضام', 'صفحه‌ی معلم، برای لپ‌تاپ'],
+        ['solo', 'فقط خودِ درس', 'بدون یادداشت، روی همین صفحه'],
+      ]);
+  if (who === 'teacher') {
+    const hub = new Hub({ online: true });
+    window.dars = { hub };
+    if (!hash.has('teacher')) history.replaceState(null, '', '#teacher');
+    teacher(root, hub);
+  } else {
+    const hub = new Solo();
+    window.dars = { hub, show: new Show(root, hub, 'solo') };
+  }
+}
+
+document.fonts.load('800 40px Vazirmatn', 'یاسین').catch(() => {}).then(start);

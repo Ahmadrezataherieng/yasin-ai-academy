@@ -1,0 +1,267 @@
+// Carries the lesson between windows and devices.
+//   teacher (hub)  -> big monitor, preview  : window messages, no internet needed
+//   teacher (hub)  -> Yasin's phone         : the small relay on the internet
+// Only the hub changes the state. Everyone else asks for an action.
+import { initial, reduce, GUEST_ACTIONS, RACE_SECONDS } from './state.js';
+
+const APP = 'yasin-dars';
+const HOME = 'https://dars.ahmadreza.de';
+
+const params = new URLSearchParams(location.hash.slice(1));
+const local = params.get('relay');
+const RELAY = local && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(local) ? local : HOME;
+const socketUrl = (query) => `${RELAY.replace(/^http/, 'ws')}/live?${query}`;
+
+class Emitter {
+  handlers = {};
+  on(name, fn) {
+    (this.handlers[name] ??= []).push(fn);
+    return this;
+  }
+  emit(name, value) {
+    for (const fn of this.handlers[name] ?? []) fn(value);
+  }
+}
+
+const read = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+
+/** A socket that comes back by itself. */
+class Line extends Emitter {
+  constructor(query) {
+    super();
+    this.query = query;
+    this.wait = 700;
+    this.connect();
+  }
+  connect() {
+    clearTimeout(this.timer);
+    let opened = false;
+    const ws = (this.ws = new WebSocket(socketUrl(this.query)));
+    const patience = setTimeout(() => ws.close(), 9000);
+    ws.onopen = () => {
+      opened = true;
+      clearTimeout(patience);
+      this.wait = 700;
+      this.heard = Date.now();
+      this.beat = setInterval(() => {
+        if (Date.now() - this.heard > 32000) return ws.close();
+        ws.send('ping');
+      }, 10000);
+      this.emit('open');
+    };
+    ws.onmessage = (e) => {
+      this.heard = Date.now();
+      if (e.data !== 'pong') this.emit('message', read(e.data));
+    };
+    ws.onclose = (e) => {
+      clearTimeout(patience);
+      clearInterval(this.beat);
+      this.emit('close', { opened, code: e.code });
+      if (this.stopped || e.code === 4001) return;
+      this.timer = setTimeout(() => this.connect(), this.wait);
+      this.wait = Math.min(this.wait * 1.7, 15000);
+    };
+  }
+  send(message) {
+    if (this.ws.readyState !== 1) return false;
+    this.ws.send(JSON.stringify(message));
+    return true;
+  }
+}
+
+async function teacherKey() {
+  let key = localStorage.getItem('dars-key');
+  if (!key) {
+    key = [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('dars-key', key);
+  }
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  const room = [...new Uint8Array(hash)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return { key, room };
+}
+
+/** Owns the lesson. `online` also opens the line to Yasin's phone. */
+export class Hub extends Emitter {
+  constructor({ online = false } = {}) {
+    super();
+    this.windows = new Map(); // window -> 'show' | 'preview'
+    this.state = this.restore();
+    this.v = Date.now() % 1e9;
+    this.sent = new Map();
+    addEventListener('message', (e) => this.fromWindow(e));
+    if (online) this.goOnline();
+  }
+
+  restore() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('dars-state'));
+      if (saved) return { ...initial(), ...saved, trip: null, race: null };
+    } catch {}
+    return initial();
+  }
+
+  async goOnline() {
+    const { key, room } = await teacherKey();
+    this.link = `${HOME}/#y=${room}${local ? `&relay=${local}` : ''}`;
+    this.emit('link', this.link);
+    this.line = new Line(`room=${room}&key=${key}`);
+    this.line.on('open', () => {
+      this.emit('line', true);
+      this.share();
+    });
+    this.line.on('close', ({ code }) => {
+      this.emit('line', false);
+      this.emit('guests', 0);
+      if (code === 4001) this.emit('replaced');
+    });
+    this.line.on('message', (m) => {
+      if (m?.k === 'guests') this.emit('guests', m.n);
+      else if (m?.k === 'seen') this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
+      else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
+      else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(m.a);
+    });
+  }
+
+  fromWindow(e) {
+    const m = e.data;
+    if (m?.app !== APP || !e.source || e.source === window) return;
+    if (m.k === 'hello') {
+      const isNew = !this.windows.has(e.source);
+      this.windows.set(e.source, m.role);
+      if (isNew || m.fresh) this.post(e.source, { k: 'state', state: this.state });
+      this.emit('windows', this.count('show'));
+    } else if (this.windows.has(e.source)) {
+      if (m.k === 'act') this.dispatch(m.a);
+      if (m.k === 'point') this.point({ ...m, app: undefined, who: 'teacher' }, e.source);
+    }
+  }
+
+  count(role) {
+    for (const w of this.windows.keys()) if (w.closed) this.windows.delete(w);
+    return [...this.windows.values()].filter((r) => r === role).length;
+  }
+
+  post(target, message) {
+    try {
+      target.postMessage({ app: APP, ...message }, '*');
+    } catch {
+      this.windows.delete(target);
+    }
+  }
+
+  dispatch(action) {
+    const next = reduce(this.state, action);
+    if (next === this.state) return;
+    this.state = next;
+    try {
+      sessionStorage.setItem('dars-state', JSON.stringify(next));
+    } catch {}
+    if (action.type === 'raceStart') {
+      const { id } = next.race;
+      setTimeout(() => this.dispatch({ type: 'raceEnd', id }), RACE_SECONDS * 1000);
+    }
+    this.share();
+    this.emit('state', next);
+  }
+
+  share() {
+    for (const w of this.windows.keys()) this.post(w, { k: 'state', state: this.state });
+    if (!this.line) return;
+    this.v += 1;
+    this.sent.set(this.v, performance.now());
+    if (this.sent.size > 40) this.sent.delete(this.sent.keys().next().value);
+    this.line.send({ k: 'state', v: this.v, state: this.state });
+  }
+
+  point(m, from) {
+    for (const w of this.windows.keys()) if (w !== from) this.post(w, m);
+    if (m.who !== 'guest') this.line?.send(m);
+    this.emit('point', m);
+  }
+}
+
+/** The big monitor or the small preview: follows the window that opened it. */
+export class WindowFollower extends Emitter {
+  constructor(role) {
+    super();
+    const master = parent !== window ? parent : opener;
+    let last = 0;
+    addEventListener('message', (e) => {
+      if (e.source !== master || e.data?.app !== APP) return;
+      last = Date.now();
+      if (e.data.k === 'state') this.emit('state', (this.state = e.data.state));
+      if (e.data.k === 'point') this.emit('point', e.data);
+    });
+    this.post = (m) => master.postMessage({ app: APP, ...m }, '*');
+    const hello = () => this.post({ k: 'hello', role, fresh: !last });
+    hello();
+    setInterval(hello, 1500);
+  }
+  dispatch(a) {
+    this.post({ k: 'act', a });
+  }
+  sendPoint(m) {
+    this.post({ k: 'point', ...m });
+  }
+}
+
+/** Yasin's phone. Uses the live line, and asks again and again if that is blocked. */
+export class PhoneFollower extends Emitter {
+  constructor(room) {
+    super();
+    this.room = room;
+    this.line = new Line(`room=${room}`);
+    let failures = 0;
+    this.line.on('open', () => {
+      failures = 0;
+      clearInterval(this.poll);
+      this.poll = null;
+      this.emit('line', 'live');
+    });
+    this.line.on('close', () => {
+      failures += 1;
+      if (!this.poll) this.emit('line', 'lost');
+      if (failures >= 2 && !this.poll) {
+        this.poll = setInterval(() => this.ask(), 1300);
+        this.ask();
+      }
+    });
+    this.line.on('message', (m) => this.take(m));
+    addEventListener('online', () => this.line.connect());
+  }
+  async ask() {
+    try {
+      const answer = await (await fetch(`${RELAY}/state?room=${this.room}`, { cache: 'no-store' })).json();
+      this.emit('line', 'slow');
+      this.take(read(answer.state));
+    } catch {
+      this.emit('line', 'lost');
+    }
+  }
+  take(m) {
+    if (m?.k === 'state') {
+      if (m.v === this.v) return;
+      this.v = m.v;
+      this.emit('state', (this.state = m.state));
+      this.line.send({ k: 'seen', v: m.v });
+    }
+    if (m?.k === 'point') this.emit('point', m);
+  }
+  dispatch(a) {
+    if (this.state?.turn) this.line.send({ k: 'act', a });
+  }
+  sendPoint(m) {
+    this.line.send({ k: 'point', ...m });
+  }
+}
+
+/** One device alone: the same show without anybody else. */
+export class Solo extends Hub {
+  sendPoint() {}
+}

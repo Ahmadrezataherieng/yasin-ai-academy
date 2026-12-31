@@ -1,0 +1,23 @@
+# dars: the light, combined course (part 1)
+
+One file, `index.html`, five faces (the part after `#`):
+
+| Address | Who | What |
+|---|---|---|
+| `#teacher` | Ahmadreza's laptop | what to say, what to press, answers, clock, live preview |
+| `#show` | big monitor | opened by the teacher window |
+| `#y=<room>` | Yasin's phone | follows live: page, clicks, letters, pointer |
+| `#preview` | inside the teacher window | small copy that can be used like the show |
+| `#solo` | anybody | the lesson alone |
+
+- `src/state.js` is the whole lesson as one object and actions. Every device draws the same state, so a new screen starts there.
+- `src/content.js` holds every word (show and teacher notes). `src/stage/` is the 3D computer. `src/link.js` connects windows and devices.
+- `relay/` is the small Cloudflare Worker `yasin-dars` on dars.ahmadreza.de. It forwards tiny messages; the room name is the hash of the teacher's key. The page is read from this repository at `PAGE_REF`.
+
+```sh
+npm ci && npm run build            # writes index.html
+node --test test/state.test.mjs
+npx wrangler dev -c relay/wrangler.jsonc --port 8787   # local relay, then:
+node relay/relay.test.mjs && node test/browser.mjs     # three windows at once
+node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments
+```
