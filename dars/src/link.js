@@ -9,6 +9,19 @@ import { initialTalk } from './talk/state.js';
 import { initialTime } from './time/state.js';
 
 const APP = 'yasin-dars';
+const MINE = typeof VERSION === 'number' ? VERSION : 0; // seconds of the build, see build.mjs
+
+/** Loads the newest page. The address changes a little, so no old copy comes out of a cache. */
+export function renew(version) {
+  location.replace(`${location.href.split(/[?#]/)[0]}?v=${version}${location.hash}`);
+}
+/** A window that is older than the teacher's renews itself, once per version. */
+function keepUp(version) {
+  if (!(version > MINE) || sessionStorage.getItem('dars-renewed') === String(version)) return false;
+  sessionStorage.setItem('dars-renewed', version);
+  renew(version);
+  return true;
+}
 const HOME = 'https://dars.ahmadreza.de';
 
 const params = new URLSearchParams(location.hash.slice(1));
@@ -45,6 +58,12 @@ class Line extends Emitter {
   }
   connect() {
     clearTimeout(this.timer);
+    clearInterval(this.beat);
+    if (this.ws) { // never two lines at once
+      this.ws.onopen = this.ws.onmessage = this.ws.onclose = null;
+      this.ws.close();
+    }
+    this.stopped = false;
     let opened = false;
     const ws = (this.ws = new WebSocket(socketUrl(this.query)));
     const patience = setTimeout(() => ws.close(), 9000);
@@ -67,10 +86,16 @@ class Line extends Emitter {
       clearTimeout(patience);
       clearInterval(this.beat);
       this.emit('close', { opened, code: e.code });
-      if (this.stopped || e.code === 4001) return;
+      if (e.code === 4001) return void (this.stopped = true);
       this.timer = setTimeout(() => this.connect(), this.wait);
       this.wait = Math.min(this.wait * 1.7, 15000);
     };
+  }
+  /** The device was asleep or offline: do not wait for the next try. */
+  wake() {
+    if (this.stopped || (this.ws.readyState === 1 && Date.now() - this.heard < 12000)) return;
+    this.wait = 700;
+    this.connect();
   }
   send(message) {
     if (this.ws.readyState !== 1) return false;
@@ -126,7 +151,7 @@ export class Hub extends Emitter {
     });
     this.line.on('message', (m) => {
       if (m?.k === 'guests') this.emit('guests', m.n);
-      else if (m?.k === 'seen') this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
+      else if (m?.k === 'seen') this.newer(m.ver), this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
       else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(m.a);
     });
@@ -136,9 +161,10 @@ export class Hub extends Emitter {
     const m = e.data;
     if (m?.app !== APP || !e.source || e.source === window) return;
     if (m.k === 'hello') {
+      this.newer(m.ver);
       const isNew = !this.windows.has(e.source);
       this.windows.set(e.source, m.role);
-      if (isNew || m.fresh) this.post(e.source, { k: 'state', state: this.state });
+      if (isNew || m.fresh) this.post(e.source, { k: 'state', ver: MINE, state: this.state });
       this.emit('windows', this.count('show'));
     } else if (this.windows.has(e.source)) {
       if (m.k === 'act') this.dispatch(m.a);
@@ -161,6 +187,7 @@ export class Hub extends Emitter {
 
   dispatch(action) {
     const next = reduce(this.state, action);
+    if (this.line?.stopped) this.line.connect(); // the teacher window that is used is the real one
     if (next === this.state) return;
     this.state = next;
     try {
@@ -174,13 +201,18 @@ export class Hub extends Emitter {
     this.emit('state', next);
   }
 
+  /** Somebody already has a newer page than this window. */
+  newer(version) {
+    if (version > MINE) this.emit('newer', version);
+  }
+
   share() {
-    for (const w of this.windows.keys()) this.post(w, { k: 'state', state: this.state });
+    for (const w of this.windows.keys()) this.post(w, { k: 'state', ver: MINE, state: this.state });
     if (!this.line) return;
     this.v += 1;
     this.sent.set(this.v, performance.now());
     if (this.sent.size > 40) this.sent.delete(this.sent.keys().next().value);
-    this.line.send({ k: 'state', v: this.v, state: this.state });
+    this.line.send({ k: 'state', v: this.v, ver: MINE, state: this.state });
   }
 
   point(m, from) {
@@ -199,11 +231,12 @@ export class WindowFollower extends Emitter {
     addEventListener('message', (e) => {
       if (e.source !== master || e.data?.app !== APP) return;
       last = Date.now();
+      if (e.data.k === 'state' && keepUp(e.data.ver)) return;
       if (e.data.k === 'state') this.emit('state', (this.state = e.data.state));
       if (e.data.k === 'point') this.emit('point', e.data);
     });
     this.post = (m) => master.postMessage({ app: APP, ...m }, '*');
-    const hello = () => this.post({ k: 'hello', role, fresh: !last });
+    const hello = () => this.post({ k: 'hello', role, ver: MINE, fresh: !last });
     hello();
     setInterval(hello, 1500);
   }
@@ -237,7 +270,9 @@ export class PhoneFollower extends Emitter {
       }
     });
     this.line.on('message', (m) => this.take(m));
-    addEventListener('online', () => this.line.connect());
+    addEventListener('online', () => this.line.wake());
+    addEventListener('pageshow', () => this.line.wake());
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.line.wake());
   }
   async ask() {
     try {
@@ -250,10 +285,10 @@ export class PhoneFollower extends Emitter {
   }
   take(m) {
     if (m?.k === 'state') {
-      if (m.v === this.v) return;
+      if (keepUp(m.ver) || m.v === this.v) return;
       this.v = m.v;
       this.emit('state', (this.state = m.state));
-      this.line.send({ k: 'seen', v: m.v });
+      this.line.send({ k: 'seen', v: m.v, ver: MINE });
     }
     if (m?.k === 'point') this.emit('point', m);
   }

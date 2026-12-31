@@ -1,5 +1,6 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
+import { renew } from './link.js';
 import { SCREENS, LESSONS, PART_IDS, screensOf } from './state.js';
 import { NOTES, PARTS, BEFORE_CALL, BUTTONS as B } from './content.js';
 import { beat, NOTICES, RESCUE } from './script.js';
@@ -53,6 +54,7 @@ export function teacher(root, hub) {
       <select class="which" aria-label="کدوم درس">${LESSONS.map((id, i) => `<option value="${id}">${fa(i + 1)}. ${LESSON_NAMES[id]}</option>`).join('')}</select>
       <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart>درس از اول</button></div>
       <div class="links">
+        <button class="chip" data-renew data-kind="warn" hidden><i></i><span>نسخه‌ی تازه اومده، بزن</span></button>
         <button class="chip" data-open><i></i><span>باز کردن نمایش روی مانیتور بزرگ</span></button>
         <button class="chip" data-copy><i></i><span>کپی لینک یاسین</span></button>
         <button class="chip" data-act='{"type":"turn"}' data-turn aria-pressed="false"><i></i><span>نوبت یاسین: خاموش</span></button>
@@ -104,7 +106,7 @@ export function teacher(root, hub) {
     const copy = $('[data-copy]');
     if (!line) note(copy, 'اینترنت وصل نیست', 'bad');
     else if (guests) note(copy, guests > 1 ? `یاسین وصله (${fa(guests)} دستگاه)` : 'یاسین وصله', 'good');
-    else note(copy, 'کپی لینک یاسین');
+    else note(copy, 'یاسین وصل نیست: کپی لینک');
   }
 
   hub.on('windows', (n) => note($('[data-open]'), n ? 'مانیتور بزرگ وصله' : 'باز کردن نمایش روی مانیتور بزرگ', n ? 'good' : ''));
@@ -115,7 +117,11 @@ export function teacher(root, hub) {
     if (ms === null || !guests) return;
     note($('[data-copy]'), `یاسین وصله، ${fa(ms / 1000, 1)} ثانیه عقب‌تر`, ms > 2500 ? 'warn' : 'good');
   });
-  hub.on('replaced', () => note($('[data-copy]'), 'یه پنجره‌ی معلم دیگه بازه. این یکی رو ببند.', 'bad'));
+  hub.on('replaced', () => note($('[data-copy]'), 'یه صفحه‌ی معلم دیگه بازه. این یکی خوابه؛ هر دکمه‌ای بزنی بیدار می‌شه.', 'bad'));
+  hub.on('newer', (version) => {
+    $('[data-renew]').hidden = false;
+    $('[data-renew]').dataset.renew = version;
+  });
 
   async function copyLink() {
     const chip = $('[data-copy]');
@@ -269,6 +275,7 @@ export function teacher(root, hub) {
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));
     if (b.dataset.s) dispatch({ type: 'go', s: +b.dataset.s });
     if (b.dataset.step) dispatch({ type: 'go', s: hub.state.s + +b.dataset.step });
+    if (b.dataset.renew) renew(b.dataset.renew);
     if ('open' in b.dataset) openShow();
     if ('copy' in b.dataset) copyLink();
     if ('next' in b.dataset) forward();
