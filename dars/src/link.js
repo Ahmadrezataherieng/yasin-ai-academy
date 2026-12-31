@@ -5,6 +5,7 @@
 import { initial, reduce, GUEST_ACTIONS, RACE_SECONDS } from './state.js';
 import { initialBits } from './bits/state.js';
 import { initialAi } from './ai/state.js';
+import { initialTalk } from './talk/state.js';
 import { initialTime } from './time/state.js';
 
 const APP = 'yasin-dars';
@@ -104,7 +105,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '', t: { ...initialTime(), ...saved.t, film: null }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a } };
+      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '', t: { ...initialTime(), ...saved.t, film: null }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w } };
     } catch {}
     return initial();
   }

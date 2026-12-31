@@ -12,6 +12,8 @@ import { solved } from './bits/state.js';
 import { bitsPanel } from './bits/panel.js';
 import { AiStage } from './ai/stage.js';
 import { aiPanel } from './ai/panel.js';
+import { TalkStage } from './talk/stage.js';
+import { talkPanel } from './talk/panel.js';
 import { timePanel } from './time/panel.js';
 import { drawOver, flightSound, filmSound, Recorder, LOOKS } from './time/film.js';
 
@@ -112,7 +114,7 @@ export class Show {
     root.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = e.target.elements.q.value.trim();
-      if (text) this.act({ type: 't.ask', text });
+      if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text });
     });
     if (role !== 'phone') addEventListener('keydown', (e) => this.key(e));
     this.watchPointer();
@@ -147,6 +149,7 @@ export class Show {
         ? new TimeStage(canvas, { small, calm, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write() })
+        : lesson === 'talk' ? new TalkStage(canvas, { small, calm, onChange: () => (this.sound.play('hop'), this.write()) })
         : new Stage(canvas, { small, calm, onStop: (stop, slow) => slow && stop && this.sound.play(stop === 'screen' ? 'good' : 'hop') });
     } catch (error) {
       console.warn('no 3D on this device', error);
@@ -263,6 +266,10 @@ export class Show {
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
     if (e.target.tagName !== 'CANVAS' || !this.stage || this.lesson === 'bits' || this.lesson === 'ai') return; // see lamps() and paper()
+    if (this.lesson === 'talk') {
+      const word = this.screen === 'write' && this.stage.told >= this.state.w.say.length ? this.stage.crateAt(e.offsetX, e.offsetY) : null;
+      return void (word && this.act({ type: 'w.pick', word }));
+    }
     if (this.lesson === 'time') {
       if (this.stage.busy) return;
       if (this.screen === 'mach') {
@@ -426,6 +433,15 @@ export class Show {
       else p('click');
       return;
     }
+    if (now.lesson === 'talk') {
+      const [a, b] = [old.w, now.w];
+      if (old.s !== now.s || a === b || b.say.length > a.say.length) return; // the train makes its own sound
+      if (b.vote !== null && a.vote === null) p(b.hits > a.hits ? 'good' : 'bad');
+      else if ((b.open && !a.open) || b.own.length > a.own.length || (b.end && !a.end) || (b.more && !a.more)) p('good');
+      else if (b.n > a.n) p('thud');
+      else p(b.glue > a.glue ? 'hop' : 'click');
+      return;
+    }
     if (old.open !== now.open) p('open');
     if (now.sel && !old.sel) p('good');
     if (now.miss && now.miss.n !== old.miss?.n) p('bad');
@@ -441,7 +457,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : panel(state);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : panel(state);
     if (html === this.html) return;
     // the racing bar must not start again with every answer
     const running = state.race && !state.race.end && this.panel.querySelector('.time');

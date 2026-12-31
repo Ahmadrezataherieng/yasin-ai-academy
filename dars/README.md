@@ -51,4 +51,12 @@ The fourth lesson, `state.lesson === 'ai'`; its state is `state.a`, its actions 
 - `art.js`, `robot.js`, `stage.js`: pictures, the robot, the cork wall and the pitch. Strokes are shown at once on the device that draws (`wetInk`) and sent in bundles (`a.ink`).
 - `panel.js`, `teach.js`, `script.js` as in the other lessons. Test: `test/ai.test.mjs`, pictures: `test/ai-pictures.mjs`.
 
+## How an AI talks (`src/talk/`)
+
+The fifth lesson, `state.lesson === 'talk'`; its state is `state.w`, its actions start with `w.`. The robot's name stays in `state.a.name` and goes along from lesson to lesson. Five screens: finish the sentence, reading (counting), writing word by word, pieces (tokens), making things up.
+
+- `mind.js` is a real, tiny language model: counts of the next word after 1 to 3 words from 30 sentences plus the child's own, temperature, dice that are the same on every device, and real byte pair encoding.
+- `stage.js`: a station at dusk; board = sentence, crates = possible next words, train = chosen words. `stage.told` is how many words of the story are out; the panel waits for it.
+- `panel.js`, `teach.js`, `script.js` as in the other lessons. A form in the show with `data-send` sends its text as that action. Test: `test/talk.test.mjs`, pictures: `test/talk-pictures.mjs`.
+
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).

@@ -27,8 +27,8 @@ test('the green button leads through the whole lesson', () => {
   for (let i = 0; i < 120; i++) {
     screens.add(s.s);
     const beat = check(s);
-    if (!beat.next) break;
     const next = reduce(s, beat.next.action);
+    if (next.lesson === 'talk') break; // the last moment leads to the next lesson
     assert.notEqual(next, s, `stuck at «${beat.title}»`);
     s = next;
   }
