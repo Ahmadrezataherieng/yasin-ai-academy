@@ -5,7 +5,7 @@ import { nameOf } from '../ai/state.js';
 import { fa, esc } from '../util.js';
 
 const go = (name, label) => ({ label, action: { type: 'go', s: DUEL_SCREENS.indexOf(name) } });
-const act = (label, type, rest = {}) => ({ label, action: { type, ...rest } });
+const act = (label, type, rest = {}, quiet = false) => ({ label, action: { type, ...rest }, quiet });
 
 function ring(d, s, nm) {
   if (!d.go) {
@@ -47,7 +47,7 @@ function round(d, s) {
         `> ${lk[1] === null ? 'جوابِ خودت: کلیدِ ۱، ۲ یا ۳.' : 'تو قفل کردی. منتظرِ یاسین.'}${LOSE[s] === n ? ' پیشنهاد: این یکی رو الکی غلط بزن، بذار یاسین کیف کنه!' : ''}`,
       ],
       hear: [['نمی‌دونم', 'حدس بزن! یا از خانواده کمک بگیر، ولی یواش که من نشنوم.']],
-      next: act(lk.some((v) => v !== null) ? 'بدونِ اون یکی باز کن' : 'بدونِ جواب باز کن', 'd.open'),
+      next: act(lk.some((v) => v !== null) ? 'بدونِ اون یکی باز کن' : 'بدونِ جواب باز کن', 'd.open', {}, true),
     };
   }
   const [a, b] = lk.map((v) => v === x.r);

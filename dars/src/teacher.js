@@ -192,10 +192,10 @@ export function teacher(root, hub) {
   let nextAction;
   function speak(state) {
     const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
-    nextAction = b.next?.action;
+    nextAction = b.next?.quiet ? undefined : b.next?.action; // quiet: a click, never just Enter
     const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
-      ${b.next ? `<button class="go" data-next>${b.next.label}<kbd>Enter</kbd></button>` : ''}
+      ${b.next?.quiet ? act(b.next.action, b.next.label, 'quiet') : b.next ? `<button class="go" data-next>${b.next.label}<kbd>Enter</kbd></button>` : ''}
       ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}`;
     if (html === shown) return;
     shown = html;

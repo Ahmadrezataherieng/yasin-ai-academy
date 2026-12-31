@@ -253,6 +253,7 @@ await same('9-detective');
 await teacher.selectOption('.which', 'duel');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'duel' && window.dars.hub.state.turn);
 await teacher.click('[data-s="1"]');
+await teacher.keyboard.press('Enter'); // nobody has answered: Enter must not give it away
 await press(phone, { type: 'd.lock', w: 0, v: 1 });
 await teacher.waitForFunction(() => window.dars.hub.state.d.r[1].lk[0] === 1);
 await phone.evaluate(() => window.dars.show.act({ type: 'd.lock', w: 1, v: 0 })); // he can never press for his brother
