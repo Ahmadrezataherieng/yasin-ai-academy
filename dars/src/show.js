@@ -16,6 +16,10 @@ import { TalkStage } from './talk/stage.js';
 import { talkPanel } from './talk/panel.js';
 import { PaintStage } from './paint/stage.js';
 import { paintPanel } from './paint/panel.js';
+import { DuelStage } from './duel/stage.js';
+import { duelPanel } from './duel/panel.js';
+import { savePaper } from './duel/paper.js';
+import { picker } from './duel/state.js';
 import { timePanel } from './time/panel.js';
 import { drawOver, flightSound, filmSound, Recorder, LOOKS } from './time/film.js';
 
@@ -153,6 +157,7 @@ export class Show {
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write() })
         : lesson === 'talk' ? new TalkStage(canvas, { small, calm, onChange: () => (this.sound.play('hop'), this.write()) })
         : lesson === 'paint' ? new PaintStage(canvas, { small, calm, onChange: () => (this.sound.play('brush'), this.write()), onSound: (name) => this.sound.play(name) })
+        : lesson === 'duel' ? new DuelStage(canvas, { small, calm, onSound: (name) => this.sound.play(name) })
         : new Stage(canvas, { small, calm, onStop: (stop, slow) => slow && stop && this.sound.play(stop === 'screen' ? 'good' : 'hop') });
     } catch (error) {
       console.warn('no 3D on this device', error);
@@ -266,12 +271,19 @@ export class Show {
       this.wish = !!window.MediaRecorder && !!this.stage;
       return this.act({ type: 't.film' });
     }
+    const paper = e.target.closest('[data-paper]');
+    if (paper) return void savePaper(paper.dataset.paper, this.state);
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
     if (e.target.tagName !== 'CANVAS' || !this.stage || this.lesson === 'bits' || this.lesson === 'ai') return; // see lamps() and paper()
     if (this.lesson === 'talk') {
       const word = this.screen === 'write' && this.stage.told >= this.state.w.say.length ? this.stage.crateAt(e.offsetX, e.offsetY) : null;
       return void (word && this.act({ type: 'w.pick', word }));
+    }
+    if (this.lesson === 'duel') {
+      const i = this.screen === 'oral' && this.state.d.c === null ? this.stage.cardAt(e.offsetX, e.offsetY) : -1;
+      const w = picker(this.state.d);
+      return void (i >= 0 && (this.role !== 'phone' || w === 0) && this.act({ type: 'd.card', i, w }));
     }
     if (this.lesson === 'paint') {
       const i = this.screen === 'safe' && this.state.p.q < 0 ? this.stage.mistakeAt(e.offsetX, e.offsetY) : -1;
@@ -315,6 +327,7 @@ export class Show {
       const id = PART_IDS.find((x) => PARTS[x].n === n);
       if (id) return this.act({ type: 'pick', id });
     }
+    if (this.lesson === 'duel' && +e.key >= 1 && +e.key <= 3) return this.act({ type: 'd.lock', w: this.role === 'solo' && this.state.d.r[this.state.s]?.lk[0] === null ? 0 : 1, v: +e.key - 1 });
     if (screen === 'race' && this.state.race && !this.state.race.end && +e.key >= 1 && +e.key <= 3) {
       return this.act({ type: 'answer', i: this.state.race.i, c: 3 - +e.key });
     }
@@ -389,7 +402,7 @@ export class Show {
     if (state.lesson === 'time' && this.stage && (!!this.filming !== !!this.stage.film || !!this.flying !== !!this.stage.flight)) this.staged();
     this.write();
     const score = this.$('.points');
-    score.hidden = !state.score[0] && !state.score[1];
+    score.hidden = state.lesson === 'duel' || !state.score[0] && !state.score[1];
     score.innerHTML = `<span>یاسین <b>${fa(state.score[0])}</b></span><span>داداش <b>${fa(state.score[1])}</b></span>`;
     const notice = this.$('.notice');
     notice.hidden = !state.notice;
@@ -457,6 +470,16 @@ export class Show {
       else p(now.s === 0 ? 'brush' : 'click');
       return;
     }
+    if (now.lesson === 'duel') {
+      const [a, b] = [old.d, now.d];
+      if (old.s !== now.s || a === b) return;
+      const [x, y] = [a.r[now.s], b.r[now.s]];
+      if (b.go && !a.go) [0, 0.35, 0.7].forEach((delay) => this.sound.tone(1250, 0.6, { delay, type: 'triangle', gain: 0.12 }));
+      else if (y?.open && !x.open) p(b.pts[0] > a.pts[0] || now.s === 0 ? 'good' : 'bad');
+      else if (b.st !== a.st && b.st) p('good');
+      else p(y && y.lk.some((v, i) => v !== x.lk[i]) ? 'thud' : 'click');
+      return;
+    }
     if (old.open !== now.open) p('open');
     if (now.sel && !old.sel) p('good');
     if (now.miss && now.miss.n !== old.miss?.n) p('bad');
@@ -472,7 +495,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : panel(state);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : panel(state);
     if (html === this.html) return;
     // the racing bar must not start again with every answer
     const running = state.race && !state.race.end && this.panel.querySelector('.time');

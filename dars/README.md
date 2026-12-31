@@ -71,4 +71,13 @@ The sixth lesson, `state.lesson === 'paint'`; its state is `state.p`, its action
 - `frames.js`: three films painted beforehand by the same model with `node test/make-film.mjs` (about a minute), each once from one snow and once from twelve.
 - A sketch with the finger uses `paper()` in `show.js` like the fourth lesson, action `p.ink`. Test: `test/paint.test.mjs`, pictures: `test/paint-pictures.mjs`.
 
+## The duel (`src/duel/`)
+
+Yasin against his brother with questions a school may ask, `state.lesson === 'duel'`; its state is `state.d`, its actions start with `d.`. Five screens: ring (warm-up), computer round, AI round, nine cards to explain, certificate.
+
+- `questions.js` holds every question, reason, joke and golden answer. Add questions there; nothing else has to change.
+- Both lock an answer (`d.lock`, `w` 0 = Yasin, 1 = brother) and nobody sees it before `d.open`. A phone is always player 0 (`link.js`). Entering the duel switches the phone's turn on. The duel has its own points (`scoreOf`); the judge's plus and minus go there.
+- `paper.js` draws the board, the certificate and the sheet of golden answers, and saves them as pictures (`data-paper`). `stage.js` is the ring with rope, players and pool.
+- Test: `test/duel.test.mjs`, pictures: `test/duel-pictures.mjs`.
+
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).

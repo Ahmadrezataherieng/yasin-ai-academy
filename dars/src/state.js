@@ -8,22 +8,24 @@ import { BITS_SCREENS, BITS_GUEST, initialBits, enterBits, reduceBits } from './
 import { AI_SCREENS, AI_GUEST, initialAi, enterAi, reduceAi } from './ai/state.js';
 import { TALK_SCREENS, TALK_GUEST, initialTalk, enterTalk, reduceTalk } from './talk/state.js';
 import { PAINT_SCREENS, PAINT_GUEST, initialPaint, enterPaint, reducePaint } from './paint/state.js';
+import { DUEL_SCREENS, DUEL_GUEST, initialDuel, enterDuel, reduceDuel, judged } from './duel/state.js';
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
 export const SCREENS = ['box', 'parts', 'trip', 'power', 'race'];
-export const LESSONS = ['time', 'box', 'bits', 'ai', 'talk', 'paint']; // in the order of the call
+export const LESSONS = ['time', 'box', 'bits', 'ai', 'talk', 'paint', 'duel']; // in the order of the call
 export const PART_IDS = ['cpu', 'ram', 'ssd', 'gpu', 'board', 'psu', 'cooler'];
 export const RIDDLE_ORDER = ['ram', 'gpu', 'cooler', 'ssd', 'psu', 'board', 'cpu'];
 export const MAX_TEXT = 8;
 export const RACE_SECONDS = 20;
 
 export const initial = () => ({
-  lesson: 'box', // 'box' = inside the computer, 'time' = the time machine, 'bits' = zero and one, 'ai' = how a machine learns, 'talk' = how an AI talks, 'paint' = how an AI paints and films
+  lesson: 'box', // 'box' = inside the computer, 'time' = the time machine, 'bits' = zero and one, 'ai' = how a machine learns, 'talk' = how an AI talks, 'paint' = how an AI paints and films, 'duel' = the duel with school questions
   t: initialTime(), // everything of the time machine
   b: initialBits(), // everything of zero and one
   a: initialAi(), // everything of how a machine learns; a.name is the robot's name in every lesson
   w: initialTalk(), // everything of how an AI talks
   p: initialPaint(), // everything of how an AI paints and films
+  d: initialDuel(), // everything of the duel
   s: 0, // screen index
   open: false, // side glass off?
   riddle: null, // part id that is being asked for
@@ -44,7 +46,7 @@ export const initial = () => ({
 
 const clean = (value) => String(value ?? '').replace(/[\u0000-\u001f]/g, '');
 
-export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, ai: AI_SCREENS, talk: TALK_SCREENS, paint: PAINT_SCREENS })[state.lesson] ?? SCREENS;
+export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, ai: AI_SCREENS, talk: TALK_SCREENS, paint: PAINT_SCREENS, duel: DUEL_SCREENS })[state.lesson] ?? SCREENS;
 
 function goTime(state, index) {
   const s = Math.max(0, Math.min(TIME_SCREENS.length - 1, index | 0));
@@ -71,7 +73,13 @@ function goPaint(state, index) {
   return s === state.s ? state : { ...state, s, p: enterPaint(state.p, PAINT_SCREENS[s]) };
 }
 
+function goDuel(state, index) {
+  const s = Math.max(0, Math.min(DUEL_SCREENS.length - 1, index | 0));
+  return s === state.s ? state : { ...state, s, d: enterDuel(state.d) };
+}
+
 function goTo(state, index) {
+  if (state.lesson === 'duel') return goDuel(state, index);
   if (state.lesson === 'paint') return goPaint(state, index);
   if (state.lesson === 'talk') return goTalk(state, index);
   if (state.lesson === 'ai') return goAi(state, index);
@@ -101,7 +109,7 @@ export function reduce(state, action) {
   if (action?.type === 'lesson') {
     if (!LESSONS.includes(action.id) || action.id === state.lesson) return state;
     const { turn, t, score, a } = state;
-    return { ...initial(), turn, score, lesson: action.id, t: { ...t, at: null, m: null }, a: { ...initialAi(), name: a.name } };
+    return { ...initial(), turn: turn || action.id === 'duel', score, lesson: action.id, t: { ...t, at: null, m: null }, a: { ...initialAi(), name: a.name } };
   }
   if (state.lesson === 'time' && String(action?.type).startsWith('t.')) {
     const { to, ...t } = reduceTime(state.t, TIME_SCREENS[state.s], action);
@@ -124,6 +132,11 @@ export function reduce(state, action) {
   if (state.lesson === 'paint' && String(action?.type).startsWith('p.')) {
     const p = reducePaint(state.p, PAINT_SCREENS[state.s], action);
     return p === state.p ? state : { ...state, p };
+  }
+  if (state.lesson === 'duel' && String(action?.type).startsWith('d.')) {
+    const d = reduceDuel(state.d, state.s, action);
+    if (action.type === 'd.again') return { ...state, s: 0, d };
+    return d === state.d ? state : { ...state, d };
   }
   const screen = state.lesson === 'box' ? SCREENS[state.s] : '';
   switch (action?.type) {
@@ -157,6 +170,7 @@ export function reduce(state, action) {
     }
     case 'score': {
       if (![0, 1].includes(action.i) || ![1, -1].includes(action.d)) return state;
+      if (state.lesson === 'duel') return { ...state, d: judged(state.d, action.i, action.d) };
       const score = [...state.score];
       score[action.i] = Math.min(99, Math.max(0, score[action.i] + action.d));
       return { ...state, score };
@@ -203,7 +217,10 @@ export function reduce(state, action) {
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
-export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer', ...TIME_GUEST, ...BITS_GUEST, ...AI_GUEST, ...TALK_GUEST, ...PAINT_GUEST]);
+export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer', ...TIME_GUEST, ...BITS_GUEST, ...AI_GUEST, ...TALK_GUEST, ...PAINT_GUEST, ...DUEL_GUEST]);
+
+/** The points that count right now: the duel has its own. */
+export const scoreOf = (state) => (state.lesson === 'duel' ? state.d.pts : state.score);
 
 /** The i-th sum of a race: the same on every device, because it only depends on the seed. */
 export function question(seed, i) {

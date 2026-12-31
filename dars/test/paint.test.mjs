@@ -31,6 +31,7 @@ test('the green button leads through the whole lesson', () => {
     titles.push(beat.title);
     if (!beat.next) break;
     const next = reduce(s, beat.next.action);
+    if (next.lesson === 'duel') break; // the last moment leads to the duel
     assert.notEqual(next, s, `stuck at «${beat.title}»`);
     s = next;
   }

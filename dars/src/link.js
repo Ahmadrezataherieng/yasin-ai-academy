@@ -7,6 +7,7 @@ import { initialBits } from './bits/state.js';
 import { initialAi } from './ai/state.js';
 import { initialTalk } from './talk/state.js';
 import { initialPaint } from './paint/state.js';
+import { initialDuel } from './duel/state.js';
 import { initialTime } from './time/state.js';
 
 const APP = 'yasin-dars';
@@ -131,7 +132,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '', t: { ...initialTime(), ...saved.t, film: null }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w }, p: { ...initialPaint(), ...saved.p } };
+      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '', t: { ...initialTime(), ...saved.t, film: null }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w }, p: { ...initialPaint(), ...saved.p }, d: { ...initialDuel(), ...saved.d } };
     } catch {}
     return initial();
   }
@@ -154,7 +155,7 @@ export class Hub extends Emitter {
       if (m?.k === 'guests') this.emit('guests', m.n);
       else if (m?.k === 'seen') this.newer(m.ver), this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
-      else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(m.a);
+      else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(m.a.type.startsWith('d.') ? { ...m.a, w: 0 } : m.a); // in the duel the phone is always Yasin
     });
   }
 

@@ -1,7 +1,7 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
 import { renew } from './link.js';
-import { SCREENS, LESSONS, PART_IDS, screensOf } from './state.js';
+import { SCREENS, LESSONS, PART_IDS, screensOf, scoreOf } from './state.js';
 import { NOTES, PARTS, BEFORE_CALL, BUTTONS as B } from './content.js';
 import { beat, NOTICES, RESCUE } from './script.js';
 import { fa, esc, measureRate } from './util.js';
@@ -14,9 +14,12 @@ import { talkBeat, TALK_NOTES } from './talk/script.js';
 import { talkControls } from './talk/teach.js';
 import { paintBeat, PAINT_NOTES } from './paint/script.js';
 import { paintControls } from './paint/teach.js';
+import { duelBeat, DUEL_NOTES } from './duel/script.js';
+import { duelControls } from './duel/teach.js';
+import { savePaper } from './duel/paper.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'ماشین زمان', box: 'توی کامپیوتر', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه' };
+const LESSON_NAMES = { time: 'ماشین زمان', box: 'توی کامپیوتر', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 /** The buttons that make sense right now. */
@@ -26,6 +29,7 @@ function controls(state) {
   if (state.lesson === 'ai') return aiControls(state);
   if (state.lesson === 'talk') return talkControls(state);
   if (state.lesson === 'paint') return paintControls(state);
+  if (state.lesson === 'duel') return duelControls(state);
   switch (SCREENS[state.s]) {
     case 'box':
       return act({ type: 'open' }, state.open ? 'در رو ببند' : B.open, state.open ? '' : 'main');
@@ -164,7 +168,7 @@ export function teacher(root, hub) {
     const now = `${state.lesson} ${state.s} ${time ? state.t.way + JSON.stringify(state.t.pr) : ''}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES }[state.lesson] ?? NOTES;
+    const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? NOTES;
     $('.which').value = state.lesson;
     root.querySelectorAll('[data-s]').forEach((b, i) => {
       b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
@@ -187,7 +191,7 @@ export function teacher(root, hub) {
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
     nextAction = b.next?.action;
     const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
@@ -224,7 +228,7 @@ export function teacher(root, hub) {
   const render = (state) => {
     draw(state);
     speak(state);
-    root.querySelectorAll('[data-score]').forEach((o) => (o.textContent = fa(state.score[+o.dataset.score])));
+    root.querySelectorAll('[data-score]').forEach((o) => (o.textContent = fa(scoreOf(state)[+o.dataset.score])));
     root.querySelectorAll('[data-notice]').forEach((b) => b.setAttribute('aria-pressed', b.textContent === state.notice));
     $('[data-notice-off]').hidden = !state.notice;
   };
@@ -275,6 +279,7 @@ export function teacher(root, hub) {
       await navigator.clipboard.writeText(text).then(() => (b.textContent = 'کپی شد!'), () => getSelection().selectAllChildren(b.parentElement.querySelector('pre')));
       setTimeout(() => (b.textContent = 'کپی'), 2500);
     }
+    if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));
     if (b.dataset.s) dispatch({ type: 'go', s: +b.dataset.s });
     if (b.dataset.step) dispatch({ type: 'go', s: hub.state.s + +b.dataset.step });
@@ -296,6 +301,7 @@ export function teacher(root, hub) {
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step) return dispatch({ type: 'go', s: state.s + step });
     if (['time', 'ai', 'talk', 'paint'].includes(state.lesson)) return;
+    if (state.lesson === 'duel') return void (+e.key >= 1 && +e.key <= 3 && dispatch({ type: 'd.lock', w: 1, v: +e.key - 1 }));
     if (state.lesson === 'bits') {
       if (screensOf(state)[state.s] !== 'char') return;
       if (e.key === 'Backspace') dispatch({ type: 'b.rub' });
