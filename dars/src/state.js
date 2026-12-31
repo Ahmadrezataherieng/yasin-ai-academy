@@ -1,0 +1,134 @@
+// The whole lesson is one small plain object. Every click, on any device,
+// becomes an action; `reduce` turns it into the next state. Every window
+// (big monitor, teacher preview, Yasin's phone) only draws this state, so all
+// of them always show the same thing.
+
+export const SCREENS = ['box', 'parts', 'trip', 'power', 'race'];
+export const PART_IDS = ['cpu', 'ram', 'ssd', 'gpu', 'board', 'psu', 'cooler'];
+export const RIDDLE_ORDER = ['ram', 'gpu', 'cooler', 'ssd', 'psu', 'board', 'cpu'];
+export const MAX_TEXT = 8;
+export const RACE_SECONDS = 20;
+
+export const initial = () => ({
+  s: 0, // screen index
+  open: false, // side glass off?
+  riddle: null, // part id that is being asked for
+  sel: null, // part held in front of the camera
+  known: [], // parts with a name by now
+  miss: null, // last wrong answer: {id, n}
+  text: '', // letters in the RAM (and on the monitor)
+  disk: null, // text saved on the SSD
+  trip: null, // {id, ch, slow}
+  power: true,
+  cuts: 0,
+  race: null, // {id, seed, rate, i, ok, no, end}
+  turn: false, // may Yasin's phone press things?
+});
+
+const clean = (value) => String(value ?? '').replace(/[\u0000-\u001f]/g, '');
+
+function goTo(state, index) {
+  const s = Math.max(0, Math.min(SCREENS.length - 1, index | 0));
+  if (s === state.s) return state;
+  const next = { ...state, s, sel: null, miss: null, riddle: null, trip: null, race: null, power: true };
+  if (s > 0) next.open = true;
+  if (SCREENS[s] === 'parts') next.riddle = nextRiddle(next.known);
+  if (SCREENS[s] === 'power' && !next.text) next.text = 'یاسین';
+  return next;
+}
+
+export const nextRiddle = (known) => RIDDLE_ORDER.find((id) => !known.includes(id)) ?? null;
+
+function pick(state, id) {
+  if (!PART_IDS.includes(id)) return state;
+  if (state.riddle && id !== state.riddle) {
+    return { ...state, miss: { id, n: (state.miss?.n ?? 0) + 1 } };
+  }
+  const known = state.known.includes(id) ? state.known : [...state.known, id];
+  return { ...state, sel: id, known, riddle: null, miss: null };
+}
+
+export function reduce(state, action) {
+  const screen = SCREENS[state.s];
+  switch (action?.type) {
+    case 'go':
+      return goTo(state, action.s);
+    case 'open':
+      return screen === 'box' ? { ...state, open: !state.open } : state;
+    case 'turn':
+      return { ...state, turn: !state.turn };
+    case 'reset':
+      return { ...initial(), turn: state.turn };
+    case 'pick':
+      return screen === 'parts' && !state.sel ? pick(state, action.id) : state;
+    case 'tell':
+      return screen === 'parts' && state.riddle ? pick(state, state.riddle) : state;
+    case 'back':
+      return screen === 'parts' ? { ...state, sel: null, riddle: nextRiddle(state.known) } : state;
+    case 'key': {
+      const ch = [...clean(action.ch)][0];
+      if (!ch || !state.power || (screen !== 'trip' && screen !== 'power')) return state;
+      if ([...state.text].length >= MAX_TEXT) return state;
+      const trip = screen === 'trip' ? { id: (state.trip?.id ?? 0) + 1, ch, slow: !!action.slow } : null;
+      return { ...state, text: state.text + ch, trip };
+    }
+    case 'erase':
+      if (!state.power || (screen !== 'trip' && screen !== 'power')) return state;
+      return { ...state, text: action.all ? '' : [...state.text].slice(0, -1).join(''), trip: null };
+    case 'save':
+      return screen === 'power' && state.power ? { ...state, disk: state.text } : state;
+    case 'cut':
+      return screen === 'power' && state.power
+        ? { ...state, power: false, text: '', cuts: state.cuts + 1 }
+        : state;
+    case 'on':
+      return screen === 'power' && !state.power ? { ...state, power: true, text: state.disk ?? '' } : state;
+    case 'raceStart':
+      return screen === 'race'
+        ? {
+            ...state,
+            race: { id: (state.race?.id ?? 0) + 1, seed: action.seed >>> 0, rate: Math.max(1, +action.rate || 1), i: 0, ok: 0, no: 0, end: false },
+          }
+        : state;
+    case 'answer': {
+      const race = state.race;
+      if (!race || race.end || action.i !== race.i) return state;
+      const right = question(race.seed, race.i).choices[action.c] === question(race.seed, race.i).sum;
+      return { ...state, race: { ...race, i: race.i + 1, ok: race.ok + right, no: race.no + !right } };
+    }
+    case 'raceEnd':
+      return state.race && !state.race.end && action.id === state.race.id
+        ? { ...state, race: { ...state.race, end: true } }
+        : state;
+    default:
+      return state;
+  }
+}
+
+/** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
+export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'erase', 'save', 'cut', 'on', 'raceStart', 'answer']);
+
+/** The i-th sum of a race: the same on every device, because it only depends on the seed. */
+export function question(seed, i) {
+  let x = (seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0;
+  const rnd = (n) => {
+    x ^= x << 13; x >>>= 0;
+    x ^= x >>> 17;
+    x ^= x << 5; x >>>= 0;
+    return x % n;
+  };
+  for (let k = 0; k < 4; k++) rnd(2);
+  const a = 12 + rnd(37);
+  const b = 11 + rnd(38);
+  const sum = a + b;
+  const wrong = [sum + 10, sum - (1 + rnd(3))];
+  const choices = [...wrong];
+  choices.splice(rnd(3), 0, sum);
+  return { a, b, sum, choices };
+}
+
+/** Years one person needs for what the computer adds in one race. */
+export function yearsFor(rate, ok) {
+  const perSum = RACE_SECONDS / Math.max(1, ok);
+  return (rate * RACE_SECONDS * perSum) / (365.25 * 24 * 3600);
+}
