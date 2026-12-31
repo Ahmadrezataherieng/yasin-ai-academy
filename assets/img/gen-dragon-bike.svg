@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8be2ff"/><stop offset="65%" stop-color="#dff7ff"/><stop offset="100%" stop-color="#fff4c4"/></linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8ee06b"/><stop offset="100%" stop-color="#3da84f"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- Sun & soft clouds -->
+  <circle cx="422" cy="86" r="46" fill="#ffe169"/>
+  <g fill="#fff" opacity=".88">
+    <ellipse cx="118" cy="88" rx="48" ry="22"/><ellipse cx="152" cy="76" rx="34" ry="20"/><ellipse cx="86" cy="92" rx="30" ry="16"/>
+  </g>
+  <!-- Rolling hills -->
+  <path d="M0 320 Q150 260 320 310 Q420 336 512 294 V512 H0 Z" fill="url(#hill)"/>
+  <!-- Sunflowers -->
+  <g>
+    <g transform="translate(86,336)"><rect x="-3" y="0" width="6" height="68" fill="#2b823c"/><circle cx="0" cy="-6" r="22" fill="#ffc933"/><circle cx="0" cy="-6" r="11" fill="#6b3e1f"/></g>
+    <g transform="translate(426,328)"><rect x="-3" y="0" width="6" height="72" fill="#2b823c"/><circle cx="0" cy="-6" r="24" fill="#ffc933"/><circle cx="0" cy="-6" r="12" fill="#6b3e1f"/></g>
+    <g transform="translate(148,366) scale(.85)"><rect x="-3" y="0" width="6" height="60" fill="#2b823c"/><circle cx="0" cy="-6" r="22" fill="#ffc933"/><circle cx="0" cy="-6" r="11" fill="#6b3e1f"/></g>
+    <g transform="translate(376,374) scale(.85)"><rect x="-3" y="0" width="6" height="60" fill="#2b823c"/><circle cx="0" cy="-6" r="22" fill="#ffc933"/><circle cx="0" cy="-6" r="11" fill="#6b3e1f"/></g>
+  </g>
+  <!-- Red Bicycle -->
+  <g transform="translate(0,12)">
+    <circle cx="184" cy="378" r="46" fill="none" stroke="#2c334a" stroke-width="10"/>
+    <circle cx="332" cy="378" r="46" fill="none" stroke="#2c334a" stroke-width="10"/>
+    <circle cx="184" cy="378" r="8" fill="#e63946"/><circle cx="332" cy="378" r="8" fill="#e63946"/>
+    <path d="M184 378 L244 378 L296 314 L220 314 Z M296 314 L332 378 M296 314 L310 278 L334 274 M220 314 L212 292" stroke="#e63946" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="196" y="284" width="34" height="10" rx="5" fill="#2c334a"/>
+  </g>
+  <!-- Cute blue baby dragon -->
+  <g transform="translate(0,8)">
+    <!-- Little wings -->
+    <path d="M214 238 Q166 198 158 236 Q180 256 212 254 Z" fill="#a78bfa"/>
+    <!-- Tail -->
+    <path d="M204 282 Q152 292 142 260 Q168 266 202 264 Z" fill="#3a86ff"/>
+    <!-- Body -->
+    <ellipse cx="238" cy="264" rx="44" ry="48" fill="#4aa3ff"/>
+    <ellipse cx="250" cy="270" rx="24" ry="30" fill="#d9f4ff"/>
+    <!-- Head -->
+    <ellipse cx="264" cy="196" rx="44" ry="38" fill="#4aa3ff"/>
+    <!-- Horns -->
+    <polygon points="236,166 226,140 248,160" fill="#ffd166"/>
+    <polygon points="266,160 264,134 280,158" fill="#ffd166"/>
+    <!-- Eye & happy smile -->
+    <circle cx="280" cy="190" r="8" fill="#18223d"/><circle cx="283" cy="187" r="3" fill="#fff"/>
+    <path d="M270 212 Q286 222 302 208" stroke="#163c7a" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <!-- Arm reaching handlebars -->
+    <path d="M266 254 Q292 266 314 282" stroke="#4aa3ff" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <!-- Leg on pedal -->
+    <path d="M238 304 L244 374" stroke="#3a86ff" stroke-width="14" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

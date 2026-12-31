@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>آکادمی هوش مصنوعی یاسین ⚡ استودیوی یادگیری و ساخت</title>
+<meta name="theme-color" content="#f5f8ff">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="daylight">
+<canvas id="bg-stars" aria-hidden="true"></canvas>
+<div class="bg-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topbar">
+  <a class="brand" href="#/" title="صفحهٔ اصلی">
+    <span class="brand-logo">⚡</span>
+    <span class="brand-text"><b>آکادمی هوش مصنوعی یاسین</b><small>با احمدرضا • از صفر تا ساخت واقعی</small></span>
+  </a>
+
+  <nav class="top-nav" aria-label="بخش‌های اصلی">
+    <a class="nav-pill" id="nav-map" href="#/">🗺️ مسیر یادگیری</a>
+    <a class="nav-pill" id="nav-studio" href="#/studio">🔬 استودیو ساخت واقعی</a>
+    <a class="nav-pill" href="guide.html" target="_blank" rel="noopener">📘 راهنمای احمدرضا</a>
+  </nav>
+
+  <div class="top-stats">
+    <span class="stat" id="stat-stars" title="درس‌های تموم‌شده">⭐ <b>۰</b></span>
+    <span class="stat" id="stat-xp" title="امتیاز">⚡ <b>۰</b></span>
+  </div>
+  <div class="top-tools">
+    <button class="tool" id="btn-zoom" title="اندازهٔ متن برای تماس تصویری">🔍</button>
+    <button class="tool" id="btn-theme" title="عوض کردن تم (روشن / پاستلی / شب)">🎨</button>
+    <button class="tool" id="btn-sound" title="صدا">🔊</button>
+    <button class="tool" id="btn-teacher" title="نکته‌های معلم برای احمدرضا (کلید T)">🎓</button>
+    <button class="tool" id="btn-full" title="تمام‌صفحه (کلید F)">⛶</button>
+  </div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="js/core.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/chapters/ch00-welcome.js"></script>
+<script src="js/chapters/ch01-computer.js"></script>
+<script src="js/chapters/ch02-whatisai.js"></script>
+<script src="js/chapters/ch03-learning.js"></script>
+<script src="js/chapters/ch04-neural.js"></script>
+<script src="js/chapters/ch05-vision.js"></script>
+<script src="js/chapters/ch06-language.js"></script>
+<script src="js/chapters/ch07-textgen.js"></script>
+<script src="js/chapters/ch08-imagegen.js"></script>
+<script src="js/chapters/ch09-code.js"></script>
+<script src="js/chapters/ch10-agents.js"></script>
+<script src="js/chapters/ch11-models.js"></script>
+<script src="js/chapters/ch12-safety.js"></script>
+<script src="js/chapters/ch13-build.js"></script>
+<script src="js/chapters/ch14-final.js"></script>
+<script>App.start();</script>
+</body>
+</html>

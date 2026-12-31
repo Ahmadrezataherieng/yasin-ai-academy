@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#35207a"/>
+      <stop offset="55%" stop-color="#18124b"/>
+      <stop offset="100%" stop-color="#090a26"/>
+    </radialGradient>
+    <radialGradient id="bookGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#ffe799" stop-opacity=".92"/>
+      <stop offset="45%" stop-color="#a78bfa" stop-opacity=".42"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cbd8fa"/>
+    </linearGradient>
+    <linearGradient id="pageL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffdf4"/>
+      <stop offset="100%" stop-color="#e5d9ff"/>
+    </linearGradient>
+    <linearGradient id="pageR" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffaf0"/>
+      <stop offset="100%" stop-color="#dcd0ff"/>
+    </linearGradient>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- Bokeh & stars -->
+  <g opacity=".5">
+    <circle cx="72" cy="84" r="24" fill="#a78bfa" filter="url(#blur)"/>
+    <circle cx="440" cy="112" r="32" fill="#4cc9f0" filter="url(#blur)"/>
+    <circle cx="426" cy="404" r="28" fill="#ff7aa8" filter="url(#blur)"/>
+    <circle cx="96" cy="390" r="22" fill="#ffd166" filter="url(#blur)"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="88" cy="148" r="2.5" opacity=".9"/>
+    <circle cx="145" cy="70" r="2" opacity=".7"/>
+    <circle cx="380" cy="64" r="3" opacity=".85"/>
+    <circle cx="448" cy="212" r="2" opacity=".75"/>
+    <circle cx="52" cy="260" r="2.5" opacity=".6"/>
+    <circle cx="330" cy="118" r="1.8" opacity=".8"/>
+    <circle cx="195" cy="108" r="2.2" opacity=".65"/>
+  </g>
+  <!-- Magical glow from open book -->
+  <ellipse cx="256" cy="340" rx="195" ry="110" fill="url(#bookGlow)"/>
+  <!-- Floating colorful abstract word-tiles / story sparkles -->
+  <g opacity=".95">
+    <rect x="94" y="182" width="44" height="16" rx="8" fill="#4cc9f0" transform="rotate(-18 116 190)"/>
+    <rect x="372" y="172" width="52" height="16" rx="8" fill="#ff6fae" transform="rotate(15 398 180)"/>
+    <rect x="344" y="232" width="38" height="14" rx="7" fill="#ffd166" transform="rotate(-10 363 239)"/>
+    <rect x="112" y="242" width="36" height="14" rx="7" fill="#2fe0d0" transform="rotate(12 130 249)"/>
+    <circle cx="152" cy="146" r="7" fill="#ffd166"/>
+    <circle cx="358" cy="132" r="6" fill="#5dffb0"/>
+    <path d="M256 78 l5 12 12 5 -12 5 -5 12 -5-12 -12-5 12-5z" fill="#ffe694"/>
+    <path d="M398 258 l4 8 8 4 -8 4 -4 8 -4-8 -8-4 8-4z" fill="#6ff3ff"/>
+    <path d="M126 124 l3 7 7 3 -7 3 -3 7 -3-7 -7-3 7-3z" fill="#ff94c2"/>
+  </g>
+  <!-- Bip mascot hovering behind book -->
+  <g transform="translate(156,96) scale(2.0)">
+    <line x1="50" y1="19" x2="50" y2="7" stroke="#b9c8ee" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="50" cy="6" r="9" fill="#ffd166" opacity=".35"/>
+    <circle cx="50" cy="6" r="4.5" fill="#ffd166"/>
+    <!-- Body -->
+    <rect x="27" y="76" width="46" height="30" rx="13" fill="url(#bip)" stroke="#a8b8e0" stroke-width="1.6"/>
+    <path d="M50 96 l-5-5 a3.2 3.2 0 0 1 5-4 a3.2 3.2 0 0 1 5 4z" fill="#ff5d8f"/>
+    <!-- Left arm -->
+    <rect x="13" y="80" width="10" height="22" rx="5" fill="url(#bip)" stroke="#a8b8e0" stroke-width="1.5" transform="rotate(24 18 84)"/>
+    <!-- Right arm holding glowing light pen -->
+    <g transform="rotate(-32 82 84)">
+      <rect x="77" y="78" width="10" height="22" rx="5" fill="url(#bip)" stroke="#a8b8e0" stroke-width="1.5"/>
+      <line x1="84" y1="98" x2="106" y2="122" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="107" cy="123" r="5" fill="#fff7c2"/>
+    </g>
+    <!-- Head -->
+    <rect x="12" y="18" width="76" height="60" rx="23" fill="url(#bip)" stroke="#a8b8e0" stroke-width="1.8"/>
+    <rect x="20" y="27" width="60" height="43" rx="16" fill="#171f4f"/>
+    <rect x="25" y="30" width="24" height="5" rx="2.5" fill="#fff" opacity=".15"/>
+    <!-- Cyan eyes & smile -->
+    <ellipse cx="38" cy="45" rx="6" ry="7.2" fill="#6ff3ff"/>
+    <ellipse cx="62" cy="45" rx="6" ry="7.2" fill="#6ff3ff"/>
+    <circle cx="40" cy="42" r="2.1" fill="#fff"/>
+    <circle cx="64" cy="42" r="2.1" fill="#fff"/>
+    <path d="M39 60 Q50 70 61 60" stroke="#6ff3ff" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- Open glowing magic book in foreground -->
+  <g transform="translate(0,12)">
+    <path d="M84 358 Q170 326 256 356 Q342 326 428 358 L412 436 Q334 406 256 432 Q178 406 100 436 Z" fill="#6842c2"/>
+    <path d="M96 346 Q174 316 256 348 L256 418 Q178 390 110 418 Z" fill="url(#pageL)" stroke="#c7b5ff" stroke-width="2"/>
+    <path d="M416 346 Q338 316 256 348 L256 418 Q334 390 402 418 Z" fill="url(#pageR)" stroke="#c7b5ff" stroke-width="2"/>
+    <!-- Abstract colorful lines on pages (no text) -->
+    <g stroke-linecap="round" stroke-width="6" opacity=".65">
+      <line x1="132" y1="360" x2="224" y2="365" stroke="#a78bfa"/>
+      <line x1="138" y1="378" x2="216" y2="383" stroke="#4cc9f0"/>
+      <line x1="144" y1="396" x2="205" y2="400" stroke="#ff6fae"/>
+      <line x1="286" y1="365" x2="378" y2="360" stroke="#a78bfa"/>
+      <line x1="292" y1="383" x2="372" y2="378" stroke="#ffd166"/>
+      <line x1="298" y1="400" x2="358" y2="396" stroke="#2fe0d0"/>
+    </g>
+    <!-- Glowing light stream rising from book -->
+    <path d="M256 365 C220 310, 300 280, 256 230" stroke="#ffe694" stroke-width="4" fill="none" stroke-linecap="round" opacity=".75"/>
+  </g>
+</svg>

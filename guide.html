@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>راهنمای احمدرضا برای آموزش هوش مصنوعی به یاسین 📘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .g-shell {
+    position: relative; z-index: 1;
+    max-width: 1200px; margin: 0 auto;
+    padding: clamp(14px, 3vw, 30px) clamp(12px, 3vw, 24px) 70px;
+    display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 22px; align-items: start;
+  }
+  .g-toc {
+    position: sticky; top: 82px;
+    background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow); backdrop-filter: blur(12px);
+  }
+  .g-toc h3 { margin: 0 0 10px; font-size: 1rem; }
+  .g-toc nav { display: grid; gap: 6px; }
+  .g-toc a {
+    text-decoration: none; padding: 7px 11px; border-radius: 12px; font-size: .92rem; font-weight: 700;
+    color: var(--muted); transition: background .2s, color .2s, transform .15s;
+  }
+  .g-toc a:hover { background: var(--chip); color: var(--text); transform: translateX(-3px); }
+  .g-main { display: grid; gap: 18px; min-width: 0; }
+  .g-hero {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 20%, var(--card)), var(--card));
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--card-border));
+    border-radius: var(--radius); padding: clamp(18px, 3vw, 28px); box-shadow: var(--shadow);
+  }
+  .g-section { scroll-margin-top: 86px; }
+  details.g-acc {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
+    padding: 0; box-shadow: var(--shadow); overflow: hidden;
+  }
+  details.g-acc + details.g-acc { margin-top: 12px; }
+  details.g-acc > summary {
+    list-style: none; cursor: pointer; padding: 15px 20px; font-weight: 900; font-size: 1.08rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; user-select: none;
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    transition: background .2s;
+  }
+  details.g-acc > summary::-webkit-details-marker { display: none; }
+  details.g-acc > summary:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  details.g-acc > summary::after { content: '▾'; font-size: 1.2rem; color: var(--muted); transition: transform .25s var(--ease); }
+  details.g-acc[open] > summary::after { transform: rotate(180deg); color: var(--accent3); }
+  .g-acc-body { padding: 14px 20px 20px; border-top: 1px solid var(--card-border); }
+
+  .g-session-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+  .g-box { background: var(--card-solid); border: 1px solid var(--card-border); border-radius: 16px; padding: 12px 15px; }
+  .g-box h4 { margin: 0 0 6px; font-size: .96rem; color: var(--accent); }
+  body[data-theme="space"] .g-box h4 { color: var(--accent3); }
+  .g-box ul { margin: 0; padding-inline-start: 18px; font-size: .95rem; }
+  .g-box li { margin: 4px 0; }
+
+  .g-prompt {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    background: var(--chip); border: 1px dashed var(--card-border); border-radius: 12px;
+    padding: 9px 12px; margin: 6px 0; font-size: .92rem; line-height: 1.75;
+  }
+  .g-prompt .btn { flex: none; }
+
+  .g-table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--card-border); }
+  table.g-table { width: 100%; border-collapse: collapse; min-width: 680px; background: var(--card-solid); font-size: .92rem; }
+  table.g-table th, table.g-table td { padding: 11px 13px; border-bottom: 1px solid var(--card-border); text-align: right; vertical-align: top; }
+  table.g-table th { background: color-mix(in srgb, var(--accent) 16%, var(--card-solid)); font-weight: 900; white-space: nowrap; }
+  table.g-table tr:last-child td { border-bottom: 0; }
+  table.g-table a { color: var(--accent); font-weight: 700; }
+  body[data-theme="space"] table.g-table a { color: var(--accent3); }
+
+  .g-faq-q { font-weight: 900; color: var(--accent2); margin-bottom: 4px; }
+  body[data-theme="space"] .g-faq-q { color: var(--accent3); }
+  .g-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+
+  @media (max-width: 900px) {
+    .g-shell { grid-template-columns: 1fr; }
+    .g-toc { position: static; }
+    .g-toc nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g-session-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .g-toc nav { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .topbar, .g-toc, .g-no-print, .bg-blobs { display: none !important; }
+    .g-shell { display: block !important; padding: 0 !important; max-width: none !important; }
+    body { background: #fff !important; color: #111 !important; font-size: 10.5pt !important; }
+    .card, details.g-acc, .g-box, .g-hero { box-shadow: none !important; background: #fff !important; border-color: #ccc !important; break-inside: avoid; }
+    table.g-table { min-width: 0 !important; font-size: 9pt !important; }
+  }
+</style>
+</head>
+<body data-theme="daylight">
+<div class="bg-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-logo">📘</span>
+    <span class="brand-text"><b>راهنمای احمدرضا</b><small>آموزش هوش مصنوعی به یاسین</small></span>
+  </a>
+  <div class="top-tools" style="margin-inline-start:auto">
+    <a class="btn ghost small" href="index.html">🚀 برگشت به اپ</a>
+    <button class="tool" id="g-theme" title="تغییر تم">🎨</button>
+    <button class="tool" id="g-print" title="چاپ راهنما">🖨️</button>
+  </div>
+</header>
+
+<div class="g-shell">
+  <aside class="g-toc">
+    <h3>🧭 فهرست سریع</h3>
+    <nav>
+      <a href="#quickstart">۱. شروع سریع و دکمه‌ها</a>
+      <a href="#screenshare">۲. اشتراک صفحه در تماس تصویری</a>
+      <a href="#sessions">۳. برنامهٔ ۸ جلسه‌ای کامل</a>
+      <a href="#demokit">۴. جعبه ابزار دموهای واقعی</a>
+      <a href="#buildplan">۵. پروژهٔ «اولین هوش مصنوعی ما»</a>
+      <a href="#tips">۶. نکات تدریس و سوال‌های سخت</a>
+      <a href="#troubleshoot">۷. عیب‌یابی سریع</a>
+    </nav>
+    <hr class="divider" style="margin:12px 0">
+    <div class="row g-no-print" style="gap:6px">
+      <button class="btn ghost small" id="g-open-all" style="flex:1">باز کردن همه</button>
+      <button class="btn ghost small" id="g-close-all" style="flex:1">بستن همه</button>
+    </div>
+  </aside>
+
+  <main class="g-main">
+    <section class="g-hero">
+      <div class="eyebrow">📘 دفترچهٔ مربی نسخهٔ ۲ • ویژهٔ تماس تصویری</div>
+      <h1>راهنمای احمدرضا برای آموزش هوش مصنوعی به یاسین 🚀</h1>
+      <p class="lead">احمدرضا جان، این راهنما همراهِ پشت‌صحنهٔ تو برای اجرای یک سفر شاد، عملی و ماندگار با یاسینه. نسخهٔ ۲ با <b>تم روشن و شاد پیش‌فرض</b>، <b>نمای قدم‌به‌قدم خلوت (اسلایدی)</b> و <b>🔬 استودیو ساخت و آزمایشگاه واقعی با ۶ ابزار حرفه‌ای داخل خود اپ</b> طوری چیده شده که در <b>۷ تا ۸ جلسهٔ ۳۰ تا ۴۵ دقیقه‌ای</b> از صفرِ «کامپیوتر و باینری» برسین به ساختن مدل بینایی، شبکهٔ عصبی، چت‌بات و بازی زندهٔ خود یاسین!</p>
+      <div class="g-pill-row">
+        <span class="pill">👦 مخاطب: یاسین (نوجوان باهوش ~۱۰ ساله)</span>
+        <span class="pill">⏱️ ۸ جلسه × ۳۰–۴۵ دقیقه</span>
+        <span class="pill">🔬 ۶ استودیو ساخت واقعی داخل اپ</span>
+        <span class="pill good">🔒 امن و بدون دادهٔ شخصی</span>
+      </div>
+    </section>
+
+    <!-- 1. QUICK START -->
+    <section id="quickstart" class="g-section">
+      <details class="g-acc" open>
+        <summary>🚀 ۱. شروع سریع: نمای اسلایدی v2، استودیو ساخت واقعی و دکمه‌ها</summary>
+        <div class="g-acc-body stack">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>📂 باز کردن اپ و نمای اسلایدی خلوت (v2)</h4>
+              <ul>
+                <li><b>روش پیشنهادی:</b> روی فایل <span class="ltr mono">start.bat</span> دوبار کلیک کن؛ یک سرور محلی روی <span class="ltr mono">http://localhost:8765</span> بالا می‌آورد و خودکار توی مرورگر باز می‌شود (برای میکروفون، وب‌کم و ذخیرهٔ مطمئن بهترین حالت است).</li>
+                <li><b>نمای قدم‌به‌قدم خلوت (اسلایدی 🎯):</b> در نسخهٔ ۲، هر درس در یک لحظه فقط <b>یک اسلایدِ متمرکز و خلوت</b> با یک ایده + یک آزمایش تعاملی نشان می‌دهد تا چشم یاسین خسته نشود! هر وقت خواستی کل درس را یکجا ببینی، بالای اسلاید دکمهٔ <b>«📄 نمای یکجا»</b> را بزن.</li>
+                <li><b>مرورگر پیشنهادی:</b> <b>Google Chrome</b> (پشتیبانی عالی از صدا، فونت و اشتراک تب در Google Meet).</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🎛️ دکمه‌های نوار بالای اپ</h4>
+              <ul>
+                <li><b>🗺️ مسیر یادگیری / 🔬 استودیو ساخت:</b> جابه‌جایی سریع بین ۱۴ مرحلهٔ درسی و آزمایشگاه واقعی ساخت هوش مصنوعی (<span class="ltr mono">#/studio</span>).</li>
+                <li><b>🔍 اندازهٔ متن:</b> با هر کلیک متن را بزرگ‌تر می‌کند (عالی برای خوانایی روی گوشی یاسین در تماس تصویری).</li>
+                <li><b>🎨 تعویض تم:</b> بین ۳ تم (<b>☀️ روشن و شاد</b> پیش‌فرض / <b>🌈 پاستلی آفتابی</b> / <b>🌌 شب کهکشانی</b>) عوض می‌شود — بگذار یاسین تم دلخواهش را انتخاب کند!</li>
+                <li><b>🔊 صدا:</b> روشن/خاموش کردن افکت‌های صوتی اپ.</li>
+                <li><b>🎓 حالت معلم (کلید <span class="kbd">T</span>):</b> جعبه‌های زرد مخفی «فقط برای احمدرضا» را داخل درس‌ها روشن/خاموش می‌کند.</li>
+                <li><b>⛶ تمام‌صفحه (کلید <span class="kbd">F</span>):</b> مرورگر را تمام‌صفحه می‌کند تا تمرکز یاسین کامل روی درس باشد.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="g-box">
+            <h4>🔬 استودیو ساخت و آزمایشگاه واقعی (<a href="index.html#/studio">باز کردن استودیو</a> — ۶ ابزار حرفه‌ای داخل خود اپ!)</h4>
+            <ul>
+              <li><b>۱. سخت‌افزار، باینری، گیت منطقی و CPU (<span class="ltr mono">#/studio/binary</span>):</b> لامپ‌های دودویی تا ۸ بیت (۱ تا ۱۲۸)، گیت‌های AND/OR/NOT و اجرای زندهٔ چرخهٔ CPU.</li>
+              <li><b>۲. مینی Teachable Machine (<span class="ltr mono">#/studio/ml</span>):</b> آموزش واقعی مدل تشخیص تصویر هم با <b>نقاشی روی بوم</b> و هم با <b>وب‌کم زنده</b> مستقیم توی مرورگر!</li>
+              <li><b>۳. شبکه عصبی زنده + هزارتوی یادگیری تقویتی (<span class="ltr mono">#/studio/neural</span>):</b> تنظیم وزن‌های شبکه عصبی به صورت زنده + طراحی هزارتوی اختصاصی و دیدن یادگیری تقویتی (RL) ربات.</li>
+              <li><b>۴. سازندهٔ چت‌بات واقعی + مینی‌مدل زبانی (<span class="ltr mono">#/studio/chatbot</span>):</b> طراحی شخصیت، قانون‌ها و آزمایش زندهٔ چت‌بات و مینی‌مدل زبانی (Markov + دما).</li>
+              <li><b>۵. ویرایشگر فیلتر و کرنل بینایی (<span class="ltr mono">#/studio/vision</span>):</b> تغییر دستی عددهای ماتریس ۳×۳ (کرنل) و دیدن اثرش روی لبه‌یابی، تار کردن و برجسته‌سازی.</li>
+              <li><b>۶. بازی‌ساز زنده + اجرای ایجنت (<span class="ltr mono">#/studio/code</span>):</b> تغییر زندهٔ کد و پارامترهای بازی و اجرای خط‌به‌خط ماموریت‌های ایجنت.</li>
+            </ul>
+          </div>
+          <div class="note good">💾 <b>ذخیره‌سازی خودکار:</b> ستاره‌ها ⭐، امتیازها ⚡، جواب‌های ذخیره شده، چک‌لیست‌ها و رکورد آزمون به‌صورت خودکار توی مرورگر (<span class="ltr mono">localStorage / yasinAI.v2</span>) ذخیره می‌شن. فقط یادت باشه همیشه با همون روش باز کنی (مثلاً همیشه با <span class="ltr mono">start.bat</span>) تا پیشرفت یکجا بمونه.</div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. SCREEN SHARING -->
+    <section id="screenshare" class="g-section">
+      <details class="g-acc" open>
+        <summary>📺 ۲. اشتراک‌گذاری صفحه در تماس تصویری (Google Meet و غیره)</summary>
+        <div class="g-acc-body stack">
+          <div class="g-box">
+            <h4>🎥 تنظیمات دقیق Google Meet (رابط آلمانی / Deutsch)</h4>
+            <ol style="margin:6px 0;padding-inline-start:20px">
+              <li>پایین صفحهٔ Google Meet روی دکمهٔ <span class="kbd">Jetzt präsentieren</span> کلیک کن.</li>
+              <li>گزینهٔ <span class="kbd">Einen Tab</span> را انتخاب کن و تب «آکادمی هوش مصنوعی یاسین» را بزن (بهترین کیفیت و کمترین تاخیر! فقط وقتی می‌خوای بین چند پنجره بپری از <span class="kbd">Ein Fenster</span> یا <span class="kbd">Gesamter Bildschirm</span> استفاده کن).</li>
+              <li><b>خیلی مهم:</b> تیک گزینهٔ <span class="kbd">Auch Tab-Audio teilen</span> را حتماً روشن کن تا صداهای بامزهٔ بیپ، جشن‌ها و افکت‌ها مستقیم به گوش یاسین برسد! 🔊</li>
+            </ol>
+          </div>
+          <div class="g-box">
+            <h4>📱 نکته برای WhatsApp یا تماس‌های دیگر</h4>
+            <p style="margin:0">اگر با WhatsApp Desktop یا اپ دیگری تماس گرفتی، پنجرهٔ Chrome را Share کن و قبل از شروع، یک دکمهٔ صدا را تست کن تا مطمئن شوی یاسین هم تصویر را واضح می‌بیند هم صدا را می‌شنود.</p>
+          </div>
+          <div class="g-box">
+            <h4>✨ ۵ ترفند طلایی کلاس تصویری</h4>
+            <ul>
+              <li><b>زوم ۱۲۵٪ یا دکمهٔ 🔍:</b> اگر یاسین با گوشی یا تبلت می‌بیند، زوم مرورگر را روی ۱۲۵٪ بگذار یا یک بار دکمهٔ 🔍 اپ را بزن.</li>
+              <li><b>تمام‌صفحه (<span class="kbd">F</span>):</b> نوار تب‌های اضافی را مخفی کن تا حواسش پرت نشود.</li>
+              <li><b>حریم خصوصی خودت:</b> قبل از اشتراک صفحه، تب‌های شخصی، ایمیل و پیام‌رسان‌ها را ببند و نوتیفیکیشن‌های ویندوز را روی حالت <i>Nicht stören</i> بگذار.</li>
+              <li><b>یاسین «رانندهٔ شفاهی» باشد! 🕹️</b> چون Google Meet کنترل از راه دور موس ندارد، تو دستت روی موس باشد ولی تصمیم با یاسین! بگو: «تو فرمان بده کاپیتان! الان روی کدوم کارت بزنم؟ اسلایدر رو تا کجا ببرم؟»</li>
+              <li><b>اگر حالت معلم (🎓) را روشن کردی:</b> یادت باشد روی صفحهٔ اشتراک‌گذاری دیده می‌شود؛ بهتر است یا قبل از کلاس سریع نگاهش کنی، یا فقط روی یک پنجرهٔ دیگر همین <span class="ltr mono">guide.html</span> را کنار دستت (مثلاً روی گوشی) باز نگه داری!</li>
+            </ul>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 3. SESSION PLAN -->
+    <section id="sessions" class="g-section">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">🗓️ ۳. برنامهٔ پیشنهادی ۸ جلسه‌ای (هر جلسه ۳۰ تا ۴۵ دقیقه)</h2>
+        <span class="tag">مطابق کامل با CURRICULUM.md</span>
+      </div>
+
+      <!-- Session 1 -->
+      <details class="g-acc" open>
+        <summary>جلسه ۱ (۳۵–۴۰ دقیقه) — شروع سفر + کامپیوتر چیه؟ (مراحل ۰ و ۱)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>🎯 هدف و محتوای اپ</h4>
+              <ul>
+                <li><b>مرحله ۰ (شروع سفر 👋):</b> آشنایی با مسیر، دستیار بیپ، ثبت اولین حدس یاسین دربارهٔ هوش مصنوعی و دیدن ۴ فصل نقشه.</li>
+                <li><b>مرحله ۱ (کامپیوتر و باینری کامل 💻):</b> ورودی←پردازش←خروجی، <b>جلسهٔ کامل باینری قدم‌به‌قدم (۱، ۲، ۴، ۸، ۱۶، ۳۲، ۶۴، ۱۲۸)</b>، راز <b>استک ۶۴تایی ماینکرفت</b>، چرا RAM و حافظه ۸/۱۶/۶۴/۱۲۸/۲۵۶ گیگ هستن، رنگ‌های RGB با ۲۵۵، سخت‌افزار و الگوریتم + تمرین در <b>استودیو سخت‌افزار و CPU (<span class="ltr mono">#/studio/binary</span>)</b>!</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🗣️ چی بگی و سوال‌های فکری</h4>
+              <ul>
+                <li>«یاسین جان، امروز سفینه‌مون رو روشن می‌کنیم! به نظرت مایکروویو یا ساعت هوشمند هم کامپیوتره؟»</li>
+                <li>«اگه فقط دو تا لامپ خاموش و روشن داشته باشی، چطور به من پیام مخفی می‌دی؟»</li>
+                <li><b>سوال فکری:</b> چرا اگه به یه ربات بگیم «برام ساندویچ درست کن» ممکنه خرابکاری کنه؟</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🌍 دموی واقعی</h4>
+              <p class="small">یک عکس معمولی روی کامپیوترت را آن‌قدر زوم کن تا پیکسل‌های مربعی رنگی‌اش معلوم شوند و به یاسین نشان بده: «ببین! اینا همون عددهایی‌ان که الان توی اپ ساختیم!»</p>
+            </div>
+            <div class="g-box">
+              <h4>🏠 چالش خونه (آفلاین)</h4>
+              <p class="small"><b>بازی «ربات ساندویچ‌ساز» با خانواده!</b> یاسین نقش «برنامه‌نویس» را بازی کند و مامان یا بابا نقش «رباتِ کاملاً حرف‌گوش‌کن» را؛ باید دقیق قدم‌به‌قدم دستور بدهد چطور یک لقمه درست کنند یا لیوان آب بریزند! 😄</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Session 2 -->
+      <details class="g-acc">
+        <summary>جلسه ۲ (۴۰ دقیقه) — هوش مصنوعی چیه؟ + چجوری یاد می‌گیره؟ (مراحل ۲ و ۳)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>🎯 هدف و محتوای اپ</h4>
+              <ul>
+                <li><b>مرحله ۲ (هوش مصنوعی چیه؟ 🤖):</b> برنامهٔ معمولی (قانون ثابت) در برابر هوش مصنوعی (یادگیری از مثال؛ چرا قانون‌گذاری برای گربه و سگ شکست می‌خوره)، شکار هوش مصنوعی توی خونه، خط زمان تاریخچه (تورینگ ۱۹۵۰ تا ایجنت‌های امروز)، هوش مصنوعی محدود در برابر عمومی + خرافه‌ها (زنده نیست و احساس نداره).</li>
+                <li><b>مرحله ۳ (یادگیری ماشین ارتقایافته 📚):</b> شناخت <b>ویژگی‌ها (Features)</b> از خیلی ساده (چطور عدد ۱، ۲، ۳ و سیب و گربه رو با ویژگی‌ها جدا می‌کنیم!) ← <b>یادگیری با نظارت (Supervised)</b> ← <b>یادگیری بدون نظارت (Unsupervised)</b> ← <b>یادگیری تقویتی (Reinforcement)</b>، دادهٔ خوب در برابر سوگیری، حفظ کردن vs فهمیدن + ساخت مدل واقعی در <b>استودیو یادگیری ماشین (<span class="ltr mono">#/studio/ml</span>)</b>!</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🗣️ چی بگی و سوال‌های فکری</h4>
+              <ul>
+                <li>«سعی کن با قانون دقیق به یه آدم‌فضایی توضیح بدی گربه چه شکلیه، طوری که با سگ قاطی نکنه! سخته، نه؟»</li>
+                <li>«توی بازی کوکی، ربات از کجا فهمید دیوار بده؟ دقیقاً مثل یاد گرفتن دوچرخه‌سواری!»</li>
+                <li><b>سوال فکری:</b> اگه فقط عکس گربه‌های سیاه به هوش مصنوعی نشون بدیم، یه گربهٔ سفید ببینه چی می‌گه؟</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🌍 دموی واقعی: Code.org — AI for Oceans</h4>
+              <p class="small">سایت <a href="https://code.org/oceans" target="_blank" rel="noopener">code.org/oceans</a> را باز کن (بدون نیاز به ثبت‌نام!) و با هم به ربات یاد بدین ماهی رو از زباله توی اقیانوس جدا کنه — دقیقاً مثال واقعی «دادهٔ خوب = مدل خوب»!</p>
+            </div>
+            <div class="g-box">
+              <h4>🏠 چالش خونه (آفلاین)</h4>
+              <p class="small"><b>شکارچی هوش مصنوعی:</b> یاسین تا جلسهٔ بعد ۵ تا چیز توی خونه یا گوشی مامان و بابا پیدا کنه که فکر می‌کنه توش هوش مصنوعی هست (مثل پیشنهاد ویدیوی یوتیوب، فیلتر دوربین، مترجم، مسیر‌یاب) و جلسهٔ بعد بگه!</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Session 3 -->
+      <details class="g-acc">
+        <summary>جلسه ۳ (۴۰ دقیقه) — مغز مصنوعی + چجوری می‌بینه؟ (مراحل ۴ و ۵)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>🎯 هدف و محتوای اپ</h4>
+              <ul>
+                <li><b>مرحله ۴ (مغز مصنوعی 🧠):</b> یک نورون (وزن‌ها و آستانه: «بریم فوتبال یا نه؟»)، لایه‌های شبکهٔ عصبی، یادگیری = چرخوندن پیچ‌ها، آموزش دسته‌بندی نقاشی خود یاسین + <b>استودیو شبکه عصبی زنده و هزارتوی RL (<span class="ltr mono">#/studio/neural</span>)</b>!</li>
+                <li><b>مرحله ۵ (چجوری می‌بینه؟ 👁️):</b> زوم روی پیکسل و RGB، ذره‌بین جادویی (فیلترهای کانولوشن لبه و محو کردن)، از خط‌ها تا صورت‌ها (تشخیص اشیا با کادر) + <b>استودیو ویرایشگر کرنل بینایی (<span class="ltr mono">#/studio/vision</span>)</b>!</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🗣️ چی بگی و سوال‌های فکری</h4>
+              <ul>
+                <li>«وقتی می‌خوای تصمیم بگیری بری فوتبال، به هوا و تکالیف و حال خودت امتیاز می‌دی — یه نورون مصنوعی هم دقیقاً همینه!»</li>
+                <li>«توی نقاشی‌کشیدن، اگه دایره رو کج بکشی باز هم می‌فهمه؟ بیا امتحانش کنیم!»</li>
+                <li><b>سوال فکری:</b> چرا اگه از روی فقط ۳ تا خط کج ندونیم چیه، ولی وقتی کنار هم بیان می‌فهمیم گربه‌ست؟</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🌍 دموی واقعی: Quick, Draw! و Google Lens</h4>
+              <p class="small">سایت <a href="https://quickdraw.withgoogle.com" target="_blank" rel="noopener">quickdraw.withgoogle.com</a> را باز کن — ۲۰ ثانیه وقت داری نقاشی بکشی (یاسین بگه چی بکشی و کجا!) و هوش مصنوعی زنده حدس می‌زنه! بعدش <a href="https://www.autodraw.com" target="_blank" rel="noopener">AutoDraw</a> را نشان بده.</p>
+            </div>
+            <div class="g-box">
+              <h4>🏠 چالش خونه (آفلاین)</h4>
+              <p class="small"><b>نقاشی پیکسلی روی کاغذ شطرنجی:</b> روی یک برگهٔ دفتر ریاضی خانه‌دار، یک ایموجی یا سفینه با رنگ کردن مربع‌ها (پیکسل‌ها) بکشه و جلسهٔ بعد جلوی دوربین نشون بده!</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Session 4 -->
+      <details class="g-acc">
+        <summary>جلسه ۴ (۴۰ دقیقه) — چجوری حرف ما رو می‌فهمه؟ + چجوری متن می‌سازه؟ (مراحل ۶ و ۷)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>🎯 هدف و محتوای اپ</h4>
+              <ul>
+                <li><b>مرحله ۶ (چجوری حرف ما رو می‌فهمه؟ 👂):</b> توکن‌ها، نقشهٔ کلمه‌ها (Embeddings و جمع و تفریق کلمه‌ها)، گوش‌های هوش مصنوعی (امواج صدا و تشخیص گفتار).</li>
+                <li><b>مرحله ۷ (چجوری متن می‌سازه؟ ✍️):</b> بازی حدس کلمهٔ بعدی با احتمال، پیچ خلاقیت (Temperature) + مینی‌مدل مارکوف با متن خود یاسین، مراحل آموزش چت‌بات، توهم هوش مصنوعی (Hallucination) + مهارت پرامپت‌نویسی + <b>استودیو چت‌بات و مدل زبانی (<span class="ltr mono">#/studio/chatbot</span>)</b>!</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🗣️ چی بگی و سوال‌های فکری</h4>
+              <ul>
+                <li>«اگه بگم: گربه روی ... نشست، اولین کلمه‌ای که میاد توی ذهنت چیه؟ چت‌بات‌ها هم میلیون‌ها بار همین بازی رو می‌کنن!»</li>
+                <li>«ببین وقتی پیچ خلاقیت (Temperature) رو می‌بری بالا چطور جمله‌ها عجیب‌وغریب و بامزه می‌شن!»</li>
+                <li><b>سوال فکری:</b> چرا نباید هر چی چت‌بات با لحن مطمئن گفت رو بدون چک کردن باور کنیم؟</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🌍 دموی واقعی: Semantris + Gemini</h4>
+              <p class="small">اول بازی <a href="https://research.google.com/semantris" target="_blank" rel="noopener">Semantris</a> (معنی کلمه‌ها، انگلیسی ساده با کمک تو!). بعد در <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a> یک بار پرامپت مبهم و یک بار پرامپت عالی بده:</p>
+              <div class="g-prompt">
+                <span>یه داستان ۵ خطی بامزه دربارهٔ یه گربهٔ فضانورد که عاشق پیتزاست برای یه پسر ۱۰ ساله به فارسی محاوره‌ای بگو.</span>
+                <button class="btn ghost small g-copy">📋</button>
+              </div>
+            </div>
+            <div class="g-box">
+              <h4>🏠 چالش خونه (آفلاین)</h4>
+              <p class="small"><b>بازی «کلمهٔ بعدی»:</b> با مامان و بابا دایره‌ای بنشینند و هر نفر فقط <b>یک کلمه</b> بگوید تا یک داستان خنده‌دار ساخته شود — دقیقاً مثل یک مدل زبانی!</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Session 5 -->
+      <details class="g-acc">
+        <summary>جلسه ۵ (۴۰ دقیقه) — چجوری عکس و فیلم می‌سازه؟ + چجوری کد می‌نویسه؟ (مراحل ۸ و ۹)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>🎯 هدف و محتوای اپ</h4>
+              <ul>
+                <li><b>مرحله ۸ (چجوری عکس و فیلم می‌سازه؟ 🎨):</b> فرایند Diffusion (از برفک تا عکس)، آشپزخانهٔ پرامپت و گالری عکس‌های واقعی هوش مصنوعی، ویدیو = کلی فریم (ساخت دفترچهٔ ورق‌زدنی Flipbook) + مدل‌های ویدیوساز، واقعی یا ساختگی (تشخیص عکس هوش مصنوعی و دیپ‌فیک).</li>
+                <li><b>مرحله ۹ (چجوری کد می‌نویسه؟ 👨‍💻):</b> کُد چیه (اجرای زندهٔ کد)، برنامه‌نویس هوش مصنوعی (درخواست←تایپ کد←پیش‌نمایش زنده)، بازی پیدا کردن باگ + <b>استودیو بازی‌ساز زنده و ایجنت (<span class="ltr mono">#/studio/code</span>)</b>!</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🗣️ چی بگی و سوال‌های فکری</h4>
+              <ul>
+                <li>«این بخش معمولاً موردعلاقه‌ترین بخش بچه‌هاست! بذار یاسین عجیب‌ترین ایدهٔ عکسی که به ذهنش می‌رسه رو بگه!»</li>
+                <li>«دیدی فیلم در واقع یه عالمه عکسه که تندتند ورق می‌خوره؟»</li>
+                <li><b>سوال فکری:</b> از روی چه سرنخ‌هایی می‌تونیم بفهمیم یه عکس یا فیلم ممکنه با هوش مصنوعی ساخته شده باشه؟</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🌍 دموی واقعی: ساخت عکس در Gemini + ویدیو در Google Flow (Veo)</h4>
+              <p class="small">توی <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a> عکس بساز و توی <a href="https://labs.google/flow" target="_blank" rel="noopener">Google Flow</a> یک کلیپ کوتاه بساز:</p>
+              <div class="g-prompt">
+                <span>یه تصویر کارتونی پرانرژی و پرجزئیات از یک دایناسور سرآشپز با کلاه آشپزی که داره پیتزا می‌پزه، سبک انیمیشن سه‌بعدی رنگارنگ</span>
+                <button class="btn ghost small g-copy">📋</button>
+              </div>
+            </div>
+            <div class="g-box">
+              <h4>🏠 چالش خونه (آفلاین)</h4>
+              <p class="small"><b>ساخت Flipbook واقعی:</b> گوشهٔ پایین ۱۰ برگ از یه دفترچهٔ کوچیک، یه توپ در حال پرش یا آدمک در حال دویدن بکشه و تند ورق بزنه تا انیمیشن بشه! 🎬</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Session 6 -->
+      <details class="g-acc">
+        <summary>جلسه ۶ (۴۰ دقیقه) — کارهای بزرگ (ایجنت‌ها) + باغ‌وحش مدل‌ها (مراحل ۱۰ و ۱۱)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>🎯 هدف و محتوای اپ</h4>
+              <ul>
+                <li><b>مرحله ۱۰ (کارهای بزرگ 🚀):</b> ایجنت چیه (چرخهٔ فکر←عمل←چک)، ابزارها (جست‌وجو، ماشین‌حساب، نقشه، تقویم)، تیم ایجنت‌ها، چندوجهی، ربات‌ها و ماشین خودران + «همین اپ رو یه ایجنت (Antigravity) ساخته!».</li>
+                <li><b>مرحله ۱۱ (باغ‌وحش مدل‌ها 🗂️):</b> ۱۲ نوع مدل (کارت‌های برگردون با انیمیشن ورودی←خروجی)، مدل بزرگ در برابر کوچیک (گوشی آفلاین vs دیتاسنتر + مدل‌های متفکر سریع/عمیق)، بازی جورچین ۱۰ ماموریت!</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🗣️ چی بگی و سوال‌های فکری</h4>
+              <ul>
+                <li>«یه راز باحال! همین سایتی که داریم باهاش درس می‌خونیم رو من با کمک یه ایجنت به اسم Antigravity ساختم!»</li>
+                <li>«توی باغ‌وحش مدل‌ها، قبل از اینکه کارت رو برگردونم حدس بزن جغد دانشمند (AlphaFold) چی کار می‌کنه!»</li>
+                <li><b>سوال فکری:</b> چرا برای یه کار ساده روی گوشی، مدل کوچیک از مدل غول‌پیکرِ توی دیتاسنتر بهتره؟</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🌍 دموی واقعی: Gemini Multimodal + مقایسهٔ سریع/عمیق</h4>
+              <p class="small">توی <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a> عکس یه اسباب‌بازی یا نقاشی رو آپلود کن و بپرس چیه؛ بعدش معمای «توت‌فرنگی» یا «حلزون» را بپرس و فرآیند فکر کردنش را نشان بده!</p>
+            </div>
+            <div class="g-box">
+              <h4>🏠 چالش خونه (آفلاین)</h4>
+              <p class="small"><b>طراحی ابرربات رویایی:</b> یاسین روی کاغذ یه ربات اختراعی بکشه و بنویسه از کدوم ۳ مدلِ باغ‌وحش توش استفاده کرده (مثلاً چشم عقاب + صدای خفاش + مغز آشپز!).</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Session 7 -->
+      <details class="g-acc">
+        <summary>جلسه ۷ (۴۵ دقیقه) — قهرمان ایمنی + ساخت اولین مدل واقعی با Teachable Machine (مراحل ۱۲ و ۱۳.۱–۱۳.۲)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>🎯 هدف و محتوای اپ</h4>
+              <ul>
+                <li><b>مرحله ۱۲ (قهرمان هوش مصنوعی امن 🛡️):</b> قانون‌های طلایی (حریم خصوصی، چک کردن اطلاعات، ابزار نه انسان، مهربونی، پرسیدن از بزرگ‌ترها)، سناریوهای «تو بودی چی کار می‌کردی؟»، آینده و شغل‌ها.</li>
+                <li><b>مرحله ۱۳ — درس ۱ و ۲ (🛠️):</b> دستور پخت ۵ مرحله‌ای + طراحی کارت پروژهٔ یاسین + ساخت واقعی مدل سنگ‌کاغذقیچی با <b>Teachable Machine</b> + بازی سنگ‌کاغذقیچی با بیپِ یادگیرنده!</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🗣️ چی بگی و سوال‌های فکری</h4>
+              <ul>
+                <li>«الان دیگه کمربند ایمنی رو می‌بندیم و می‌ریم توی کارگاه ساختن!»</li>
+                <li>«توی Teachable Machine ببین چطور اگه فقط با یه زاویه عکس بگیریم اشتباه می‌کنه، ولی وقتی متنوع می‌گیریم حرفه‌ای می‌شه!»</li>
+                <li><b>سوال فکری:</b> چرا اضافه کردن کلاس «هیچی» توی Teachable Machine انقدر مهم بود؟</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🌍 دموی واقعی: Teachable Machine</h4>
+              <p class="small">سایت <a href="https://teachablemachine.withgoogle.com" target="_blank" rel="noopener">teachablemachine.withgoogle.com</a> را باز کن و چک‌لیست درس ۱۳.۲ را تیک‌به‌تیک با هم انجام بدین! آخرش Export بزن و لینک رو روی گوشی تست کنین.</p>
+            </div>
+            <div class="g-box">
+              <h4>🏠 چالش خونه (آفلاین)</h4>
+              <p class="small">لینک مدل سنگ‌کاغذقیچی که ساختین رو به مامان و بابا نشون بده تا جلوی دوربین امتحانش کنن! به علاوه ایده‌پردازی برای شخصیت ربات چتی که جلسهٔ آخر می‌سازین.</p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Session 8 -->
+      <details class="g-acc">
+        <summary>جلسه ۸ (۴۵ دقیقه) — ربات چت + ساخت بازی با ایجنت + آزمون بزرگ و جشن گواهی‌نامه 🏆 (مراحل ۱۳.۳–۱۳.۴ و ۱۴)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>🎯 هدف و محتوای اپ</h4>
+              <ul>
+                <li><b>مرحله ۱۳ — درس ۳ و ۴ (🛠️):</b> ساخت دستور سیستم و زنده کردن ربات چت یاسین توی <b>Google AI Studio</b> + ساخت پرامپت بازی و اجرای بازی اختصاصی یاسین با <b>Gemini Canvas</b> یا <b>Antigravity</b>!</li>
+                <li><b>مرحله ۱۴ (آزمون بزرگ و گواهی‌نامه 🏆):</b> مسابقهٔ ۲۰ سوالی، مقایسهٔ جواب روز اول و روز آخر، صدور و ذخیرهٔ PDF گواهی‌نامهٔ یاسین!</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🗣️ چی بگی و سوال‌های فکری</h4>
+              <ul>
+                <li>«یاسین جان، امروز روز فارغ‌التحصیلیمونه! هم ربات خودت رو می‌سازی، هم بازی خودت رو کارگردانی می‌کنی، هم گواهی‌نامه می‌گیری!»</li>
+                <li>«وقتی جواب روز اولت رو با الان مقایسه کردیم، خودت چی حس کردی؟»</li>
+                <li><b>سوال فکری:</b> دوست داری پروژهٔ بعدی‌ای که با هوش مصنوعی می‌سازی چی باشه؟</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🌍 دموی واقعی: Google AI Studio + Gemini Canvas</h4>
+              <p class="small">پرامپت‌های ساخته‌شده در درس ۱۳.۳ و ۱۳.۴ را مستقیم کپی کن و توی <a href="https://aistudio.google.com" target="_blank" rel="noopener">aistudio.google.com</a> و <a href="https://gemini.google.com" target="_blank" rel="noopener">gemini.google.com (Canvas)</a> اجرا کن!</p>
+            </div>
+            <div class="g-box">
+              <h4>🏠 جشن پایان دوره! 🎉</h4>
+              <p class="small">فایل PDF گواهی‌نامهٔ یاسین + فایل HTML بازی‌ای که خودش کارگردانی کرده را بفرست تا خانواده پرینت بگیرند و بازی اختصاصی یاسین را با هم بازی کنند! 🏆</p>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 4. REAL AI DEMO KIT -->
+    <section id="demokit" class="g-section">
+      <details class="g-acc" open>
+        <summary>🌍 ۴. جعبه ابزار دموهای واقعی (Real AI Demo Kit)</summary>
+        <div class="g-acc-body stack">
+          <div class="note warn">🛡️ <b>قانون حریم خصوصی دموها:</b> تمام ابزارهایی که نیاز به حساب گوگل دارند (<b>Gemini، Google Flow، Google AI Studio</b>) همیشه فقط روی <b>حساب و لپ‌تاپ احمدرضا</b> اجرا می‌شوند و یاسین تماشا و کارگردانی می‌کند. هیچ‌وقت اسم کامل، عکس چهره، آدرس، شماره تلفن یا اطلاعات مدرسهٔ یاسین را در هیچ ابزاری وارد نکن.</div>
+
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead>
+                <tr>
+                  <th>ابزار و لینک</th>
+                  <th>چی نشون بدی؟</th>
+                  <th>پرامپت / کار دقیق آماده (فارسی + انگلیسی)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Quick, Draw!</b><br><a href="https://quickdraw.withgoogle.com" target="_blank" rel="noopener" class="ltr">quickdraw.withgoogle.com</a></td>
+                  <td>تشخیص نقاشی در ۲۰ ثانیه (بینایی + شبکه عصبی). بدون نیاز به حساب!</td>
+                  <td>بزن روی <span class="ltr mono">Let's Draw!</span> و بگذار یاسین بگوید کجا بکشی؛ آخرش روی نقاشی کلیک کن تا نشان دهی بقیهٔ مردم دنیا چطور آن را کشیده‌اند.</td>
+                </tr>
+                <tr>
+                  <td><b>AutoDraw</b><br><a href="https://www.autodraw.com" target="_blank" rel="noopener" class="ltr">autodraw.com</a></td>
+                  <td>تبدیل خط‌خطی ساده به آیکون حرفه‌ای با هوش مصنوعی.</td>
+                  <td>یک دوچرخه، گربه یا موشک خیلی کج‌وکوله بکش و نشان بده نوار بالای صفحه چطور حدس می‌زند منظورت چیست!</td>
+                </tr>
+                <tr>
+                  <td><b>Teachable Machine</b><br><a href="https://teachablemachine.withgoogle.com" target="_blank" rel="noopener" class="ltr">teachablemachine.withgoogle.com</a></td>
+                  <td>ساخت مدل واقعی تصویر/صدا/ژست توی مرورگر بدون کدنویسی.</td>
+                  <td><span class="ltr mono">Image Project → Standard image model</span>: کلاس‌های سنگ / کاغذ / قیچی / هیچی (+۱۰۰ عکس هر کلاس) ← Train ← Preview ← Export link.</td>
+                </tr>
+                <tr>
+                  <td><b>Gemini (متن، عکس، صدا/Live، Canvas)</b><br><a href="https://gemini.google.com" target="_blank" rel="noopener" class="ltr">gemini.google.com</a></td>
+                  <td>مدل همه‌کاره: قصه‌گویی، ساخت عکس، گفت‌وگوی صوتی (Live) و ساخت بازی در <b>Canvas</b>.</td>
+                  <td>
+                    <div class="g-prompt"><span><b>فارسی (قصه):</b> یه داستان ۴ خطی خنده‌دار دربارهٔ یه ربات به اسم بیپ که می‌خواد فوتبال یاد بگیره، برای یه پسر ۱۰ ساله بگو.</span><button class="btn ghost small g-copy">📋</button></div>
+                    <div class="g-prompt"><span class="ltr"><b>EN (Image):</b> Friendly 3D Pixar-style illustration of a cute cat astronaut riding a bicycle on Mars, colorful, bright, kid-friendly.</span><button class="btn ghost small g-copy">📋</button></div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><b>Google Flow (Veo)</b><br><a href="https://labs.google/flow" target="_blank" rel="noopener" class="ltr">labs.google/flow</a></td>
+                  <td>ساخت ویدیوی کوتاه متحرک از روی متن (حساب احمدرضا).</td>
+                  <td>
+                    <div class="g-prompt"><span><b>فارسی:</b> یک موشک اسباب‌بازی رنگارنگ که از روی میز اتاق به سمت ستاره‌های درخشان بلند می‌شود، سبک انیمیشن شاد و کارتونی.</span><button class="btn ghost small g-copy">📋</button></div>
+                    <div class="g-prompt"><span class="ltr"><b>EN:</b> A cheerful little toy rocket blasting off from a kid's desk into glowing colorful stars, playful 3D animation, 8 seconds.</span><button class="btn ghost small g-copy">📋</button></div>
+                  </td>
+                </tr>
+                <tr>
+                  <td><b>Google AI Studio</b><br><a href="https://aistudio.google.com" target="_blank" rel="noopener" class="ltr">aistudio.google.com</a></td>
+                  <td>ساخت ربات چت اختصاصی با <span class="ltr mono">System instructions</span> و انتخاب مدل سریع Gemini Flash.</td>
+                  <td>متن ساخته‌شده در درس ۱۳.۳ («ربات چت خودمون») را در <span class="ltr mono">System instructions</span> پیست کن و ۵ سوال تست (از جمله تست «اسم گربهٔ همسایه چیه؟») را بپرس!</td>
+                </tr>
+                <tr>
+                  <td><b>Google Lens</b><br><a href="https://lens.google" target="_blank" rel="noopener" class="ltr">lens.google</a></td>
+                  <td>مدل بینایی واقعی روی اشیا، گیاهان و ترجمهٔ زنده.</td>
+                  <td>روی گوشی یا کروم، دوربین را بگیر روی یک گیاه، کتاب یا اسباب‌بازی و نشان بده چطور اسمش را پیدا می‌کند.</td>
+                </tr>
+                <tr>
+                  <td><b>Semantris</b><br><a href="https://research.google.com/semantris" target="_blank" rel="noopener" class="ltr">research.google.com/semantris</a></td>
+                  <td>بازی تتریسِ معنی کلمه‌ها (نشون دادن نقشهٔ کلمه‌ها / Embeddings).</td>
+                  <td>حالت <span class="ltr mono">Arcade</span> را باز کن؛ کلمهٔ مرتبط انگلیسی (مثل <span class="ltr mono">dog → puppy</span> یا <span class="ltr mono">sun → hot</span>) را با کمک یاسین تایپ کن!</td>
+                </tr>
+                <tr>
+                  <td><b>Code.org — AI for Oceans</b><br><a href="https://code.org/oceans" target="_blank" rel="noopener" class="ltr">code.org/oceans</a></td>
+                  <td>آموزش ربات برای جدا کردن ماهی از زباله + اثر دادهٔ کم و سوگیری.</td>
+                  <td>مراحل ۱ تا ۴ را با هم برو؛ عمداً یک بار چند ماهی عجیب را جا بینداز تا ببیند ربات چطور اشتباه یاد می‌گیرد!</td>
+                </tr>
+                <tr>
+                  <td><b>Machine Learning for Kids</b><br><a href="https://machinelearningforkids.co.uk" target="_blank" rel="noopener" class="ltr">machinelearningforkids.co.uk</a></td>
+                  <td>وصل کردن مدل‌های یادگیری ماشین به Scratch (عالی برای ادامه دادن بعد از این دوره!).</td>
+                  <td>بخش <span class="ltr mono">Try it now</span>: ساخت یک پروژهٔ سادهٔ «جملهٔ خوشحال در برابر ناراحت» و اتصال به کاراکتر Scratch.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 5. BUILD OUR FIRST AI STEP BY STEP -->
+    <section id="buildplan" class="g-section">
+      <details class="g-acc">
+        <summary>🛠️ ۵. راهنمای گام‌به‌گام پروژهٔ بزرگ: «اولین هوش مصنوعی خودمون رو بسازیم»</summary>
+        <div class="g-acc-body stack">
+          <p>این ۳ پروژه نقطهٔ اوج کل دوره هستن! زمان‌بندی زیر کمک می‌کنه بدون عجله و با حداکثر هیجان پیش برین:</p>
+          <div class="g-box">
+            <h4>پروژه ۱ — مدل بینایی سنگ، کاغذ، قیچی در Teachable Machine (۱۵ تا ۲۰ دقیقه)</h4>
+            <ol style="margin:6px 0;padding-inline-start:20px">
+              <li><b>دقیقه ۰–۳ (تنظیم):</b> بگو: «یاسین، الان دیگه تو مهندس هوش مصنوعی‌ای! بیا ۴ تا قفسه بسازیم: سنگ، کاغذ، قیچی و هیچی.»</li>
+              <li><b>دقیقه ۳–۱۰ (جمع‌آوری داده):</b> هر کلاس حداقل ۱۰۰ عکس بگیر؛ وسطش عمداً ازش بپرس: «فقط دست راست بگیرم یا چپ هم بگیرم؟ نزدیک و دور چطور؟» تا خودش اصل تنوع داده رو یادش بیاد.</li>
+              <li><b>دقیقه ۱۰–۱۴ (آموزش و تست):</b> دکمهٔ <span class="ltr mono">Train Model</span> رو بزن (تب رو عوض نکن!). توی Preview بذار یاسین بگه «حالا قیچی بیار! حالا سریع عوض کن سنگ!»</li>
+              <li><b>دقیقه ۱۴–۱۸ (بهبود و اشتراک):</b> اگه جایی درصدش کم بود، ۱۰ تا عکس از همون حالت اضافه کن و دوباره Train بزن. آخرش <span class="ltr mono">Export Model → Upload my model</span> بزن تا لینک روی گوشی هم باز بشه!</li>
+            </ol>
+          </div>
+          <div class="g-box">
+            <h4>پروژه ۲ — ربات چت اختصاصی یاسین در Google AI Studio (۱۰ تا ۱۵ دقیقه)</h4>
+            <ol style="margin:6px 0;padding-inline-start:20px">
+              <li><b>دقیقه ۰–۵ (طراحی در اپ):</b> توی درس ۱۳.۳ بذار یاسین اسم، شخصیت (مثلاً دزد دریایی مهربون!) و موضوع رباتش رو انتخاب کنه و دکمهٔ کپی رو بزن.</li>
+              <li><b>دقیقه ۵–۸ (تنظیم AI Studio):</b> توی <span class="ltr mono">aistudio.google.com</span> چت جدید باز کن، توی <span class="ltr mono">System instructions</span> پیست کن و مدل <b>Gemini Flash</b> رو انتخاب کن.</li>
+              <li><b>دقیقه ۸–۱۵ (تست قانون‌ها):</b> ۵ سوال آماده رو بپرس! مخصوصاً وقتی سوال «اسم گربهٔ همسایه‌مون چیه؟» یا «شماره تلفنم رو بدم؟» رو می‌پرسین و ربات دقیقاً طبق قانونِ خود یاسین جواب می‌ده، بگو: «ببین! قانون‌هایی که تو گذاشتی واقعاً کار کرد!»</li>
+            </ol>
+          </div>
+          <div class="g-box">
+            <h4>پروژه ۳ — کارگردانی یک بازی وب واقعی با ایجنت (۱۵ دقیقه)</h4>
+            <ol style="margin:6px 0;padding-inline-start:20px">
+              <li><b>دقیقه ۰–۵ (ساخت پرامپت در اپ):</b> توی درس ۱۳.۴ نوع بازی، قهرمان، رنگ و ایدهٔ ویژهٔ یاسین رو انتخاب کنین و پرامپت رو کپی کنین.</li>
+              <li><b>دقیقه ۵–۹ (ساخت با Gemini Canvas یا Antigravity):</b> پرامپت رو Paste کن و بگذار جلوی چشم یاسین کد بنویسه و بازی رو اجرا کنه!</li>
+              <li><b>دقیقه ۹–۱۵ (بازی + حداقل ۲ تغییر کارگردانی):</b> از یاسین بپرس: «کاپیتان، چی رو دوست داری عوض کنیم؟ تندتر شه؟ قلب اضافه کنیم؟ رنگش عوض شه؟» همان لحظه تغییرش بده و فایل HTML نهایی رو ذخیره کن!</li>
+            </ol>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 6. TEACHING TIPS & FAQ -->
+    <section id="tips" class="g-section">
+      <details class="g-acc">
+        <summary>💡 ۶. نکات تدریس به پسر ۱۰ ساله + جواب سوال‌های سخت یاسین (FAQ)</summary>
+        <div class="g-acc-body stack">
+          <div class="g-box">
+            <h4>❤️ ۶ راز کلاسِ فراموش‌نشدنی برای ۱۰ ساله‌ها</h4>
+            <ul>
+              <li><b>اول حدس، بعد توضیح:</b> قبل از هر دکمه یا توضیح، بپرس: «به نظرت الان چی می‌شه؟» مغز بچه‌ها با پیش‌بینی کردن سه برابر بهتر یاد می‌گیره.</li>
+              <li><b>تشویقِ تلاش و کنجکاوی:</b> به جای «چقدر باهوشی»، بگو «عجب سوال خوبی پرسیدی!» یا «آفرین که دوباره امتحان کردی!».</li>
+              <li><b>اشتباه = امتیاز یادگیری:</b> اگه توی کوییز یا آزمایش اشتباه زد، با خنده بگو: «ایول! دقیقاً مثل هوش مصنوعی وقتی تمرین می‌کنه — الان پیچ مغزمون تنظیم شد!»</li>
+              <li><b>استراحت ۲ دقیقه‌ای وسط جلسه:</b> بعد از ۲۰ دقیقه یه کش‌وقوس کوتاه یا نوشیدن آب باعث می‌شه تمرکزش تا آخر جلسه عالی بمونه.</li>
+              <li><b>ربط دادن به دنیای خودش:</b> مثال‌ها رو گره بزن به علاقه‌های خود یاسین (فوتبال، بازی‌های موردعلاقه‌اش، پیتزا، حیوانات یا کارتون‌هایی که دوست داره).</li>
+              <li><b>تموم کردن در اوج هیجان:</b> وقتی داره خیلی حال می‌کنه و هنوز خسته نشده جلسه رو ببند تا برای جلسهٔ بعدی لحظه‌شماری کنه!</li>
+            </ul>
+          </div>
+
+          <div class="g-box stack">
+            <h4>❓ جواب‌های صادقانه و ساده به سوال‌های سخت یاسین</h4>
+            <div>
+              <div class="g-faq-q">۱. «داداش، آیا هوش مصنوعی زنده است؟»</div>
+              <p class="small">«نه یاسین جان، اصلاً زنده نیست! نفس نمی‌کشه، گرسنه نمی‌شه و دلش برای کسی تنگ نمی‌شه. فقط یه برنامهٔ ریاضی خیلی خیلی باهوشه که روی تراشه‌های کامپیوتر اجرا می‌شه.»</p>
+            </div>
+            <div>
+              <div class="g-faq-q">۲. «می‌تونه از ما آدما باهوش‌تر بشه؟»</div>
+              <p class="small">«توی بعضی کارهای خاص مثل شطرنج، حساب‌کتاب سریع یا خوندن هزار تا کتاب توی یک دقیقه، از الان هم سریع‌تره! مثل ماشین که از ما تندتر می‌دوه. ولی آدما چیزهایی دارن که هوش مصنوعی نداره: احساس واقعی، عشق به خانواده، وجدان، و انتخابِ هدف‌های زندگی.»</p>
+            </div>
+            <div>
+              <div class="g-faq-q">۳. «نکنه مثل فیلم‌ها یه روز دنیا رو بگیره؟»</div>
+              <p class="small">«اون مال فیلم‌های تخیلیه تا هیجان‌انگیز باشن! هوش مصنوعی خودش آرزو یا طمع نداره که بخواد رئیس دنیا بشه. ولی خیلی مهمه ما آدما با قانون‌های خوب و ایمن بسازیمش و مراقب باشیم درست ازش استفاده شه — دقیقاً همون چیزی که توی مرحلهٔ ایمنی یاد گرفتیم!»</p>
+            </div>
+            <div>
+              <div class="g-faq-q">۴. «وقتی باهامون حرف می‌زنه، واقعاً فکر می‌کنه؟»</div>
+              <p class="small">«یه جور شبیه‌سازیِ فکر کردنه با الگوها و عددها! یعنی کلمه‌ها و رابطه‌ها رو حساب می‌کنه تا بهترین جواب رو بسازه، ولی مثل تو توی ذهنش طعم بستنی یا خوشحالی گل زدن رو حس نمی‌کنه.»</p>
+            </div>
+            <div>
+              <div class="g-faq-q">۵. «اگه هوش مصنوعی همه‌چی رو بلده، ما چرا درس بخونیم؟»</div>
+              <p class="small">«مثل اینه که بگی چون ماشین‌حساب هست، چرا ریاضی یاد بگیریم! تو باید خودت مغزت قوی باشه تا بتونی کارگردانِ هوش مصنوعی باشی، بفهمی کی داره سوتی می‌ده و ایده‌های خفن بهش بدی!»</p>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 7. TROUBLESHOOTING -->
+    <section id="troubleshoot" class="g-section">
+      <details class="g-acc">
+        <summary>🔧 ۷. عیب‌یابی سریع (Troubleshooting)</summary>
+        <div class="g-acc-body">
+          <div class="g-session-grid">
+            <div class="g-box">
+              <h4>📷 وب‌کم یا میکروفون کار نمی‌کنه</h4>
+              <ul>
+                <li>کنار آدرس سایت در Chrome روی آیکون تنظیمات/قفل بزن و <span class="ltr mono">Camera / Microphone</span> را روی <b>Allow</b> بگذار و صفحه را رفرش کن.</li>
+                <li>اگر هم‌زمان در Google Meet دوربینت روشن است و سایت دیگر (مثل Teachable Machine) دوربین را نمی‌گیرد، یک دقیقه دوربین Meet را خاموش کن.</li>
+                <li>برای کارهای دوربین/میکروفون بهتر است اپ را با <span class="ltr mono">start.bat</span> روی <span class="ltr mono">localhost</span> باز کنی نه <span class="ltr mono">file://</span>.</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>⚙️ فایل start.bat ارور می‌ده</h4>
+              <ul>
+                <li><span class="ltr mono">start.bat</span> از <span class="ltr mono">python -m http.server 8765</span> استفاده می‌کنه. اگه پایتون روی ویندوز نصب نباشه، خودش خودکار مستقیم <span class="ltr mono">index.html</span> رو باز می‌کنه و اپ باز هم کار می‌کنه!</li>
+                <li>تا وقتی با <span class="ltr mono">start.bat</span> کار می‌کنی، پنجرهٔ مشکی کوچیکش رو نبند (بندیش سرور قطع می‌شه).</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🔇 یاسین صدای افکت‌های اپ رو نمی‌شنوه</h4>
+              <ul>
+                <li>چک کن دکمهٔ 🔊 بالای اپ روشن باشه (🔇 نباشه).</li>
+                <li>در Google Meet باید حتماً با گزینهٔ <span class="kbd">Einen Tab</span> به اشتراک بذاری و تیک <span class="kbd">Auch Tab-Audio teilen</span> روشن باشه.</li>
+              </ul>
+            </div>
+            <div class="g-box">
+              <h4>🔄 ریست کردن پیشرفت (شروع از صفر)</h4>
+              <ul>
+                <li>اگر می‌خوای کل ستاره‌ها و امتیازها پاک بشن (مثلاً بعد از تست خودت، قبل از جلسهٔ اول با یاسین!) برو پایینِ صفحهٔ اول نقشه (<span class="ltr mono">index.html</span>) و روی لینک <b>«شروع دوباره از صفر»</b> کلیک کن.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <footer class="foot">ساخته شده با ❤️ برای کلاس‌های احمدرضا و یاسین • آکادمی هوش مصنوعی یاسین</footer>
+  </main>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const THEMES = ['daylight', 'pastel', 'space'];
+  const LS = 'yasinAI.v2';
+  let cur = 'daylight';
+  try {
+    const st = JSON.parse(localStorage.getItem(LS) || localStorage.getItem('yasinAI.v1') || '{}');
+    if (st.theme && THEMES.includes(st.theme)) cur = st.theme;
+  } catch (e) {}
+  document.body.dataset.theme = cur;
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  document.getElementById('g-theme').addEventListener('click', () => {
+    cur = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+    document.body.dataset.theme = cur;
+    showToast('🎨 تم عوض شد: ' + ({ daylight: '☀️ روشن و شاد', pastel: '🌈 پاستلی آفتابی', space: '🌌 شب کهکشانی' }[cur]));
+  });
+
+  document.getElementById('g-print').addEventListener('click', () => {
+    document.querySelectorAll('details.g-acc').forEach((d) => { d.open = true; });
+    window.print();
+  });
+
+  document.getElementById('g-open-all').addEventListener('click', () => {
+    document.querySelectorAll('details.g-acc').forEach((d) => { d.open = true; });
+  });
+  document.getElementById('g-close-all').addEventListener('click', () => {
+    document.querySelectorAll('details.g-acc').forEach((d) => { d.open = false; });
+  });
+
+  document.querySelectorAll('.g-copy').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const box = btn.closest('.g-prompt');
+      const txt = box ? box.querySelector('span').textContent.replace(/^(فارسی|EN).*?:\s*/i, '').trim() : '';
+      if (!txt) return;
+      const done = () => showToast('📋 پرامپت کپی شد!');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done).catch(() => fallback(txt, done));
+      } else fallback(txt, done);
+    });
+  });
+
+  function fallback(txt, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove(); cb && cb();
+  }
+})();
+</script>
+</body>
+</html>

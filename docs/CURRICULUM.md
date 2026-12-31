@@ -1,0 +1,17 @@
+# Curriculum map (all chapters) — for cross-references
+
+0 welcome 👋 شروع سفر — boot spaceship, meet Bip, roadmap (DONE, reference example)
+1 computer 💻 کامپیوتر چیه؟ — input→process→output (which things are computers), binary light bulbs & letters as numbers, pictures are numbers (pixel painter), algorithms (literal sandwich robot + arrow-programming robot grid game)
+2 whatisai 🤖 هوش مصنوعی چیه؟ — normal program (rules) vs AI (learns from examples; cat vs dog rules fail), where is AI around us (house scene hotspots + AI-or-not cards), history timeline (Turing 1950, Dartmouth 1956, Deep Blue 1997, ImageNet/deep learning 2012, AlphaGo 2016, Transformer 2017, ChatGPT 2022, Gemini 2023+, agents 2025–2026), narrow AI vs general AI + myths (AI is not alive, has no feelings, can be wrong)
+3 learning 📚 چجوری یاد می‌گیره؟ — learning from examples (interactive kNN 2D fruit plot with live decision regions), 3 kinds of learning (supervised flashcards / unsupervised k-means grouping animation / reinforcement Q-learning robot finding cookie), good data vs bad data (bias), memorizing vs understanding (overfitting, train vs test)
+4 neural 🧠 مغز مصنوعی — one neuron (weights + threshold: "should I go play football?"), neural network layers (animated signal flow), learning = turning knobs (gradient descent ball on hill / line fitting), train your own drawing classifier (draw shapes → kNN on pixels)
+5 vision 👁️ چجوری می‌بینه؟ — image zoom into pixels & RGB, magic magnifier (convolution filters: edges/blur on drawings + optional webcam), from edges to faces (feature hierarchy, object detection boxes)
+6 language 👂 چجوری حرف ما رو می‌فهمه؟ — tokens, word map (embeddings + word arithmetic), AI ears (sound waves + speech recognition)
+7 textgen ✍️ چجوری متن می‌سازه؟ — next-word game with probabilities, creativity knob (temperature) + mini Markov "language model" trained on stories/Yasin's text, how chatbots are trained (pretraining → fine-tuning → human feedback), hallucinations + prompting skills (prompt builder)
+8 imagegen 🎨 چجوری عکس و فیلم می‌سازه؟ — diffusion (noise → picture), prompt kitchen + gallery of real AI images, video = many frames (flipbook maker) + video AIs (Veo/Flow), real or fake? (spotting AI images, deepfakes)
+9 code 👨‍💻 چجوری کد می‌نویسه؟ — what code is (live tiny code that runs), AI programmer (request → code typed → live preview), find-the-bug game & AI debugging
+10 agents 🚀 کارهای بزرگ — what an agent is (think→act→check loop), tools (search/calculator/map/calendar), agent teams + multimodal + robots & self-driving + "this very app was built by an AI agent (Antigravity)"
+11 models 🗂️ باغ‌وحش مدل‌ها — kinds of models (text/LLM, image, video, music, voice, game-playing, science like AlphaFold, robots, self-driving), big vs small models (cloud vs on-phone, parameters), matching game task→model
+12 safety 🛡️ قهرمان هوش مصنوعی امن — golden rules (privacy, double-check facts, AI is a tool not a person, be kind, ask a grown-up), what would you do? scenarios, future & jobs (AI as a superpower helper)
+13 build 🛠️ اولین هوش مصنوعی خودمون — the build recipe (data→train→test→improve), Teachable Machine rock-paper-scissors step-by-step checklist, our own chatbot in Google AI Studio (system-instruction builder), build a game with an AI agent (prompt builder for Antigravity / Gemini Canvas)
+14 final 🏆 آزمون بزرگ و گواهی‌نامه — big final quiz across all chapters, printable certificate with Yasin's name and Persian (Shamsi) date

@@ -1,0 +1,18 @@
+{
+  "name": "آکادمی هوش مصنوعی یاسین",
+  "short_name": "آکادمی یاسین",
+  "description": "آموزش تعاملی هوش مصنوعی از صفر تا صد به همراه ۶ استودیوی ساخت واقعی",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f8ff",
+  "theme_color": "#2563eb",
+  "dir": "rtl",
+  "lang": "fa",
+  "icons": [
+    {
+      "src": "assets/img/hero.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

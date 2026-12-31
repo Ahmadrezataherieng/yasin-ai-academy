@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="s" cx="35%" cy="30%" r="80%"><stop offset="0%" stop-color="#1f2c68"/><stop offset="100%" stop-color="#06091e"/></radialGradient>
+    <radialGradient id="earth" cx="35%" cy="35%" r="65%"><stop offset="0%" stop-color="#58d6ff"/><stop offset="65%" stop-color="#1e6be6"/><stop offset="100%" stop-color="#0b2866"/></radialGradient>
+    <radialGradient id="moon" cx="50%" cy="20%" r="80%"><stop offset="0%" stop-color="#d8deee"/><stop offset="100%" stop-color="#7c87a6"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#s)"/>
+  <g fill="#fff" opacity=".85">
+    <circle cx="62" cy="70" r="2.2"/><circle cx="140" cy="48" r="1.8"/><circle cx="290" cy="60" r="2.5"/><circle cx="430" cy="180" r="2"/><circle cx="80" cy="240" r="1.8"/><circle cx="465" cy="90" r="2.2"/><circle cx="215" cy="95" r="1.5"/>
+  </g>
+  <!-- Earth in background -->
+  <circle cx="408" cy="108" r="64" fill="url(#earth)"/>
+  <path d="M376 82 Q398 70 422 86 Q436 105 414 118 Q390 124 374 104 Z" fill="#3cd08b" opacity=".85"/>
+  <path d="M418 128 Q442 122 452 142 Q430 162 412 148 Z" fill="#3cd08b" opacity=".75"/>
+  <!-- Moon surface -->
+  <ellipse cx="256" cy="492" rx="320" ry="120" fill="url(#moon)"/>
+  <ellipse cx="140" cy="445" rx="34" ry="11" fill="#8d97b5" opacity=".6"/>
+  <ellipse cx="378" cy="452" rx="44" ry="14" fill="#8d97b5" opacity=".55"/>
+  <ellipse cx="256" cy="472" rx="22" ry="7" fill="#8d97b5" opacity=".5"/>
+  <!-- Cute orange cat astronaut -->
+  <g transform="translate(0,-10)">
+    <!-- Jetpack -->
+    <rect x="176" y="254" width="160" height="96" rx="26" fill="#c7d2f0"/>
+    <!-- Spacesuit body -->
+    <rect x="192" y="264" width="128" height="114" rx="42" fill="#f5f8ff" stroke="#bcc9eb" stroke-width="4"/>
+    <rect x="228" y="292" width="56" height="36" rx="10" fill="#2a3566"/>
+    <circle cx="244" cy="310" r="6" fill="#ff5d8f"/><circle cx="268" cy="310" r="6" fill="#2fe0d0"/>
+    <!-- Arms & legs -->
+    <ellipse cx="164" cy="312" rx="26" ry="18" fill="#f5f8ff" transform="rotate(-24 164 312)"/>
+    <ellipse cx="348" cy="296" rx="26" ry="18" fill="#f5f8ff" transform="rotate(-38 348 296)"/>
+    <rect x="206" y="362" width="38" height="54" rx="18" fill="#e6edff"/>
+    <rect x="268" y="362" width="38" height="54" rx="18" fill="#e6edff"/>
+    <!-- Glass helmet -->
+    <circle cx="256" cy="196" r="96" fill="#80d8ff" opacity=".24" stroke="#d8eeff" stroke-width="7"/>
+    <!-- Cat ears & orange head -->
+    <polygon points="196,154 212,114 236,144" fill="#ff9f43"/>
+    <polygon points="316,154 300,114 276,144" fill="#ff9f43"/>
+    <polygon points="204,148 214,125 228,144" fill="#ffb8c8"/>
+    <polygon points="308,148 298,125 284,144" fill="#ffb8c8"/>
+    <ellipse cx="256" cy="198" rx="68" ry="60" fill="#ff9f43"/>
+    <ellipse cx="256" cy="216" rx="44" ry="30" fill="#ffe1b5"/>
+    <!-- Stripes -->
+    <path d="M242 142 v18 M256 138 v22 M270 142 v18" stroke="#d9711e" stroke-width="6" stroke-linecap="round"/>
+    <!-- Eyes & smile -->
+    <circle cx="230" cy="192" r="12" fill="#1b1c36"/><circle cx="282" cy="192" r="12" fill="#1b1c36"/>
+    <circle cx="234" cy="188" r="4.5" fill="#fff"/><circle cx="286" cy="188" r="4.5" fill="#fff"/>
+    <polygon points="249,208 263,208 256,216" fill="#ff6fae"/>
+    <path d="M244 222 Q250 230 256 222 Q262 230 268 222" stroke="#5c2f14" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <!-- Helmet reflection -->
+    <path d="M188 156 A82 82 0 0 1 250 112" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".55"/>
+  </g>
+</svg>
