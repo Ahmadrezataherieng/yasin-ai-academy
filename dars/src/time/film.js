@@ -91,6 +91,7 @@ function noise(ctx) {
 /** Small orchestra: every sound is computed, no files. Returns a node; disconnect it to stop. */
 function orchestra(ctx, out, t0) {
   const bus = ctx.createGain();
+  bus.gain.value = 1.8;
   const squeeze = ctx.createDynamicsCompressor();
   bus.connect(squeeze).connect(out);
   const hiss = noise(ctx);
@@ -135,7 +136,7 @@ function orchestra(ctx, out, t0) {
     note(at, 82, long, { type: 'sawtooth', gain: 0.035, attack: 0.5 });
   };
   const thud = (at) => {
-    note(at, 130, 0.7, { type: 'sine', to: 34, gain: 0.5, attack: 0.01 });
+    note(at, 130, 0.7, { type: 'sine', to: 34, gain: 0.3, attack: 0.01 });
     wind(at, 1.1, 900, 120, 0.3, 0.05);
   };
   return { bus, note, wind, lift, tunnel, thud };

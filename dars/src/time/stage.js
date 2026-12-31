@@ -25,7 +25,7 @@ const SHOTS = {
 };
 // what the camera does in the film, for every place: from behind, from high above, very near
 const FILM = {
-  pers: [shot([-0.9, 1.95, -2], 9.2, 6.4, [0.14, 0.02, 1]), shot([-0.8, 1.6, -4], 19, 13, [-0.5, 0.42, 1]), shot([-2.4, 1.02, 0.9], 2.2, 1.35, [0.25, 0.03, 1])],
+  pers: [shot([-0.9, 1.8, -2], 9.4, 6.5, [0.14, 0.02, 1]), shot([-0.8, 1.6, -4], 19, 13, [-0.5, 0.42, 1]), shot([-2.4, 1.02, 0.9], 2.2, 1.35, [0.25, 0.03, 1])],
   pyr: [shot([-1.6, 2.35, -2.5], 9, 5.6, [0.0, 0.03, 1]), shot([-2.4, 1.4, -4.5], 15, 10, [0.35, 0.36, 1]), shot([-2.4, 1.02, 0.9], 2.2, 1.35, [0.3, 0.03, 1])],
   goat: [shot([-0.6, 1.9, -3], 7.4, 4.8, [0.12, 0.05, 1]), shot([-0.5, 1.6, -5], 17, 11, [-0.5, 0.6, 1]), shot([-2.4, 1.02, 0.9], 2.2, 1.35, [0.2, 0.03, 1])],
   cave: [shot([-0.6, 1.8, -3], 7.4, 4.4, [0.05, 0.02, 1]), shot([-0.6, 1.3, -1.6], 6.6, 4.6, [0.3, 0.42, 1]), shot([-0.4, 1.02, 0.6], 2.2, 1.35, [0.1, 0.03, 1])],
@@ -438,7 +438,19 @@ export class TimeStage {
       return SHOTS[this.screen === 'mach' ? 'mach' : 'home'][i];
     }
     if (this.screen === 'film') {
-      const s = FILM[this.where][this.state.t.pr.cam ?? 0];
+      const { cam = 0, does = 1 } = this.state.t.pr;
+      // the second half of the scene: near to the hero, or the other way round
+      if (this.film && this.land > 5.4 && does !== 2) {
+        if (!this.film.cut2) this.film.cut2 = this.cut = true;
+        const v = Math.min(1, (this.land - 5.4) / 4.5);
+        if (cam !== 2) {
+          const p = this.hero.root.position;
+          return shot([p.x + 0.25, 1.15, p.z], 3.9 - v * 0.5, 2.25 - v * 0.25, [0.5 - v * 0.2, 0.05, 1]);
+        }
+        const far = FILM[this.where][0];
+        return { ...far, w: far.w * (0.9 + v * 0.2), h: far.h * (0.9 + v * 0.2) };
+      }
+      const s = FILM[this.where][cam];
       const u = this.film ? Math.min(1, this.land / 9) : 0;
       const turn = this.film ? (u - 0.5) * 0.32 : 0;
       const zoom = this.film ? 1.1 - u * 0.2 : 1;
