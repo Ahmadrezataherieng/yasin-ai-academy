@@ -155,3 +155,53 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   .numbers { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .panel.in > *, .hand.press::after, .dark .curtain { animation: none; } }
+
+/* ---------- time machine: show ---------- */
+.over { pointer-events: none; }
+.show.full :is(.page, .tags) { display: none; }
+.full .panel, .wide.full .panel { inset: auto 0 0; width: auto; padding: 0 0 calc(var(--u) * 5); background: none; align-items: center; text-align: center; gap: 0; pointer-events: none; text-shadow: 0 0 calc(var(--u) * 1.6) #000; }
+.year { font: 400 calc(var(--u) * 4)/1.3 Lalezar, Vazirmatn !important; color: var(--amber); }
+.year b { display: block; font-size: 2.4em; line-height: 1.1; font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
+.four { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .9); width: 100%; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * .9); width: 100%; }
+.btn.big { padding-block: calc(var(--u) * 1.7); font-size: calc(var(--u) * 2.2); }
+.btn.small { font-size: calc(var(--u) * 1.75); padding-inline: calc(var(--u) * 1.3); background: #17504b; }
+.btn.on { background: #0a2220; color: var(--teal); }
+.chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .9); }
+.tickets { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1); width: 100%; }
+.ticket { position: relative; display: grid; gap: 0; text-align: start; padding: calc(var(--u) * .9) calc(var(--u) * 1.8); background: #f3ead6; color: #12322f; border-radius: calc(var(--u) * .9); font-weight: 700; font-size: calc(var(--u) * 1.8); line-height: 1.5;
+  -webkit-mask: radial-gradient(circle calc(var(--u) * .7) at 0 50%, #0000 98%, #000) right / 51% 100% no-repeat, radial-gradient(circle calc(var(--u) * .7) at 100% 50%, #0000 98%, #000) left / 51% 100% no-repeat;
+  mask: radial-gradient(circle calc(var(--u) * .7) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat, radial-gradient(circle calc(var(--u) * .7) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat; }
+.ticket b { font: 400 calc(var(--u) * 2.7)/1.3 Lalezar, Vazirmatn; color: #a33420; white-space: nowrap; }
+.ticket b::after { content: ' سال پیش'; font-size: .5em; }
+.ticket.stamped::after { content: 'دیده شد'; position: absolute; inset-inline-end: 12%; top: 16%; border: 2px solid #1c6d66; color: #1c6d66; border-radius: 6px; padding: 0 .5em; font-size: .72em; font-weight: 800; transform: rotate(9deg); }
+.ink { display: flex; align-items: center; gap: .5em; } .ink::before { content: ''; width: 1.1em; aspect-ratio: 1; border-radius: 9em; background: var(--c); box-shadow: 0 0 0 2px #fff6e4; }
+.ink[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--teal); }
+.hue { width: max(44px, calc(var(--u) * 5)); aspect-ratio: 1; border-radius: 9em; background: var(--c); box-shadow: inset 0 0 0 3px #0005; } .hue[aria-pressed="true"] { box-shadow: 0 0 0 calc(var(--u) * .4) var(--ink); }
+.line5 { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .6); }
+.pick { border: 2px dashed #5b8f89; color: #a9cfca; border-radius: calc(var(--u) * 1); padding: calc(var(--u) * .3) calc(var(--u) * 1.2); font-weight: 700; font-size: calc(var(--u) * 1.8); }
+.pick.set { border: 2px solid var(--amber); color: var(--amber); }
+.hot { color: var(--amber); font-weight: 800; }
+.dots .done { background: var(--teal); }
+.ask { display: flex; gap: calc(var(--u) * .8); width: 100%; }
+.ask input { font: inherit; font-size: max(16px, calc(var(--u) * 2)); flex: 1; min-width: 0; color: #12322f; background: #f3ead6; border: 0; border-radius: calc(var(--u) * 1.1); padding: 0 calc(var(--u) * 1.4); }
+.bars { display: grid; gap: calc(var(--u) * .6); width: 100%; font-size: calc(var(--u) * 1.75); font-weight: 700; }
+.bars div { display: grid; grid-template-columns: 7.4em 1fr 3em; align-items: center; gap: calc(var(--u) * .9); opacity: .75; }
+.bars i { height: calc(var(--u) * 1.5); border-radius: 9em; background: linear-gradient(to left, var(--teal) var(--w), #071e1d 0); }
+.bars .best { opacity: 1; color: var(--amber); } .bars .best i { background: linear-gradient(to left, var(--amber) var(--w), #071e1d 0); }
+.panel .todo { font-size: calc(var(--u) * 2.1); line-height: 1.7; font-weight: 600; padding-inline-start: 1.4em; list-style: persian; } .todo li { padding: calc(var(--u) * .35) 0; } .todo li::marker { color: var(--amber); font-weight: 800; }
+.show:not(.wide)[data-lesson="time"] .panel { gap: calc(var(--u) * 1); } .show:not(.wide)[data-lesson="time"] .panel p { line-height: 1.55; } .wide[data-lesson="time"] .panel { gap: calc(var(--u) * 1.6); }
+.preview[data-lesson="time"] :is(.btn, .page button) { min-height: 0; min-width: 0; } .preview[data-lesson="time"] .page button { width: calc(var(--u) * 4.4); }
+:is(.phone, .preview) [data-save] { display: none; }
+.phone:not(.mine) :is(.ticket, .hue, .pick, .ask) { pointer-events: none; }
+
+/* ---------- time machine: teacher ---------- */
+.which { display: flex; background: var(--soft); border-radius: 14px; padding: 4px; }
+.which button { font: 400 19px/1.4 Lalezar, Vazirmatn; padding: 6px 16px; white-space: nowrap; } .which [aria-pressed="true"] { background: #14504b; color: #fff; }
+.set { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; width: 100%; } .set > b { min-width: 4.4em; font-size: 15px; color: #6b6450; }
+.set button { padding: 5px 12px; font-size: 15px; } .do .set .main { background: #ffc04d; border-color: #d99a24; color: #2a1703; } .do .known { background: #dcefdd; }
+.do .hue { width: 38px; padding: 0; border: 0; background: var(--c); border-radius: 9em; } .do .hue[aria-pressed="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #14504b; }
+.do form { width: 100%; } .do input { font: inherit; width: 100%; padding: 6px 13px; border-radius: 12px; border: 1px solid #8d8674; background: #fff; color: inherit; }
+.copy { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 10px 14px; margin: 9px 0; }
+.copy button { background: #14504b; color: #fff; font-weight: 750; padding: 6px 18px; } .copy p { grid-column: 1 / -1; font-size: 15px; color: #33413f; }
+.copy pre { grid-column: 1 / -1; white-space: pre-wrap; max-height: 6.4em; overflow: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; background: var(--soft); border-radius: 8px; padding: 7px 11px; margin-top: 4px; text-align: left; }

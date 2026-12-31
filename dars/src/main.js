@@ -57,9 +57,10 @@ async function start() {
     return wakeLock();
   }
   const who = hash.has('teacher') ? 'teacher' : hash.has('solo') ? 'solo'
-    : await door('توی این جعبه چه خبره؟', 'بخش ۱ از درس کامپیوتر و هوش مصنوعی', [
+    : await door('سلام! کجا بریم؟', 'درس کامپیوتر و هوش مصنوعیِ یاسین', [
         ['teacher', 'من احمدرضام', 'صفحه‌ی معلم، برای لپ‌تاپ'],
-        ['solo', 'فقط خودِ درس', 'بدون یادداشت، روی همین صفحه'],
+        ['time', 'ماشین زمان', 'فقط خودِ درس، بدون یادداشت'],
+        ['box', 'توی کامپیوتر', 'فقط خودِ درس، بدون یادداشت'],
       ]);
   if (who === 'teacher') {
     const hub = new Hub({ online: true });
@@ -68,6 +69,8 @@ async function start() {
     teacher(root, hub);
   } else {
     const hub = new Solo();
+    const lesson = who === 'solo' ? hash.get('lesson') : who;
+    if (lesson) hub.dispatch({ type: 'lesson', id: lesson });
     window.dars = { hub, show: new Show(root, hub, 'solo') };
   }
 }

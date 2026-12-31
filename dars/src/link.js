@@ -3,6 +3,7 @@
 //   teacher (hub)  -> Yasin's phone         : the small relay on the internet
 // Only the hub changes the state. Everyone else asks for an action.
 import { initial, reduce, GUEST_ACTIONS, RACE_SECONDS } from './state.js';
+import { initialTime } from './time/state.js';
 
 const APP = 'yasin-dars';
 const HOME = 'https://dars.ahmadreza.de';
@@ -101,7 +102,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '' };
+      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '', t: { ...initialTime(), ...saved.t, film: null } };
     } catch {}
     return initial();
   }

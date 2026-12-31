@@ -66,6 +66,14 @@ export class Sound {
     o.start(t);
     o.stop(t + time + 0.02);
   }
+  /** Longer sounds: `build(ctx, out)` plugs its nodes into `out`. */
+  make(build) {
+    if (!this.on || this.ctx?.state !== 'running') return null;
+    const out = this.ctx.createGain();
+    out.connect(this.ctx.destination);
+    build(this.ctx, out);
+    return out;
+  }
   play(name) {
     const s = {
       click: () => this.tone(1900, 0.03, { type: 'square', gain: 0.05 }),
@@ -73,6 +81,7 @@ export class Sound {
       good: () => [523, 659, 784].forEach((f, i) => this.tone(f, 0.22, { delay: i * 0.08, type: 'triangle' })),
       bad: () => this.tone(210, 0.28, { to: 130, type: 'sawtooth', gain: 0.06 }),
       off: () => this.tone(340, 0.9, { to: 32, type: 'sawtooth', gain: 0.1 }),
+      thud: () => (this.tone(150, 0.3, { to: 45, gain: 0.3 }), this.tone(700, 0.05, { type: 'square', gain: 0.03 })),
       on: () => this.tone(90, 0.9, { to: 440, type: 'triangle', gain: 0.1 }),
       open: () => [0, 0.12, 0.24, 0.36].forEach((d) => this.tone(1300 + d * 900, 0.05, { delay: d, type: 'square', gain: 0.04 })),
     };

@@ -1,10 +1,13 @@
 // The show window: the 3D stage plus a few big words. The same code runs on
 // the big monitor, in the teacher's preview and on Yasin's phone.
-import { SCREENS, PART_IDS, question, yearsFor, RACE_SECONDS } from './state.js';
+import { SCREENS, PART_IDS, screensOf, question, yearsFor, RACE_SECONDS } from './state.js';
 import { PARTS, MISSES, TRIP, TEXT, BUTTONS as B } from './content.js';
 import { Stage } from './stage/stage.js';
 import { STOPS } from './stops.js';
 import { fa, esc, big, measureRate, keyCode, Sound } from './util.js';
+import { TimeStage, FILM_SECONDS } from './time/stage.js';
+import { timePanel } from './time/panel.js';
+import { drawOver, flightSound, filmSound, Recorder, LOOKS } from './time/film.js';
 
 const LETTERS = [...'یاسنمدرهب'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,7 +88,7 @@ export class Show {
     this.sound = new Sound();
     this.sound.on = role !== 'preview';
     root.className = `show ${role}`;
-    root.innerHTML = `<canvas aria-label="یک کامپیوتر سه‌بعدی روی میز"></canvas><div class="tags"></div>
+    root.innerHTML = `<canvas class="world"></canvas><canvas class="over" hidden></canvas><div class="tags"></div>
       <section class="panel" data-p="panel" aria-live="polite"></section>
       <nav class="page"><button data-go="1" aria-label="${B.next}">${arrow}</button><b></b><button data-go="-1" aria-label="${B.prev}">${arrow}</button></nav>
       <div class="hand" hidden>${hand}</div><div class="curtain"></div><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
@@ -95,24 +98,16 @@ export class Show {
     this.tags = this.$('.tags');
     this.hand = this.$('.hand');
 
-    try {
-      this.stage = new Stage(this.$('canvas'), {
-        small: role === 'preview',
-        calm,
-        onStop: (stop, slow) => {
-          if (slow && stop) this.sound.play(stop === 'screen' ? 'good' : 'hop');
-        },
-      });
-    } catch (error) {
-      console.warn('no 3D on this device', error);
-      root.classList.add('flat');
-    }
-
     this.tags.innerHTML = PART_IDS.map((id) => `<button class="tag" data-id="${id}" data-act='${JSON.stringify({ type: 'pick', id })}'><b>${fa(PARTS[id].n)}</b><span>${PARTS[id].fa}</span></button>`).join('');
     this.tagList = [...this.tags.children];
 
     root.addEventListener('pointerdown', () => this.sound.start());
     root.addEventListener('click', (e) => this.click(e));
+    root.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = e.target.elements.q.value.trim();
+      if (text) this.act({ type: 't.ask', text });
+    });
     if (role !== 'phone') addEventListener('keydown', (e) => this.key(e));
     this.watchPointer();
 
@@ -123,6 +118,106 @@ export class Show {
     requestAnimationFrame((t) => this.loop(t));
   }
 
+  /** Each lesson has its own 3D world. Only one is alive at a time. */
+  world(lesson) {
+    if (this.lesson === lesson) return;
+    this.lesson = lesson;
+    this.root.dataset.lesson = lesson;
+    if (this.stage) {
+      if (this.stage.dispose) this.stage.dispose();
+      else {
+        this.stage.renderer.dispose();
+        this.stage.renderer.forceContextLoss();
+      }
+      this.stage = null;
+      this.$('.world').replaceWith(Object.assign(document.createElement('canvas'), { className: 'world' }));
+    }
+    const canvas = this.$('.world');
+    const small = this.role === 'preview';
+    try {
+      this.stage = lesson === 'time'
+        ? new TimeStage(canvas, { small, calm, onChange: () => this.staged() })
+        : new Stage(canvas, { small, calm, onStop: (stop, slow) => slow && stop && this.sound.play(stop === 'screen' ? 'good' : 'hop') });
+    } catch (error) {
+      console.warn('no 3D on this device', error);
+      this.root.classList.add('flat');
+    }
+    this.pace = this.frames = undefined;
+    this.layout();
+  }
+
+  /** The time machine has begun or ended a flight or the film. */
+  staged() {
+    const { stage } = this;
+    const film = !!stage.film;
+    const full = film || !!stage.flight;
+    if (this.root.classList.contains('full') !== full) {
+      this.root.classList.toggle('full', full);
+      this.layout();
+    }
+    if (film !== this.filming) this.film(film);
+    if (stage.flight && !this.flying) this.music = this.sound.make((ctx, out) => flightSound(ctx, out, stage.flight.back));
+    this.flying = !!stage.flight;
+    if (!full && this.music) this.quiet();
+    this.write();
+  }
+
+  quiet() {
+    const { music } = this;
+    this.music = null;
+    setTimeout(() => music.disconnect(), 1500);
+  }
+
+  async film(on) {
+    this.filming = on;
+    const { pr } = this.state.t;
+    this.$('.world').style.filter = on ? LOOKS[pr.style ?? 0] : '';
+    if (on) {
+      const tape = this.wish && this.sound.ctx?.createMediaStreamDestination();
+      this.music = this.sound.make((ctx, out) => {
+        if (tape) out.connect(tape);
+        return filmSound(ctx, out, ctx.currentTime + 0.05);
+      });
+      if (this.wish) this.recorder = new Recorder(this.state.t, tape?.stream);
+      this.wish = false;
+    } else if (this.recorder) {
+      const { recorder } = this;
+      this.recorder = null;
+      const whole = this.last - this.filmAt > (FILM_SECONDS - 1) * 1000;
+      const { blob, type } = await recorder.stop();
+      if (!whole) return; // somebody turned the page
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `mashin-zaman-yasin.${type}` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    this.filmAt = this.last;
+  }
+
+  /** Flash, year, captions: everything on top of the time machine's pictures. */
+  cover() {
+    const { stage } = this;
+    const over = this.$('.over');
+    const { film } = stage;
+    over.hidden = !film && !(stage.white > 0.01);
+    const year = this.panel.querySelector('[data-year]');
+    if (year) year.textContent = fa(Math.round(stage.year / 10) * 10);
+    if (over.hidden) return;
+    const k = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(this.root.clientWidth * k);
+    const h = Math.round(this.root.clientHeight * k);
+    if (over.width !== w || over.height !== h) Object.assign(over, { width: w, height: h });
+    const ctx = over.getContext('2d');
+    if (film) {
+      const info = { t: film.t, part: film.part, year: stage.year, white: stage.white, time: this.state.t };
+      drawOver(ctx, w, h, info);
+      this.recorder?.frame(stage.canvas, info);
+    } else {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = `rgba(255, 248, 230, ${Math.min(1, stage.white)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
   layout() {
     const w = this.root.clientWidth;
     const h = this.root.clientHeight;
@@ -130,11 +225,15 @@ export class Show {
     const wide = w / h > 1.15;
     this.root.classList.toggle('wide', wide);
     this.root.style.setProperty('--u', `${wide ? Math.min(w / 100, h / 56) : Math.min(w / 46, h / 88)}px`);
-    this.stage?.resize(wide ? { w: w * 0.64, h } : { w, h: h * 0.55 });
+    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * 0.55 });
   }
 
   allowed() {
     return this.role !== 'phone' || this.state?.turn;
+  }
+
+  get screen() {
+    return screensOf(this.state)[this.state.s];
   }
 
   /** Fills in what only the device that acts can know. */
@@ -147,18 +246,33 @@ export class Show {
   click(e) {
     const go = e.target.closest('[data-go]');
     if (go) return this.link.dispatch({ type: 'go', s: this.state.s + +go.dataset.go });
+    if (e.target.closest('[data-save]')) {
+      this.wish = !!window.MediaRecorder && !!this.stage;
+      return this.act({ type: 't.film' });
+    }
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
     if (e.target.tagName !== 'CANVAS' || !this.stage) return;
-    if (SCREENS[this.state.s] === 'parts' && !this.state.sel) {
+    if (this.lesson === 'time') {
+      if (this.stage.busy) return;
+      if (this.screen === 'mach') {
+        const id = this.stage.partAt(e.offsetX, e.offsetY);
+        if (id) this.act({ type: 't.part', id });
+      } else if (this.state.t.at === 'cave') {
+        const spot = this.stage.wallAt(e.offsetX, e.offsetY);
+        if (spot) this.act({ type: 't.do', v: 'hand', ...spot });
+      }
+      return;
+    }
+    if (this.screen === 'parts' && !this.state.sel) {
       const id = this.stage.partAt(e.offsetX, e.offsetY);
       if (id) this.act({ type: 'pick', id });
-    } else if (SCREENS[this.state.s] === 'box') this.act({ type: 'open' });
+    } else if (this.screen === 'box') this.act({ type: 'open' });
   }
 
   key(e) {
     if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
-    const screen = SCREENS[this.state.s];
+    const { screen } = this;
     const typing = screen === 'trip' || screen === 'power';
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step) {
@@ -190,7 +304,10 @@ export class Show {
   render(state) {
     const old = this.state;
     this.state = state;
+    this.world(state.lesson);
+    if (old && old.lesson !== state.lesson) this.root.classList.remove('full');
     this.stage?.show(state);
+    if (state.lesson === 'time' && this.stage && (!!this.filming !== !!this.stage.film || !!this.flying !== !!this.stage.flight)) this.staged();
     this.write();
     const score = this.$('.points');
     score.hidden = !state.score[0] && !state.score[1];
@@ -198,22 +315,33 @@ export class Show {
     const notice = this.$('.notice');
     notice.hidden = !state.notice;
     notice.textContent = state.notice;
-    this.root.dataset.screen = SCREENS[state.s];
+    this.root.dataset.screen = this.screen;
     this.root.classList.toggle('dark', !state.power);
     this.root.classList.toggle('mine', !!state.turn);
-    this.$('.page b').textContent = `${fa(state.s + 1)} از ${fa(SCREENS.length)}`;
+    this.$('.page b').textContent = `${fa(state.s + 1)} از ${fa(screensOf(state).length)}`;
     for (const tag of this.tagList) {
       const id = tag.dataset.id;
       tag.classList.toggle('known', state.known.includes(id));
       tag.classList.toggle('wrong', state.miss?.id === id);
     }
-    this.tags.hidden = SCREENS[state.s] !== 'parts' || !!state.sel;
+    this.tags.hidden = this.screen !== 'parts' || !!state.sel;
     if (state.race && !state.race.end && state.race.id !== old?.race?.id) this.raceAt = performance.now();
     if (old) this.hear(old, state);
   }
 
   hear(old, now) {
     const p = (n) => this.sound.play(n);
+    if (old.lesson !== now.lesson) return;
+    if (now.lesson === 'time') {
+      const [a, b] = [old.t, now.t];
+      if (b.parts.length > a.parts.length) p(b.parts.length === 4 ? 'good' : 'on');
+      if (b.stamps.length > a.stamps.length) p('good');
+      else if (a.at === b.at && b.m && b.m !== a.m) p(b.m.no > (a.m.no ?? 0) ? 'bad' : b.at === 'pers' || b.at === 'pyr' ? 'thud' : 'hop');
+      if (b.lab.length > a.lab.length || (b.pr !== a.pr && b.pr)) p('click');
+      if (b.trained && !a.trained) p('good');
+      if (b.ask && b.ask !== a.ask) p('hop');
+      return;
+    }
     if (old.open !== now.open) p('open');
     if (now.sel && !old.sel) p('good');
     if (now.miss && now.miss.n !== old.miss?.n) p('bad');
@@ -229,7 +357,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = panel(state);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage) : panel(state);
     if (html === this.html) return;
     // the racing bar must not start again with every answer
     const running = state.race && !state.race.end && this.panel.querySelector('.time');
@@ -317,6 +445,7 @@ export class Show {
     if (!this.state) return;
     if (this.stage) {
       this.stage.frame(dt);
+      if (this.lesson === 'time') this.cover();
       this.keepQuick(dt);
       if (!this.tags.hidden) {
         for (const tag of this.tagList) {

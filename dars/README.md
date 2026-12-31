@@ -17,8 +17,24 @@ One file, `index.html`, five faces (the part after `#`):
 
 ```sh
 npm ci && npm run build            # writes index.html
-node --test test/state.test.mjs
+node --test test/state.test.mjs test/time.test.mjs
 npx wrangler dev -c relay/wrangler.jsonc --port 8787   # local relay, then:
 node relay/relay.test.mjs && node test/browser.mjs     # three windows at once
 node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments
+node test/time-pictures.mjs /tmp/pic 390 780           # the same for the time machine
 ```
+
+## The time machine (`src/time/`)
+
+A second lesson in the same page: `state.lesson` is `'box'` or `'time'`, everything of the time machine lives in `state.t` and its actions start with `t.`.
+
+| File | What |
+|---|---|
+| `state.js` | screens, jobs in the four times, choices of the director, actions |
+| `mind.js` | a real, tiny word classifier (softmax) that learns from eight examples on every device |
+| `kit.js`, `machine.js`, `places.js`, `stage.js` | the 3D world: machine and hero, five places, flight, camera, the 26 second film |
+| `film.js` | titles and look of the film, sound made in code, saving it as a video |
+| `words.js`, `script.js` | words on the screen and the English prompts; exact words for the teacher, notes |
+| `panel.js`, `teach.js` | buttons in the show and in the teacher window |
+
+`#solo&lesson=time` opens the lesson alone. A fresh teacher window starts with it.
