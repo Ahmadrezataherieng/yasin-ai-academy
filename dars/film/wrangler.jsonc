@@ -1,0 +1,10 @@
+{
+  "name": "yasin-film",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "ai": { "binding": "AI" },
+  "routes": [{ "pattern": "dars.ahmadreza.de/ai/*", "zone_name": "ahmadreza.de" }],
+  "durable_objects": { "bindings": [{ "name": "FILMS", "class_name": "Film" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Film"] }]
+}
