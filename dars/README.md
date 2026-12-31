@@ -12,6 +12,7 @@ One file, `index.html`, five faces (the part after `#`):
 
 - `src/state.js` is the whole lesson as one object and actions. Every device draws the same state, so a new screen starts there.
 - `src/content.js` holds every word (show and teacher notes). `src/stage/` is the 3D computer. `src/link.js` connects windows and devices.
+- `src/script.js`: the exact words for the call, one "beat" per state (say, hear, next). Lines starting with `>` are stage directions. `src/stops.js`: the six stations of a key press; a slow trip waits at each one until `hop`.
 - `relay/` is the small Cloudflare Worker `yasin-dars` on dars.ahmadreza.de. It forwards tiny messages; the room name is the hash of the teacher's key. The page is read from this repository at `PAGE_REF`.
 
 ```sh

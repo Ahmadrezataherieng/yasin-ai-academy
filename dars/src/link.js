@@ -101,7 +101,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, trip: null, race: null };
+      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '' };
     } catch {}
     return initial();
   }

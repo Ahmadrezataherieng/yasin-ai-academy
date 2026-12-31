@@ -3,6 +3,8 @@
 // (big monitor, teacher preview, Yasin's phone) only draws this state, so all
 // of them always show the same thing.
 
+import { STOPS } from './stops.js';
+
 export const SCREENS = ['box', 'parts', 'trip', 'power', 'race'];
 export const PART_IDS = ['cpu', 'ram', 'ssd', 'gpu', 'board', 'psu', 'cooler'];
 export const RIDDLE_ORDER = ['ram', 'gpu', 'cooler', 'ssd', 'psu', 'board', 'cpu'];
@@ -18,11 +20,13 @@ export const initial = () => ({
   miss: null, // last wrong answer: {id, n}
   text: '', // letters in the RAM (and on the monitor)
   disk: null, // text saved on the SSD
-  trip: null, // {id, ch, slow}
+  trip: null, // {id, ch, slow, stop, done}; a slow trip waits at every stop
   power: true,
   cuts: 0,
   fresh: false, // just switched on again?
   race: null, // {id, seed, rate, i, ok, no, end}
+  notice: '', // a line for everybody, for when the voice is gone
+  score: [0, 0], // points from the judge: Yasin, his brother
   turn: false, // may Yasin's phone press things?
 });
 
@@ -31,7 +35,7 @@ const clean = (value) => String(value ?? '').replace(/[\u0000-\u001f]/g, '');
 function goTo(state, index) {
   const s = Math.max(0, Math.min(SCREENS.length - 1, index | 0));
   if (s === state.s) return state;
-  const next = { ...state, s, sel: null, miss: null, riddle: null, trip: null, race: null, power: true };
+  const next = { ...state, s, sel: null, miss: null, riddle: null, trip: null, race: null, power: true, notice: '' };
   if (s > 0) next.open = true;
   if (SCREENS[s] === 'parts') next.riddle = nextRiddle(next.known);
   if (SCREENS[s] === 'power' && !next.text) next.text = 'یاسین';
@@ -70,8 +74,25 @@ export function reduce(state, action) {
       const ch = [...clean(action.ch)][0];
       if (!ch || !state.power || (screen !== 'trip' && screen !== 'power')) return state;
       if ([...state.text].length >= MAX_TEXT) return state;
-      const trip = screen === 'trip' ? { id: (state.trip?.id ?? 0) + 1, ch, slow: !!action.slow } : null;
+      if (state.trip?.slow && !state.trip.done) return state; // first arrive
+      const trip = screen === 'trip' ? { id: (state.trip?.id ?? 0) + 1, ch, slow: !!action.slow, stop: 0, done: false } : null;
       return { ...state, text: state.text + ch, trip };
+    }
+    case 'hop': {
+      const { trip } = state;
+      if (!trip?.slow || trip.done) return state;
+      const last = trip.stop >= STOPS.length - 1;
+      return { ...state, trip: last ? { ...trip, done: true } : { ...trip, stop: trip.stop + 1 } };
+    }
+    case 'score': {
+      if (![0, 1].includes(action.i) || ![1, -1].includes(action.d)) return state;
+      const score = [...state.score];
+      score[action.i] = Math.min(99, Math.max(0, score[action.i] + action.d));
+      return { ...state, score };
+    }
+    case 'notice': {
+      const notice = clean(action.text).slice(0, 90);
+      return { ...state, notice: notice === state.notice ? '' : notice };
     }
     case 'erase':
       if (!state.power || (screen !== 'trip' && screen !== 'power')) return state;
@@ -111,7 +132,7 @@ export function reduce(state, action) {
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
-export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer']);
+export const GUEST_ACTIONS = new Set(['open', 'pick', 'back', 'key', 'hop', 'erase', 'write', 'save', 'cut', 'on', 'raceStart', 'answer']);
 
 /** The i-th sum of a race: the same on every device, because it only depends on the seed. */
 export function question(seed, i) {

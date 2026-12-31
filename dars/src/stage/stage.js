@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SCREENS } from '../state.js';
+import { STOPS } from '../stops.js';
 import { computer, room, led, RAM_HOME } from './parts.js';
 import { glowTexture } from './textures.js';
 
@@ -71,7 +72,6 @@ const SHOTS = {
 };
 
 /** The journey of one key press. `at` is where the spark waits. */
-export const STOPS = ['key', 'road', 'cpu', 'ram', 'gpu', 'screen'];
 const STOP_AT = {
   road: V(-2.0, 1.0, -0.55),
   cpu: V(-1.0, 1.3, -0.62),
@@ -79,7 +79,7 @@ const STOP_AT = {
   gpu: V(-0.1, 0.2, 0.5),
   screen: V(-5.6, 0.55, -1.15),
 };
-const SLOW = 2.9; // seconds per stop
+const RIDE = 1.5; // seconds from stop to stop in a slow trip
 const QUICK = 0.13;
 
 export class Stage {
@@ -180,6 +180,7 @@ export class Stage {
 
     if (state.trip && state.trip.id !== before?.trip?.id && before) this.startJourney(state.trip);
     if (!state.trip) this.journey = null;
+    if (this.journey?.slow) Object.assign(this.journey, { goal: state.trip.stop, over: state.trip.done });
 
     this.aim();
     this.lightGoal = !state.power || (screen === 'box' && !state.open) ? (screen === 'box' ? 0.45 : 0) : 1;
@@ -193,7 +194,8 @@ export class Stage {
     const { state, screen } = this;
     const pending = this.journey && !this.journey.done;
     const all = [...state.text];
-    const seen = pending ? all.slice(0, -1).join('') : state.text;
+    const arrived = this.journey?.slow && this.journey.stop === STOPS.length - 1;
+    const seen = pending && !arrived ? all.slice(0, -1).join('') : state.text;
     const inRam = pending && this.journey.stop < 3 ? seen : state.text;
     const typing = screen === 'trip' || screen === 'power';
     const signature = [typing, seen, inRam, state.disk, state.power, this.running].join('|');
@@ -239,7 +241,7 @@ export class Stage {
   }
 
   startJourney({ ch, slow }) {
-    this.journey = { t: 0, step: slow && !this.calm ? SLOW : slow ? 1.6 : QUICK, slow, stop: -1, done: false, from: this.room.keyPlace(ch) };
+    this.journey = { t: 0, step: slow ? RIDE : QUICK, slow, goal: 0, over: false, stop: -1, done: false, from: this.room.keyPlace(ch) };
     this.trail.length = 0;
   }
 
@@ -334,16 +336,17 @@ export class Stage {
       return;
     }
     j.t += dt;
-    const stop = Math.min(STOPS.length - 1, Math.floor(j.t / j.step));
+    // a slow trip rides to the stop named in the state and waits there
+    const stop = j.slow ? j.goal : Math.min(STOPS.length - 1, Math.floor(j.t / j.step));
     if (stop !== j.stop) {
       j.stop = stop;
+      if (j.slow) j.t = 0;
       this.onStop(STOPS[stop], j.slow);
       if (j.slow) this.aim();
       this.paint();
     }
     const at = (i) => (i <= 0 ? j.from : STOP_AT[STOPS[i]]);
-    const u = j.t / j.step - stop;
-    const go = THREE.MathUtils.smoothstep(Math.min(1, u / 0.45), 0, 1);
+    const go = j.slow ? THREE.MathUtils.smoothstep(j.t / j.step, 0, 1) : THREE.MathUtils.smoothstep((j.t / j.step - stop) / 0.45, 0, 1);
     const a = at(stop - 1);
     const b = at(stop);
     const p = V(0, 0, 0).lerpVectors(a, b, go);
@@ -359,7 +362,7 @@ export class Stage {
       s.material.opacity = i ? 0.75 - i * 0.055 : 1;
       if (!i) s.scale.setScalar(0.44 * beat);
     });
-    if (j.t >= j.step * STOPS.length - j.step * 0.45) {
+    if (j.slow ? j.over : j.t >= j.step * (STOPS.length - 0.45)) {
       j.done = true;
       this.onStop(null, j.slow);
       this.aim();

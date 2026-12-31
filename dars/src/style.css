@@ -124,6 +124,25 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .notes details p { color: #33413f; padding-inline-start: 1.1em; }
 .notes .before { background: #fff3d2; border: 0; border-radius: 12px; padding: 9px 16px; margin-top: 10px; }
 .family { margin-top: 18px; border-radius: 12px; background: #dcefdd; padding: 10px 16px; }
+.speech { padding-bottom: 14px; border-bottom: 3px solid #14504b; margin-bottom: 16px; }
+.speech h2 { margin: 0 0 6px; font-size: 24px; }
+.read { font-size: 22px; line-height: 1.75; font-weight: 550; padding: 5px 0; }
+.way { font-size: 16px; font-weight: 600; color: #7a4a10; background: #fff3d2; border-radius: 10px; padding: 5px 13px; margin: 4px 0; }
+.hear { padding: 5px 0; } .hear b { color: #14504b; }
+.teacher .go { position: sticky; bottom: -16px; z-index: 2; box-shadow: 0 0 0 7px #faf6ec, 0 -22px 18px #faf6ecd0; display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; margin: 12px 0 6px; padding: 13px 22px; border-radius: 14px; background: #14504b; color: #fff; font-weight: 750; font-size: 20px; }
+.go kbd { font: 600 13px/1 ui-monospace, Consolas, monospace; border: 1px solid #ffffff80; border-radius: 6px; padding: 5px 8px; }
+.message summary { cursor: pointer; font-weight: 700; padding: 2px 0; }
+.message form { display: flex; margin-top: 6px; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
+.message button { background: #fff; border: 1px solid var(--line); padding: 4px 11px; font-weight: 600; min-height: 34px; }
+.message [aria-pressed="true"], .message .main { background: #ffc04d; border-color: #d99a24; }
+.message input { font: inherit; flex: 1 1 150px; min-width: 0; padding: 5px 11px; border-radius: 12px; border: 1px solid #8d8674; background: #fff; color: inherit; }
+.judge { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 16px; }
+.judge span { display: inline-flex; align-items: center; gap: 7px; } .judge output { font-weight: 800; font-size: 20px; min-width: 1.3em; text-align: center; }
+.judge button { background: #fff; border: 1px solid var(--line); min-width: 38px; min-height: 34px; padding: 0; font-weight: 800; }
+.points { position: absolute; z-index: 6; top: calc(var(--u) * 1.6); left: calc(var(--u) * 1.6); display: flex; gap: calc(var(--u) * 1.4); background: #0b2624cc; color: #fff; border-radius: 99px; padding: calc(var(--u) * .5) calc(var(--u) * 1.8); font-weight: 700; font-size: calc(var(--u) * 2); }
+.points[hidden] { display: none; } .points b { color: var(--amber); }
+.knock { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); z-index: 9; background: #2c8a4f; color: #fff; font-weight: 750; font-size: 20px; padding: 8px 24px; border-radius: 99px; box-shadow: 0 6px 20px #0005; }
+.notice { position: absolute; z-index: 7; top: calc(var(--u) * 7); left: 50%; transform: translateX(-50%); width: max-content; max-width: 88%; background: var(--amber); color: #2a1703; border-radius: calc(var(--u) * 2); padding: calc(var(--u) * 1) calc(var(--u) * 2.4); font-weight: 800; font-size: calc(var(--u) * 2.8); line-height: 1.6; text-align: center; }
 .site { margin-top: 18px; } .site a { display: table; background: #14504b; color: #fff; text-decoration: none; font-weight: 700; padding: 7px 16px; border-radius: 12px; margin-bottom: 4px; }
 .tabs { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); }
 .tabs button { padding: 9px; border-radius: 0; font-weight: 650; } .tabs b { color: #a33420; margin-inline-end: 8px; }

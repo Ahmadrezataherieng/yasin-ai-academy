@@ -2,7 +2,8 @@
 // the big monitor, in the teacher's preview and on Yasin's phone.
 import { SCREENS, PART_IDS, question, yearsFor, RACE_SECONDS } from './state.js';
 import { PARTS, MISSES, TRIP, TEXT, BUTTONS as B } from './content.js';
-import { Stage, STOPS } from './stage/stage.js';
+import { Stage } from './stage/stage.js';
+import { STOPS } from './stops.js';
 import { fa, esc, big, measureRate, keyCode, Sound } from './util.js';
 
 const LETTERS = [...'یاسنمدرهب'];
@@ -13,7 +14,9 @@ const button = (action, text, kind = '') =>
 const words = ({ t, p }) => `<h1>${t}</h1>${p ? `<p>${p}</p>` : ''}`;
 
 /** What the panel says for a state. Pure text, so it is easy to test. */
-export function panel(state, stop) {
+export function panel(state) {
+  const { trip } = state;
+  const stop = trip?.slow && !trip.done ? STOPS[trip.stop] : null;
   switch (SCREENS[state.s]) {
     case 'box':
       return state.open ? words(TEXT.boxOpen) : words(TEXT.boxShut) + button({ type: 'open' }, B.open, 'main');
@@ -32,7 +35,7 @@ export function panel(state, stop) {
         const code = fa(keyCode(state.trip.ch));
         const s = TRIP[stop];
         const dots = STOPS.map((x) => `<i class="${x === stop ? 'now' : ''}"></i>`).join('');
-        return `<h1>${s.t}</h1><p>${s.p(esc(state.trip.ch), code)}</p><div class="dots">${dots}</div>`;
+        return `<h1>${s.t}</h1><p>${s.p(esc(state.trip.ch), code)}</p><div class="dots">${dots}</div>` + button({ type: 'hop' }, stop === 'screen' ? B.tripEnd : B.hop, 'main');
       }
       return words(state.trip ? TEXT.tripDone : TEXT.trip) + pad(state) +
         `<div class="row">${button({ type: 'erase', all: true }, B.erase)}${state.trip ? button({ type: 'key', ch: 'ی', slow: true }, B.slow) : ''}</div>`;
@@ -79,14 +82,13 @@ export class Show {
   constructor(root, link, role) {
     this.link = link;
     this.role = role;
-    this.stop = null;
     this.sound = new Sound();
     this.sound.on = role !== 'preview';
     root.className = `show ${role}`;
     root.innerHTML = `<canvas aria-label="یک کامپیوتر سه‌بعدی روی میز"></canvas><div class="tags"></div>
       <section class="panel" data-p="panel" aria-live="polite"></section>
       <nav class="page"><button data-go="1" aria-label="${B.next}">${arrow}</button><b></b><button data-go="-1" aria-label="${B.prev}">${arrow}</button></nav>
-      <div class="hand" hidden>${hand}</div><div class="curtain"></div>`;
+      <div class="hand" hidden>${hand}</div><div class="curtain"></div><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
     this.root = root;
     this.$ = (q) => root.querySelector(q);
     this.panel = this.$('.panel');
@@ -98,9 +100,7 @@ export class Show {
         small: role === 'preview',
         calm,
         onStop: (stop, slow) => {
-          this.sound.play(stop === 'screen' ? 'good' : 'hop');
-          this.stop = slow ? stop : null;
-          this.write();
+          if (slow && stop) this.sound.play(stop === 'screen' ? 'good' : 'hop');
         },
       });
     } catch (error) {
@@ -157,7 +157,7 @@ export class Show {
   }
 
   key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     const screen = SCREENS[this.state.s];
     const typing = screen === 'trip' || screen === 'power';
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
@@ -190,10 +190,14 @@ export class Show {
   render(state) {
     const old = this.state;
     this.state = state;
-    if (!state.trip) this.stop = null;
-    else if (this.stage && state.trip.slow && state.trip.id !== old?.trip?.id && old) this.stop = 'key';
     this.stage?.show(state);
     this.write();
+    const score = this.$('.points');
+    score.hidden = !state.score[0] && !state.score[1];
+    score.innerHTML = `<span>یاسین <b>${fa(state.score[0])}</b></span><span>داداش <b>${fa(state.score[1])}</b></span>`;
+    const notice = this.$('.notice');
+    notice.hidden = !state.notice;
+    notice.textContent = state.notice;
     this.root.dataset.screen = SCREENS[state.s];
     this.root.classList.toggle('dark', !state.power);
     this.root.classList.toggle('mine', !!state.turn);
@@ -225,7 +229,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = panel(state, this.stop);
+    const html = panel(state);
     if (html === this.html) return;
     // the racing bar must not start again with every answer
     const running = state.race && !state.race.end && this.panel.querySelector('.time');

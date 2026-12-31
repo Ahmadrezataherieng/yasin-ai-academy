@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initial, reduce, question, yearsFor, SCREENS, PART_IDS, RIDDLE_ORDER, MAX_TEXT } from '../src/state.js';
 import { PARTS, NOTES } from '../src/content.js';
+import { beat } from '../src/script.js';
 
 const run = (...actions) => actions.reduce(reduce, initial());
 const go = (name) => ({ type: 'go', s: SCREENS.indexOf(name) });
@@ -71,4 +72,37 @@ test('the years are honest', () => {
 test('nonsense changes nothing', () => {
   const s = initial();
   for (const a of [null, {}, { type: 'x' }, { type: 'pick', id: 'x' }, { type: 'key' }, { type: 'answer' }]) assert.equal(reduce(s, a), s);
+});
+
+test('every moment of the call has words and a way on', () => {
+  const seen = new Set();
+  let s = initial();
+  const flags = { greeted: false, travelled: false };
+  assert.notEqual(beat(s, { travelled: true }).title, beat(s).title);
+  // Press only the green button, from hello to goodbye, as he does in the call.
+  for (let i = 0; i < 80; i++) {
+    const b = beat(s, flags);
+    seen.add(b.title);
+    assert.ok(b.title && b.say.length && b.say.every((x) => x && !/undefined|NaN|null/.test(x)), JSON.stringify(b));
+    if (b.next?.action === null) { flags.greeted = true; continue; }
+    if (!b.next) {
+      if (s.race?.twist) break;
+      s = reduce(s, { type: 'raceEnd', id: s.race.id });
+      continue;
+    }
+    const a = b.next.action.type === 'raceStart' ? { ...b.next.action, seed: 5, rate: 1e8 } : b.next.action;
+    const next = reduce(s, a);
+    assert.notEqual(next, s, `button does nothing: ${b.next.label}`);
+    s = next;
+  }
+  assert.ok(s.race?.twist, 'reaches the goodbye');
+  for (const t of ['سلام و امتحان صدا', 'در باز شد', 'ایستگاه ۶ از ۶', 'برق رفت!', 'پرید!', 'برگشت!', 'نتیجه', 'آخر درس']) assert.ok(seen.has(t), t);
+});
+
+test('the judge gives points, and nonsense gives none', () => {
+  let s = reduce(initial(), { type: 'score', i: 0, d: 1 });
+  s = reduce(s, { type: 'score', i: 1, d: -1 });
+  assert.deepEqual(s.score, [1, 0]);
+  assert.equal(reduce(s, { type: 'score', i: 5, d: 1 }), s);
+  assert.equal(reduce(s, { type: 'score', i: 0, d: 50 }), s);
 });

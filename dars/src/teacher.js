@@ -2,6 +2,7 @@
 // copy of the show that can be used like the show itself.
 import { SCREENS, PART_IDS } from './state.js';
 import { TITLE, NOTES, PARTS, BEFORE_CALL, BUTTONS as B } from './content.js';
+import { beat, NOTICES, RESCUE } from './script.js';
 import { fa, esc, measureRate } from './util.js';
 
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
@@ -35,8 +36,9 @@ export function teacher(root, hub) {
   root.className = 'teacher';
   root.innerHTML = `
     <header>
+      <p class="knock" role="status" hidden>یاسین زد روی صفحه</p>
       <h1>${TITLE}</h1>
-      <div class="clock"><b data-clock>۰۰:۰۰</b><button data-clock-reset>از اول</button></div>
+      <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart>درس از اول</button></div>
       <div class="links">
         <button class="chip" data-open><i></i><span>باز کردن نمایش روی مانیتور بزرگ</span></button>
         <button class="chip" data-copy><i></i><span>کپی لینک یاسین</span></button>
@@ -46,10 +48,12 @@ export function teacher(root, hub) {
     <main>
       <section class="live">
         <iframe title="نمایش کوچک"></iframe>
-        <div class="do" aria-live="polite"></div>
+        <div class="do"></div>
+        <p class="judge"><b>امتیازِ بابا</b>${['یاسین', 'من'].map((name, i) => `<span>${name}${act({ type: 'score', i, d: -1 }, '−')}<output data-score="${i}">۰</output>${act({ type: 'score', i, d: 1 }, '+')}</span>`).join('')}</p>
+        <details class="message"><summary>صدا قطع شد؟ روی گوشی یاسین بنویس</summary><form>${NOTICES.map((x) => `<button type="button" data-notice>${x}</button>`).join('')}<input name="text" maxlength="90" aria-label="پیام خودت" placeholder="پیام خودت، بعد Enter"><button type="button" class="main" data-notice-off hidden>پیام رو بردار</button></form></details>
         <footer>${'<button data-step="-1">صفحه‌ی قبلی</button><button data-step="1" class="main">صفحه‌ی بعدی</button>'}</footer>
       </section>
-      <section class="notes"></section>
+      <section class="notes"><div class="speech"></div><div class="extra"></div></section>
     </main>
     <nav class="tabs">${NOTES.map((n, i) => `<button data-s="${i}"><b>${fa(i + 1)}</b>${n.name}</button>`).join('')}</nav>`;
   const $ = (q) => root.querySelector(q);
@@ -123,6 +127,7 @@ export function teacher(root, hub) {
   sessionStorage.setItem('dars-start', started);
 
   // ---- drawing ----
+  let greeted = sessionStorage.getItem('dars-greeted') === '1';
   let page = -1;
   function draw(state) {
     $('.do').innerHTML = controls(state);
@@ -135,19 +140,75 @@ export function teacher(root, hub) {
     page = state.s;
     root.querySelectorAll('[data-s]').forEach((b, i) => b.setAttribute('aria-current', i === page ? 'step' : 'false'));
     const n = NOTES[page];
-    $('.notes').innerHTML = `
+    $('.extra').innerHTML = `
       <p class="goal"><b>هدف این صفحه</b>${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
-      ${page === 0 ? `<details class="before" open><summary>قبل از زنگ</summary><ol>${BEFORE_CALL.map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
-      <h2>چی بگی</h2><ol class="say">${n.say.map((x) => `<li>${x}</li>`).join('')}</ol>
+      ${page === 0 ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${BEFORE_CALL.map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
       <h2>اگه پرسید</h2>${n.ask.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
       ${n.site ? `<p class="site"><a href="${n.site.url}" target="_blank" rel="noopener noreferrer">یه کلیک: ${n.site.name}</a>${n.site.text}</p>` : ''}
+      <h2>اگه گیر کردی</h2>${RESCUE.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
       <p class="family"><b>برای همه‌ی خانواده</b>${n.family}</p>`;
-    $('.notes').scrollTop = 0;
   }
-  hub.on('state', draw);
-  draw(hub.state);
+  // ---- the words of this moment ----
+  let shown = '';
+  let nextAction;
+  function speak(state) {
+    const b = beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    nextAction = b.next?.action;
+    const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
+    const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
+      ${b.next ? `<button class="go" data-next>${b.next.label}<kbd>Enter</kbd></button>` : ''}
+      ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}`;
+    if (html === shown) return;
+    shown = html;
+    const box = $('.speech');
+    box.innerHTML = html;
+    if (b.title !== box.dataset.title) $('.notes').scrollTop = 0;
+    box.dataset.title = b.title;
+  }
+  function forward() {
+    if (nextAction) return dispatch(nextAction);
+    if (nextAction === null) {
+      greeted = true;
+      sessionStorage.setItem('dars-greeted', '1');
+      speak(hub.state);
+    }
+  }
+  function restart() {
+    greeted = false;
+    sessionStorage.removeItem('dars-greeted');
+    hub.dispatch({ type: 'reset' });
+    speak(hub.state);
+    started = Date.now();
+    sessionStorage.setItem('dars-start', started);
+    tick();
+  }
+
+  const render = (state) => {
+    draw(state);
+    speak(state);
+    root.querySelectorAll('[data-score]').forEach((o) => (o.textContent = fa(state.score[+o.dataset.score])));
+    root.querySelectorAll('[data-notice]').forEach((b) => b.setAttribute('aria-pressed', b.textContent === state.notice));
+    $('[data-notice-off]').hidden = !state.notice;
+  };
+  let knock;
+  hub.on('point', (m) => {
+    if (m.who !== 'guest' || !m.d) return;
+    $('.knock').hidden = false;
+    clearTimeout(knock);
+    knock = setTimeout(() => ($('.knock').hidden = true), 4000);
+  });
 
   const dispatch = (a) => hub.dispatch(a.type === 'raceStart' ? { ...a, seed: (Math.random() * 2 ** 32) >>> 0, rate: measureRate() } : a);
+  hub.on('state', render);
+  render(hub.state);
+  $('.message form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const field = e.target.elements.text;
+    if (field.value.trim()) dispatch({ type: 'notice', text: field.value.trim() });
+    field.value = '';
+    field.blur();
+  });
+
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -156,15 +217,18 @@ export function teacher(root, hub) {
     if (b.dataset.step) dispatch({ type: 'go', s: hub.state.s + +b.dataset.step });
     if ('open' in b.dataset) openShow();
     if ('copy' in b.dataset) copyLink();
-    if ('clockReset' in b.dataset) {
-      started = Date.now();
-      sessionStorage.setItem('dars-start', started);
-      tick();
-    }
+    if ('next' in b.dataset) forward();
+    if ('notice' in b.dataset) dispatch({ type: 'notice', text: b.textContent });
+    if ('noticeOff' in b.dataset) dispatch({ type: 'notice', text: hub.state.notice });
+    if ('restart' in b.dataset) restart();
   });
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const { state } = hub;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      return forward();
+    }
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step) return dispatch({ type: 'go', s: state.s + step });
     if (['trip', 'power'].includes(SCREENS[state.s])) {
