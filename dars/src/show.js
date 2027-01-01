@@ -41,8 +41,8 @@ import { duelPanel } from './duel/panel.js';
 import { savePaper } from './duel/paper.js';
 import { picker, quizLink } from './duel/state.js';
 import { wayPanel } from './way/panel.js';
-import { drawPage } from './way/paper.js';
-import { names, onNames } from './way/desk.js';
+import { FILES, drawPage, pageJpeg, pagePdf } from './way/paper.js';
+import { names } from './way/desk.js';
 import { timePanel } from './time/panel.js';
 import { filmSound, Recorder } from './time/film.js';
 import { TIME_SCREENS } from './time/state.js';
@@ -101,7 +101,6 @@ export class Show {
     this.parts();
     this.player();
 
-    onNames(() => this.pages(true));
     if (role === 'preview') setInterval(() => this.report(), 300);
     link.on('state', (s) => this.render(s)).on('point', (m) => this.point(m));
     if (link.state) this.render(link.state);
@@ -284,6 +283,8 @@ export class Show {
     if (e.target.closest('[data-numcard]')) return void saveCard(this.state.n, this.role === 'phone' || this.role === 'solo');
     const paper = e.target.closest('[data-paper]');
     if (paper) return void savePaper(paper.dataset.paper, this.state);
+    const mine = e.target.closest('[data-savedoc]');
+    if (mine) return void this.saveDoc(mine);
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
     if (e.target.tagName !== 'CANVAS' || !this.stage || ['bits', 'num', 'ai', ...LEARN_LESSONS, ...LANG_LESSONS].includes(this.lesson)) return; // see lamps() and paper()
@@ -910,7 +911,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'way' ? wayPanel(state) : isLang(state.lesson) ? langPanel(state) : state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : LEARN_LESSONS.includes(state.lesson) ? learnPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
+    const html = state.lesson === 'way' ? wayPanel(state, this.role) : isLang(state.lesson) ? langPanel(state) : state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : LEARN_LESSONS.includes(state.lesson) ? learnPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
     if (html === this.html) return void this.pages();
     this.html = html;
     const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;
@@ -927,20 +928,51 @@ export class Show {
     this.panel.classList.add('in');
   }
 
-  /** Draws the two pages of the end. A phone never knows the family name or the signature. */
-  async pages(again) {
-    const places = [...this.panel.querySelectorAll('[data-doc]')];
-    if (!places.length) return;
-    const pick = this.state.t?.shots.map((s) => (s.pic ? !!this.pictures.image(s.pic) : 0)).join();
-    const now = `${JSON.stringify(this.state.g)} ${pick}`;
-    for (const c of places) {
-      if (c.drawn === now && !again) continue;
+  /** The finished page as his brother gave it. Alone on one device (`#solo`) it is drawn here. */
+  async doc(kind, width) {
+    if (this.role === 'solo') return pageJpeg(await drawPage(kind, this.state, { names: names(), pictures: this.pictures, width }));
+    const id = this.state.m.give?.[kind];
+    return id && (this.link.paper ? this.link.paper(id) : this.link.media(id));
+  }
+  /** Shows the two pages of the end. */
+  async pages() {
+    for (const c of this.panel.querySelectorAll('[data-doc]')) {
+      const kind = c.dataset.doc;
+      const now = this.role === 'solo' ? JSON.stringify(this.state.g) : this.state.m.give?.[kind];
+      if (c.drawn === now) continue;
       c.drawn = now;
-      const width = Math.round((c.clientWidth || 600) * Math.min(3, Math.max(2, devicePixelRatio)));
-      const page = await drawPage(c.dataset.doc, this.state, { names: this.role === 'phone' ? {} : names(), pictures: this.pictures, width });
-      [c.width, c.height] = [page.width, page.height];
-      c.getContext('2d').drawImage(page, 0, 0);
+      const save = this.panel.querySelector(`[data-savedoc="${kind}"]`);
+      const words = (c.words ??= save.textContent);
+      save.disabled = true;
+      const count = setInterval(() => (save.textContent = `داره می‌رسه… ${this.link.part ? `${fa(Math.round(this.link.part(now) * 100))}٪` : ''}`), 400);
+      const blob = await this.doc(kind, 1700);
+      clearInterval(count);
+      if (!blob || c.drawn !== now) continue;
+      save.textContent = words;
+      const page = await createImageBitmap(blob);
+      // as many dots as the screen shows: a big picture drawn small in one step gets rough
+      const width = Math.min(page.width, Math.round((c.clientWidth || 600) * Math.min(3, Math.max(2, devicePixelRatio))));
+      [c.width, c.height] = [width, Math.round((width * page.height) / page.width)];
+      const g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(page, 0, 0, c.width, c.height);
+      save.disabled = false;
     }
+  }
+  /** A page as a PDF into his downloads. An iPhone asks where to put it. */
+  async saveDoc(button) {
+    const kind = button.dataset.savedoc;
+    const pdf = await pagePdf(await this.doc(kind, 2480));
+    const file = new File([pdf], FILES[kind], { type: 'application/pdf' });
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+      try {
+        return await navigator.share({ files: [file] });
+      } catch (error) {
+        if (error?.name === 'AbortError') return;
+      }
+    }
+    keepFile(pdf, file.name);
+    button.textContent = 'توی دانلودهاست!';
   }
 
   // ---- the hand: where the other one is pointing ----

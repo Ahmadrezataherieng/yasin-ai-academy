@@ -102,3 +102,15 @@ test('his phone: small messages, no turning of pages, no taking stars', () => {
   assert.equal(WAY_NOTES.length, WAY_SCREENS.length);
   for (const i of [0, 1, 2]) spoken(way(go(i))), spoken(play(s, go(0), go(i)));
 });
+
+test('the two pages: he waits until they are given, and only the teacher gives them', () => {
+  let s = way(go(2));
+  spoken(s);
+  assert.ok(!GUEST_ACTIONS.has('m.give'));
+  assert.equal(reduce(s, m('give')), s);
+  assert.equal(reduce(s, m('give', { cert: 'abcdef12', sheet: '"><b>' })), s);
+  s = reduce(s, m('give', { cert: 'abcdef12', sheet: 'abcdef34' }));
+  spoken(s);
+  assert.deepEqual(forPhones(s).m.give, { cert: 'abcdef12', sheet: 'abcdef34' });
+  assert.equal(reduce(s, m('give', { off: true })).m.give, null);
+});

@@ -94,10 +94,13 @@ function quiz({ m: { q }, g }) {
   return `<!--quiz ${q.i} ${q.r}-->${head}${body}${q.r ? `<p class="why">${q.no.length ? '' : '<b>آفرین!</b> '}${x.why}</p>${act({ type: 'm.next' }, q.i < all - 1 ? 'بعدی' : 'نتیجه', 'main')}` : ''}`;
 }
 
-function papers({ m }) {
-  const page = (id, t) => `<button class="doc ${id}" data-p="doc-${id}" data-act='{"type":"m.big","id":"${id}"}' aria-label="${t}"><canvas data-doc="${id}"></canvas><b>${t}</b></button>`;
-  if (m.big) return `<!--papers ${m.big}--><div class="docs one">${page(m.big, 'بزن تا کوچیک بشه')}</div>`;
-  return `<!--papers--><h1>اینا مالِ خودته، یاسین!</h1><div class="docs">${page('cert', 'گواهی از داداشت')}${page('sheet', 'برگه‌ی مدرسه')}</div>`;
+/** He sees the pages when his brother has given them to him, never while they are still being written. */
+function papers({ m }, role) {
+  if (!m.give && role !== 'solo') return `<!--papers wait--><img class="round big" src="${PICS.ch14}" alt=""><h1>گواهیت داره آماده می‌شه…</h1><p>احمدرضا داره امضاش می‌کنه. یه لحظه صبر کن!</p>`;
+  const page = (id, t, save) => `<div class="doc ${id}"><button data-p="doc-${id}" data-act='{"type":"m.big","id":"${id}"}' aria-label="${m.big ? 'بزن تا کوچیک بشه' : t}"><canvas data-doc="${id}"></canvas></button><button class="btn main" data-savedoc="${id}" disabled>${save}</button></div>`;
+  const both = { cert: page('cert', 'گواهی از داداشت', 'گواهی رو ذخیره کن'), sheet: page('sheet', 'برگه‌ی مدرسه', 'برگه‌ی مدرسه رو ذخیره کن') };
+  if (m.big) return `<!--papers ${m.big}--><div class="docs one">${both[m.big]}</div>`;
+  return `<!--papers--><h1>اینا مالِ خودته، یاسین!</h1><div class="docs">${both.cert}${both.sheet}</div>`;
 }
 
-export const wayPanel = (state) => ({ map, quiz, papers })[WAY_SCREENS[state.s]](state);
+export const wayPanel = (state, role) => ({ map, quiz, papers })[WAY_SCREENS[state.s]](state, role);

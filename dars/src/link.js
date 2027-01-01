@@ -12,8 +12,9 @@ import { initialTalk } from './talk/state.js';
 import { initialPaint } from './paint/state.js';
 import { keepDuel } from './duel/state.js';
 import { initialTime } from './time/state.js';
-import { Collector, forPhone, loadBlob, newId, saveBlob, sendPieces } from './media.js';
+import { Collector, dropBlob, forPhone, loadBlob, newId, saveBlob, sendPieces } from './media.js';
 
+const isPaper = (state, id) => Object.values(state?.m?.give ?? {}).includes(id);
 const APP = 'yasin-dars';
 const MINE = typeof VERSION === 'number' ? VERSION : 0; // seconds of the build, see build.mjs
 
@@ -164,6 +165,7 @@ export class Hub extends Emitter {
       if (m?.k === 'guests') this.emit('guests', m.n);
       else if (m?.k === 'seen') this.newer(m.ver), this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
       else if (m?.k === 'point' && m.want) this.serve(m.want);
+      else if (m?.k === 'point' && m.got) this.emit('got', m.got);
       else if (m?.k === 'point' && m.md) this.receive(m);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
       else if (m?.k === 'act' && this.state.turn && !this.state.hold && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(/^d\.|^c\.claim/.test(m.a.type) ? { ...m.a, w: 0 } : m.a); // in the duel and in the game the phone is always Yasin
@@ -204,6 +206,11 @@ export class Hub extends Emitter {
     saveBlob(id, blob);
     return id;
   }
+  /** Forgets it here; a phone that asks for it gets nothing any more. */
+  drop(id) {
+    this.shelf.delete(id), this.small.delete(id);
+    return dropBlob(id);
+  }
   /** A new picture or voice together with what should happen to it. */
   offer(blob, action) {
     this.dispatch({ ...action, id: this.keep(blob) });
@@ -216,7 +223,7 @@ export class Hub extends Emitter {
       try {
         if (!this.small.has(id)) {
           const blob = await this.media(id);
-          if (blob) this.small.set(id, await forPhone(blob));
+          if (blob) this.small.set(id, isPaper(this.state, id) ? blob : await forPhone(blob)); // a certificate is for the printer: never smaller
         }
         if (this.small.has(id)) await sendPieces(this.line, id, this.small.get(id));
       } catch {}
@@ -397,6 +404,20 @@ export class PhoneFollower extends Emitter {
       const done = !this.shelf.has(m.md) && this.inbox.take(m);
       if (done) this.got(done.id, done.blob);
     } else if (m?.k === 'point' && !m.want) this.emit('point', m);
+  }
+  /** His own pages stay on his phone, so he has them after a reload too. */
+  async paper(id) {
+    const old = !this.shelf.has(id) && (await loadBlob(id));
+    if (old) this.got(id, old);
+    const blob = await this.media(id);
+    saveBlob(id, blob);
+    this.tell({ k: 'point', got: id, d: 1 });
+    return blob;
+  }
+  /** How much of it has come, 0 to 1. */
+  part(id) {
+    const p = this.inbox.parts.get(id);
+    return p ? p.got / p.n : 0;
   }
   got(id, blob) {
     this.shelf.set(id, blob);
