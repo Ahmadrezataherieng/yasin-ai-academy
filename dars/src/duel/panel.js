@@ -1,7 +1,7 @@
 // The words beside the ring, for every state of the duel. Each player gets his
 // own buttons: Yasin on the phone, his brother on the laptop side. Alone it is Yasin.
-import { DUEL_SCREENS, LAMPS, MAX_Q, MAX_TEXT, MIN_Q, ORAL_TURNS, STARS, asked, owner, picker, progress, taskOf, whyOf, winner } from './state.js';
-import { CARDS, POOLS } from './questions.js';
+import { DUEL_SCREENS, LAMPS, MAX_Q, MIN_Q, STARS, asked, checkOf, offers, owner, picker, progress, right, taskOf, winner } from './state.js';
+import { BANK, CARDS, POOLS } from './questions.js';
 import { wildPanel } from '../extra/wild.js';
 import { fa, esc } from '../util.js';
 
@@ -13,6 +13,7 @@ const row = (...x) => `<div class="row">${x.filter(Boolean).join('')}</div>`;
 export const stars = (n) => `<span class="stars" aria-label="${fa(n)} ستاره">${'★'.repeat(n)}<i>${'★'.repeat(STARS - n)}</i></span>`;
 
 const me = (role) => (role === 'phone' || role === 'solo' ? 0 : 1);
+const his = (role) => me(role) === 0;
 const lead = (role) => role !== 'phone'; // the phone cannot lead through the lesson
 /** Panels of one moment start with the same mark, so a tap does not make the words jump. */
 const moment = (key, html) => `<!--duel ${key}-->${html}`;
@@ -49,28 +50,29 @@ function ring(d, s, role) {
   return `<h1>حوضِ ${pool.t}!</h1><p>هر دو با هم یه کار رو انجام می‌دید، هر کی روی صفحه‌ی خودش. اولی ۲ امتیاز می‌گیره.</p><p class="hint">اگه داداش زودتر زد، ول نکن! تمومش کنی، یه امتیاز داری.</p>`;
 }
 
-/** His quiz so far; a hidden answer stays hidden until his brother has guessed. */
-const list = (d) => `<ol class="mine-q">${d.q.map((x) => `<li>${esc(x.t)} <b>${x.g === null ? '؟' : x.ok ? 'راست' : 'دروغ'}</b></li>`).join('')}</ol>`;
+/** His quiz so far. */
+const list = (d) => `<ol class="mine-q">${d.q.map((x) => `<li>${BANK[x.i].t} <b>${BANK[x.i].a[BANK[x.i].ok]}</b></li>`).join('')}</ol>`;
+/** Big answers, one under the other. */
+const answers = (type, x) => `<div class="tiles one">${x.a.map((t, i) => btn({ type, i }, t)).join('')}</div>`;
 export const giveQuiz = '<button class="btn main" data-quiz>لینکِ مسابقه‌م رو بده</button>';
 
 function trap(d, s, role) {
   const now = asked(d);
-  const his = me(role) === 0;
+  const mine = his(role);
   if (now) {
-    const alone = role === 'solo';
-    if (role === 'phone') return `<h1>داداش گیر کرد؟</h1><p class="say">${esc(now.t)}</p><p class="hint">لو نده! فقط بخند.</p>`;
-    return `<h1>${alone ? 'یکی جواب بده!' : 'داداش، راست یا دروغ؟'}</h1><p class="say">${esc(now.t)}</p><div class="row">${btn({ type: 'd.guess', ok: true }, 'راسته')}${btn({ type: 'd.guess', ok: false }, 'دروغه')}</div>`;
+    const x = BANK[now.i];
+    if (role === 'phone') return `<h1>داداش گیر کرد؟</h1><p class="say">${x.t}</p><p class="hint">فقط تو جواب رو می‌بینی: <b class="hot">${x.a[x.ok]}</b></p><p class="hint">لو نده! فقط بخند.</p>`;
+    return `<h1 class="ask-line">${x.t}</h1>${answers('d.guess', x)}${role === 'solo' ? '' : '<p class="hint">یاسین جواب رو می‌دونه! داداش، کدومه؟</p>'}`;
   }
-  const was = d.q.at(-1);
-  const how = was ? `<p class="hot">${was.g === was.ok ? 'داداش درست گفت: ۱ امتیاز.' : 'گولش زدی! ۲ امتیاز برای یاسین.'} ${was.ok ? 'راست بود.' : 'دروغ بود.'} ${whyOf(was)}</p>` : '';
-  if (d.q.length >= MAX_Q) return `<h1>کامل شد!</h1>${list(d)}${row(giveQuiz)}`;
-  if (d.dr) {
-    return `<h1>${his ? 'راسته یا دروغ؟' : 'یاسین یه چیزی نوشت!'}</h1><p class="say">${esc(d.dr)}</p>` +
-      (his ? `<p class="hint">یواشکی بزن. داداش این رو نمی‌بینه.</p><div class="row">${btn({ type: 'd.truth', ok: true }, 'راسته')}${btn({ type: 'd.truth', ok: false }, 'دروغه')}</div>${row(btn({ type: 'd.drop' }, 'یه چیزِ دیگه', 'small'))}` : '<p class="hint">داره یواشکی می‌زنه راسته یا دروغ…</p>');
+  const link = d.q.length >= MIN_Q && giveQuiz;
+  if (d.see) {
+    const was = d.q.at(-1);
+    const x = BANK[was.i];
+    const full = d.q.length >= MAX_Q;
+    return `<h1>${right(was) ? 'داداش بلد بود!' : 'داداش بلد نبود!'}</h1><p class="say">جواب: ${x.a[x.ok]}</p><p>${x.w}</p><p class="hot">${right(was) ? '۱ امتیاز برای داداش' : '۲ امتیاز برای یاسین'}${full ? '. مسابقه‌ت کامل شد!' : ''}</p>${row(!full && btn({ type: 'd.on' }, 'سؤالِ بعدی', 'main'), link)}`;
   }
-  return `<h1>${d.q.length ? `جمله‌ی ${fa(d.q.length + 1)}` : 'حالا تو سؤال بساز!'}</h1>${how || '<p>یه جمله درباره‌ی کامپیوتر یا هوش مصنوعی بنویس، راست یا دروغ. ببینیم داداش گول می‌خوره؟</p>'}` +
-    (his ? `<form class="ask" data-send="d.write"><input name="q" maxlength="${MAX_TEXT}" autocomplete="off" aria-label="جمله‌ی تو" placeholder="مثلاً: ربات‌ها خواب می‌بینن"><button class="btn main">بنویس</button></form>` : '<p class="hint">یاسین داره می‌نویسه…</p>') +
-    row(his && btn({ type: 'd.idea' }, 'یه فکر بده', 'small'), d.q.length >= MIN_Q && giveQuiz);
+  if (!mine) return `<h1>یاسین داره سؤال انتخاب می‌کنه…</h1><p class="hint">داداش، آماده باش! جواب رو برنامه می‌دونه و خودش امتیاز می‌ده.</p>${row(link)}`;
+  return `<h1>${d.q.length ? 'بعدی کدوم باشه؟' : 'کدوم رو از داداش بپرسیم؟'}</h1><div class="tiles one">${offers(d).map((i) => btn({ type: 'd.ask', i }, BANK[i].t)).join('')}</div>${row(btn({ type: 'd.more' }, 'سه تای دیگه', 'small'))}`;
 }
 
 function oral(d, s, role) {
@@ -83,8 +85,12 @@ function oral(d, s, role) {
   }
   const card = CARDS[d.c];
   const w = owner(d);
-  if (d.st === null) return w ? `<h1>مچش رو بگیر!</h1><p class="hint">داداش می‌گه:</p><p class="say">«${card.lie}»</p><p class="hint">کجاش غلطه؟ بلند بگو!</p>` : `<h1>یاسین، توضیح بده!</h1><p class="say">${card.q}</p><p class="hint">با حرف‌های خودت. بابا از سه ستاره نمره می‌ده.</p>`;
-  return `<h1>${w ? (d.st ? 'مچش رو گرفتی!' : 'این دفعه در رفت!') : stars(d.st)}</h1>${w ? `<p class="hot">${card.fix}</p>` : ''}<p class="hint">توی مدرسه این رو بگو:</p><p>${card.gold}</p>`;
+  const x = checkOf(d);
+  if (d.st === null && !d.told) return w
+    ? `<h1>مچش رو بگیر!</h1><p class="hint">داداش می‌گه:</p><p class="say">«${card.lie}»</p>${row(btn({ type: 'd.told' }, 'کجاش غلط بود؟', 'main'))}`
+    : `<h1>یاسین، توضیح بده!</h1><p class="say">${card.q}</p><p class="hint">با حرف‌های خودت. بعد یه سؤالِ کوچیک داری.</p>${row(btn({ type: 'd.told' }, 'گفتم!', 'main'))}`;
+  if (d.st === null) return `<h1 class="ask-line">${x.q}</h1>${his(role) ? answers('d.reply', x) : '<p class="hint">یاسین روی گوشیش جواب می‌ده.</p>'}`;
+  return `<h1>${w ? (d.st ? 'مچش رو گرفتی!' : 'این دفعه در رفت!') : stars(d.st)}</h1>${w ? `<p class="hot">${card.fix}</p>` : `<p class="hot">${x.q} ${x.a[x.ok]}</p>`}<p class="hint">توی مدرسه این رو بگو:</p><p>${card.gold}</p>`;
 }
 
 function cert(d, s, role) {

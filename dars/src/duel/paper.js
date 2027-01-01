@@ -1,7 +1,7 @@
 // Everything that is written on the big board, the certificate for Yasin and
 // the sheet with the golden answers. Also saved as pictures.
 import { DUEL_SCREENS, LAMPS, MAX_Q, STARS, asked, owner, taskOf, winner } from './state.js';
-import { CARDS, SETS, WORDS } from './questions.js';
+import { BANK, CARDS, SETS, WORDS } from './questions.js';
 import { wildBoard } from '../extra/wild.js';
 import { fa } from '../util.js';
 
@@ -114,19 +114,16 @@ function task(g, { w, h }, d, s) {
   });
 }
 
-/** His own quiz on the board: the sentence is as big as it can be. */
+/** Yasin's question on the board: as big as it can be. */
 function trap(g, { w, h }, d) {
   const now = asked(d);
-  const was = d.q.at(-1);
-  text(g, `مسابقه‌ی یاسین${now || !d.q.length ? '' : `، ${fa(d.q.length)} از ${fa(MAX_Q)}`}`, w / 2, 58, 46, '#8fe9dd');
-  if (now) return block(g, now.t, w / 2, h * 0.5, w - 110, h * 0.56, { size: 100 }), text(g, 'راست یا دروغ؟', w / 2, h * 0.89, 62, GOLD);
-  if (d.dr || !was) {
-    block(g, d.dr || 'حالا یاسین سؤال می‌سازه', w / 2, h * 0.5, w - 110, h * 0.56, { size: 100, color: d.dr ? CREAM : GOLD });
-    return;
-  }
-  block(g, was.t, w / 2, h * 0.36, w - 120, h * 0.34, { size: 70, color: '#b9c3ea' });
-  pill(g, w / 2, h * 0.76, 460, 170, was.ok ? '#1d7a4f' : '#a33436', 44);
-  text(g, was.ok ? 'راست بود!' : 'دروغ بود!', w / 2, h * 0.77, 96, '#fff');
+  const was = d.see && d.q.at(-1);
+  text(g, `یاسین می‌پرسه${now || !d.q.length ? '' : `، ${fa(d.q.length)} از ${fa(MAX_Q)}`}`, w / 2, 58, 46, '#8fe9dd');
+  if (now || !was) return block(g, now ? BANK[now.i].t : d.q.length ? 'سؤالِ بعدی چیه؟' : 'حالا یاسین از داداش می‌پرسه', w / 2, h * 0.55, w - 110, h * 0.64, { size: 100, color: now ? CREAM : GOLD });
+  const x = BANK[was.i];
+  block(g, x.t, w / 2, h * 0.34, w - 120, h * 0.32, { size: 64, color: '#b9c3ea' });
+  pill(g, w / 2, h * 0.75, w - 120, 190, '#1d7a4f', 44);
+  block(g, x.a[x.ok], w / 2, h * 0.755, w - 190, 170, { size: 84, color: '#fff' });
 }
 
 function wild(g, { w, h }, d) {
@@ -157,7 +154,7 @@ function oral(g, { w, h }, d) {
   const who = owner(d);
   text(g, `${card.t}: نوبتِ ${['یاسین', 'داداش'][who]}`, w / 2, 58, 42, COLORS[who]);
   if (who) return block(g, d.st === null ? card.lie : card.fix, w / 2, h * 0.55, w - 110, h * 0.68, { size: 84, color: d.st === null ? CREAM : '#8fe9dd' });
-  block(g, card.q, w / 2, h * (d.st === null ? 0.54 : 0.43), w - 110, h * (d.st === null ? 0.68 : 0.46), { size: 92 });
+  block(g, d.told && d.st === null ? card.check.q : card.q, w / 2, h * (d.st === null ? 0.54 : 0.43), w - 110, h * (d.st === null ? 0.68 : 0.46), { size: 92 });
   if (d.st !== null) for (let i = 0; i < STARS; i++) star(g, w / 2 + (1 - i) * 130, h * 0.82, 56, i < d.st ? GOLD : '#26315f');
 }
 

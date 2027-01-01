@@ -77,25 +77,27 @@ await until(() => window.dars.hub.state.d.r[1].open);
 assert.deepEqual((await d()).pts, [3, 2]);
 await shot('4-open');
 
-// his own quiz, written on the phone
+// he picks a question, his brother answers, the app counts
 await teacher.selectOption('.where', '3');
-const write = async (text, ok) => {
-  await phone.fill('[name=q]', text);
-  await phone.tap('.ask button');
-  await phone.tap(`[data-p="d.truth-${ok}"]`);
-  await same(show, () => document.querySelector('[data-p="d.guess-true"]'));
-  for (const page of [show, phone]) assert.ok(!/لینک/.test(await page.locator('.panel').textContent()));
+const ask = async (i, g) => {
+  await phone.tap(`[data-p="d.ask-${i}"]`);
+  await same(show, () => document.querySelector('[data-p="d.guess-0"]'));
+  await shot(`5-asked-${i}`);
+  await show.click(`[data-p="d.guess-${g}"]`);
+  await same(phone, () => document.querySelector('[data-p="d.on-"]'));
+  await shot(`5-answer-${i}`);
 };
-await write('ربات‌ها شب‌ها خواب می‌بینن', false);
-await shot('5-asked');
-await show.click('[data-p="d.guess-true"]');
+const on = async () => (await phone.tap('[data-p="d.on-"]'), await same(phone, () => document.querySelector('[data-p="d.more-"]')));
+await ask(0, 0); // wrong
 await until(() => window.dars.hub.state.d.pts[0] === 5);
-await write('گوشیِ من از کامپیوترِ ماه قوی‌تره', true);
-await teacher.frameLocator('iframe').locator('[data-act*="d.guess"]').first().click(); // it is in the small copy, so not below it again
+await on();
+await ask(3, 1); // right
 await until(() => window.dars.hub.state.d.pts[1] === 3);
-await phone.tap('[data-p="d.idea-"]');
-await phone.tap('[data-p="d.truth-true"]');
-await show.click('[data-p="d.guess-false"]');
+await on();
+await phone.tap('[data-p="d.more-"]');
+await until(() => window.dars.hub.state.d.id === 9);
+await ask(9, 0);
+await until(() => window.dars.hub.state.d.pts[0] === 7);
 await same(phone, () => document.querySelector('[data-quiz]'));
 await shot('6-link');
 await phone.tap('[data-quiz]');
@@ -123,7 +125,11 @@ await shot('6c-wild');
 await teacher.selectOption('.where', '5');
 await phone.tap('[data-p="d.card-3"]');
 await until(() => window.dars.hub.state.d.c === 3);
-await teacher.click('.do [data-act*="d.star"]:nth-of-type(3)');
+await green(); // he has explained it
+await same(phone, () => document.querySelector('[data-p="d.reply-1"]'));
+await shot('7-question');
+await phone.tap('[data-p="d.reply-1"]');
+await until(() => window.dars.hub.state.d.st === 3);
 await shot('7-card');
 await teacher.selectOption('.where', '6');
 await green();
@@ -150,21 +156,18 @@ await friend.tap('[data-next]');
 for (const i of [1, 4]) await friend.tap(`[data-tap="${i}"]`);
 await pic('q3');
 await friend.tap('[data-next]');
-await friend.tap('[data-say="1"]'); // wrong: robots do not dream
+await friend.tap('[data-say="0"]'); // wrong
 await pic('q4');
 await friend.tap('[data-next]');
 await friend.tap('[data-say="1"]');
 await friend.tap('[data-next]');
-await friend.tap('[data-say="1"]');
+await friend.tap('[data-say="2"]');
 await friend.tap('[data-next]');
 assert.match(await friend.locator('h1').textContent(), /۴ از ۶/);
 await pic('q5');
 await friend.tap('[data-write]');
 await friend.fill('[name=from]', 'سارا');
-for (const [t, ok] of [['یک', 1], ['دو', 0], ['سه', 1]]) {
-  await friend.fill('[name=text]', t);
-  await friend.tap(`[data-add="${ok}"]`);
-}
+for (const i of [1, 4, 7]) await friend.tap(`[data-pick="${i}"]`);
 await pic('q6');
 await friend.tap('[data-send]');
 const again = await same(friend, () => window.shared?.url).then((x) => x.jsonValue());
