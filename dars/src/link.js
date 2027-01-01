@@ -326,44 +326,72 @@ export class PhoneFollower extends Emitter {
     this.waiting = new Map();
     this.inbox = new Collector();
     setInterval(() => this.askMedia(), 2500);
-    this.line = new Line(`room=${room}`);
-    let failures = 0;
+    this.me = Math.random().toString(36).slice(2, 12).padEnd(4, '0');
+    this.line = new Line(`room=${room}&id=${this.me}`);
     this.line.on('open', () => {
-      failures = 0;
       clearInterval(this.poll);
       this.poll = null;
       this.emit('line', 'live');
     });
     this.line.on('close', () => {
-      failures += 1;
-      if (!this.poll) this.emit('line', 'lost');
-      if (failures >= 2 && !this.poll) {
-        this.poll = setInterval(() => this.ask(), 1300);
-        this.ask();
-      }
+      if (this.poll) return;
+      this.emit('line', 'lost');
+      this.askAgain();
     });
+    setTimeout(() => this.line.ws.readyState === 0 && this.askAgain(), 3500); // some filters let a live line hang: do not wait for it
     this.line.on('message', (m) => this.take(m));
     addEventListener('online', () => this.line.wake());
     addEventListener('pageshow', () => this.line.wake());
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.line.wake());
   }
+  askAgain() {
+    if (this.poll) return;
+    this.poll = setInterval(() => this.ask(), 1300);
+    this.ask();
+  }
   async ask() {
+    if (this.asking) return; // one after the other, or an old page overtakes a new one
+    this.asking = true;
     try {
-      const answer = await (await fetch(`${RELAY}/state?room=${this.room}`, { cache: 'no-store' })).json();
+      const answer = await (await fetch(`${RELAY}/state?room=${this.room}&id=${this.me}`, { cache: 'no-store', signal: AbortSignal.timeout(9000) })).json();
+      if (!this.poll) return; // the live line came back in the meantime
       this.emit('line', 'slow');
+      if ('host' in answer) this.emit('host', answer.host);
       if (answer.screen) this.emit('screen', true);
       this.take(read(answer.state));
     } catch {
-      this.emit('line', 'lost');
+      if (this.poll) this.emit('line', 'lost');
+    } finally {
+      this.asking = false;
     }
   }
+  /** To the teacher: on the live line, or in small bundles without it. Of the finger only the taps. */
+  tell(m) {
+    if (this.line.send(m)) return;
+    if (!this.poll || (m.k === 'point' && !m.d)) return;
+    (this.bag ??= []).push(JSON.stringify(m));
+    this.post();
+  }
+  async post() {
+    if (this.posting) return;
+    this.posting = true;
+    while (this.bag.length) {
+      const some = [];
+      while (this.bag.length && some.join('\n').length + this.bag[0].length < 9000) some.push(this.bag.shift());
+      if (!some.length) this.bag.shift(); // too long for any line
+      else await fetch(`${RELAY}/say?room=${this.room}`, { method: 'POST', body: some.join('\n'), signal: AbortSignal.timeout(9000) }).catch(() => {});
+    }
+    this.posting = false;
+    this.ask();
+  }
   take(m) {
+    if (m?.k === 'host') this.emit('host', m.on);
     if (m?.k === 'screen') this.emit('screen', m.on); // see share/viewer.js
     if (m?.k === 'state') {
       if (keepUp(m.ver) || m.v === this.v) return;
       this.v = m.v;
       this.emit('state', (this.state = m.state));
-      this.line.send({ k: 'seen', v: m.v, ver: MINE });
+      this.tell({ k: 'seen', v: m.v, ver: MINE });
     }
     if (m?.k === 'point' && m.md) {
       const done = !this.shelf.has(m.md) && this.inbox.take(m);
@@ -402,10 +430,10 @@ export class PhoneFollower extends Emitter {
     return there();
   }
   dispatch(a) {
-    if (this.state?.turn) this.line.send({ k: 'act', a });
+    if (this.state?.turn) this.tell({ k: 'act', a });
   }
   sendPoint(m) {
-    this.line.send({ k: 'point', ...m });
+    this.tell({ k: 'point', ...m });
   }
 }
 

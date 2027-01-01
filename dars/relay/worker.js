@@ -12,11 +12,20 @@ const MAX_MESSAGE = 4000;
 const MAX_PICTURE = 200000; // one piece of a picture, see dars/src/share/wire.js
 const HEAD = 14;
 const MAX_GUESTS = 8;
+const POLL_MS = 7000; // a phone that asked /state within this time is there
 const KEEP_MS = 24 * 3600 * 1000;
 const ROOM = /^[0-9a-f]{16}$/;
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
 const json = (value, status = 200) => Response.json(value, { status, headers: CORS });
+
+const fromGuest = (line) => {
+  try {
+    return ['act', 'point', 'seen'].includes(JSON.parse(line)?.k);
+  } catch {
+    return false;
+  }
+};
 
 export async function roomOf(key) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
@@ -26,8 +35,8 @@ export async function roomOf(key) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (request.method !== 'GET') return new Response('GET only', { status: 405 });
-    if (['/live', '/state', '/screen'].includes(url.pathname)) {
+    if (request.method !== 'GET' && !(request.method === 'POST' && url.pathname === '/say')) return new Response('GET only', { status: 405 });
+    if (['/live', '/state', '/say', '/screen'].includes(url.pathname)) {
       const room = url.searchParams.get('room') ?? '';
       if (!ROOM.test(room)) return json({ error: 'room' }, 400);
       if (url.pathname === '/live' || (url.pathname === '/screen' && request.headers.has('Upgrade'))) {
@@ -76,7 +85,11 @@ export class Room extends DurableObject {
 
   async fetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === '/state') return json({ state: (await this.ctx.storage.get('state')) ?? null, screen: this.shown });
+    if (url.pathname === '/state') {
+      this.polled(url.searchParams.get('id'));
+      return json({ state: (await this.ctx.storage.get('state')) ?? null, screen: this.shown, host: this.hosted() });
+    }
+    if (url.pathname === '/say') return this.say(request);
     if (url.pathname === '/screen') return this.screen(request, url);
 
     const host = url.searchParams.has('key');
@@ -89,9 +102,40 @@ export class Room extends DurableObject {
       const last = await this.ctx.storage.get('state');
       if (last) server.send(last);
       if (this.shown) server.send('{"k":"screen","on":true}');
-    }
+      server.send(JSON.stringify({ k: 'host', on: this.hosted() }));
+      this.forget(url.searchParams.get('id')); // its live line is back
+    } else this.send('guest', '{"k":"host","on":true}');
     this.count();
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // ---- a phone whose internet blocks live lines: it asks /state again and again, and presses through /say ----
+
+  polled(id) {
+    if (!/^[0-9a-z]{4,16}$/.test(id ?? '')) return;
+    this.polls ??= new Map();
+    const { size } = this.polls;
+    if (!this.polls.has(id) && size >= MAX_GUESTS) return;
+    clearTimeout(this.polls.get(id));
+    this.polls.set(id, setTimeout(() => (this.polls.delete(id), this.count()), POLL_MS));
+    if (this.polls.size !== size) this.count();
+  }
+  forget(id) {
+    clearTimeout(this.polls?.get(id));
+    this.polls?.delete(id);
+  }
+  /** One message in each line. The same kinds as on the live line. */
+  async say(request) {
+    if (request.method !== 'POST') return json({ error: 'POST expected' }, 405);
+    const text = await request.text();
+    if (text.length > 4 * MAX_MESSAGE) return json({ error: 'too big' }, 413);
+    for (const line of text.split('\n')) if (line.length <= MAX_MESSAGE && fromGuest(line)) this.send('host', line);
+    return json({ ok: true });
+  }
+
+  /** Is the teacher window there? */
+  hosted(leaving) {
+    return this.ctx.getWebSockets('host').some((ws) => ws !== leaving && ws.readyState === 1);
   }
 
   // ---- his computer screen: pictures go to the phones, their answers go back ----
@@ -198,7 +242,10 @@ export class Room extends DurableObject {
       this.whole = this.pieces = null;
       this.send('watch', '{"k":"off"}');
       this.send('guest', '{"k":"screen","on":false}');
-    } else this.count(ws);
+    } else {
+      if (tags.includes('host') && !this.hosted(ws)) this.send('guest', '{"k":"host","on":false}');
+      this.count(ws);
+    }
   }
 
   async alarm() {
@@ -214,7 +261,7 @@ export class Room extends DurableObject {
   }
 
   count(leaving) {
-    const n = this.ctx.getWebSockets('guest').filter((ws) => ws !== leaving && ws.readyState === 1).length;
+    const n = this.ctx.getWebSockets('guest').filter((ws) => ws !== leaving && ws.readyState === 1).length + (this.polls?.size ?? 0);
     this.send('host', JSON.stringify({ k: 'guests', n }));
   }
 }
