@@ -144,7 +144,7 @@ Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, it
 
 - `questions.js` holds every task, idea, card and word. Add tasks there; nothing else has to change. `move()` in `state.js` is the rule for one tap.
 - First = 2 points, second = 1: when his brother is first, Yasin still finishes. His brother starts five seconds later, a wrong tap waits 2.5 seconds. Only `clock.js`, next to the real state, ends the waiting (`d.warm`).
-- Nobody in the family judges knowledge (owner's word, 1.1.2027): every question is in `BANK`, `check` or `catch` with its answer, the app counts. While his brother thinks, only Yasin's phone shows the answer. The father only gives stars for imagination (`wild`).
+- Nobody in the family judges knowledge (owner's word, 1.1.2027): every question is in `BANK`, `check` or `catch` with its answer, the app counts. While his brother thinks, only Yasin's phone shows the answer. The father only gives stars for imagination (`wild`). One thing on the screen at a time: offer, question, answer (`d.see`), and on a card: explain, then the question (`d.told`).
 - A phone is always player 0 (`link.js`). The duel has its own points (`scoreOf`); the judge's plus and minus go there. `ver` keeps old duels in a browser from being continued.
 - `quiz.js` is the page behind `#mosabeghe=2.<base64url of name and places in BANK>`: three tasks, then the questions he picked, without 3D; `#mosabeghe` alone starts with picking. Old links (`1.`, own sentences) keep working. `BANK` only grows at the end, because links hold places.
 - `paper.js` draws the board, the certificate and the sheet, and saves them as pictures (`data-paper`). `stage.js` is the ring with rope, players and pool.

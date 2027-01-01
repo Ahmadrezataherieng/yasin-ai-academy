@@ -30,9 +30,11 @@ export const initialDuel = () => ({
   cold: [0, 0], // 1 = waits at the start, 2 = tapped something wrong; see clock.js
   pts: [0, 0],
   q: [], // his quiz: { i: place in BANK, g: what his brother said }
+  see: false, // the answer of the last question is on the screen
   id: 0, // from here on questions are offered
   m: initialWild(), // the creativity round, see ../extra/wild.js
   c: null, // card in the oral round
+  told: false, // the card has been explained, now the question about it
   st: null, // stars for it, from the answer (d.reply)
   used: [], // cards so far; even places belong to Yasin
   won: false, // the winner is known
@@ -114,10 +116,12 @@ function race(d, s, act) {
 }
 
 function trap(d, act) {
-  const free = !asked(d) && d.q.length < MAX_Q;
+  const free = !asked(d) && !d.see && d.q.length < MAX_Q;
   const now = offers(d);
   const on = (now.at(-1) + 1) % BANK.length;
   switch (act.type) {
+    case 'd.on':
+      return d.see && d.q.length < MAX_Q ? { ...d, see: false } : d;
     case 'd.more':
       return free ? { ...d, id: on } : d;
     case 'd.ask':
@@ -126,7 +130,7 @@ function trap(d, act) {
       const q = asked(d);
       if (!q || !Number.isInteger(act.i) || !BANK[q.i].a[act.i]) return d;
       const said = { ...q, g: act.i };
-      return { ...d, q: [...d.q.slice(0, -1), said], pts: right(said) ? add(d.pts, 1, 1) : add(d.pts, 0, 2) };
+      return { ...d, see: true, q: [...d.q.slice(0, -1), said], pts: right(said) ? add(d.pts, 1, 1) : add(d.pts, 0, 2) };
     }
     default:
       return d;
@@ -147,16 +151,18 @@ export function reduceDuel(d, s, act) {
     case 'd.pool':
       return screen === 'ring' && POOLS[act.i] && act.i !== d.pool ? { ...d, pool: act.i } : d;
     case 'd.card':
-      return screen === 'oral' && d.c === null && Number.isInteger(act.i) && CARDS[act.i] && !d.used.includes(act.i) && (act.w === undefined || act.w === picker(d)) ? { ...d, c: act.i, st: null, used: [...d.used, act.i] } : d;
+      return screen === 'oral' && d.c === null && Number.isInteger(act.i) && CARDS[act.i] && !d.used.includes(act.i) && (act.w === undefined || act.w === picker(d)) ? { ...d, c: act.i, told: false, st: null, used: [...d.used, act.i] } : d;
+    case 'd.told':
+      return screen === 'oral' && d.c !== null && !d.told ? { ...d, told: true } : d;
     case 'd.reply': { // the app counts: 3 = right, 1 = he tried, 0 = his brother got away
-      if (screen !== 'oral' || d.c === null || d.st !== null || !Number.isInteger(act.i) || !checkOf(d).a[act.i]) return d;
+      if (screen !== 'oral' || !d.told || d.st !== null || !Number.isInteger(act.i) || !checkOf(d).a[act.i]) return d;
       const w = owner(d);
       const st = act.i === checkOf(d).ok ? STARS : w ? 0 : 1;
       const now = prize(w, st);
       return { ...d, st, pts: d.pts.map((p, i) => limit(p + now[i])) };
     }
     case 'd.back':
-      return screen === 'oral' && d.c !== null && d.st !== null ? { ...d, c: null, st: null } : d;
+      return screen === 'oral' && d.c !== null && d.st !== null ? { ...d, c: null, told: false, st: null } : d;
     case 'd.win':
       return screen === 'cert' && !d.won ? { ...d, won: true } : d;
     default:
@@ -167,7 +173,7 @@ export function reduceDuel(d, s, act) {
 /** The judge's plus and minus. */
 export const judged = (d, w, n) => ({ ...d, pts: add(d.pts, w, n) });
 
-export const DUEL_GUEST = ['d.pool', 'd.tap', 'd.card', 'd.reply', 'd.more', 'd.ask', ...WILD_GUEST];
+export const DUEL_GUEST = ['d.pool', 'd.tap', 'd.card', 'd.told', 'd.reply', 'd.on', 'd.more', 'd.ask', ...WILD_GUEST];
 
 // ---- his own quiz as a link: 2.<base64url of name and places in BANK> ----
 // Older links, 1.<name and sentences, each with + or - in front>, must keep working.

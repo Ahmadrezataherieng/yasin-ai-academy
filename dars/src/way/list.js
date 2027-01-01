@@ -52,7 +52,7 @@ const LAB = [
 ];
 
 const END = [
-  { id: 'duel', pic: 'ch11', t: 'دوئلِ بزرگ', learn: 'به کار بردنِ همه‌ی درس‌ها در یک مسابقه‌ی عملی، و ساختنِ سؤال برای دیگران', did: (s) => s.d.won },
+  { id: 'duel', pic: 'ch11', t: 'دوئلِ بزرگ', learn: 'به کار بردنِ همه‌ی درس‌ها در یک مسابقه‌ی عملی، و سؤال پرسیدن از دیگران', did: (s) => s.d.won },
   { id: 'quiz', lesson: 'way', s: 1, pic: 'ch10', t: 'آزمونِ بزرگ', learn: '' },
   { id: 'papers', lesson: 'way', s: 2, pic: 'ch14', t: 'گواهی‌نامه', learn: '' },
 ];

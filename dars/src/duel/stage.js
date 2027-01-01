@@ -329,8 +329,8 @@ export class DuelStage {
     this.robot.call(nameOf(state.a));
 
     const r = d.r[s];
-    const own = screen === 'trap' ? [d.q.length, !!asked(d)] : screen === 'wild' ? [d.m.i * 2 + (d.m.x[0] && d.m.x[1] ? 1 : 0), d.m.st] : 0;
-    const key = JSON.stringify([s, r?.n, r?.open, own, d.c, d.st, d.used.length, d.won, screen === 'cert' ? d.pts : 0, this.fontReady]);
+    const own = screen === 'trap' ? [d.q.length, !!asked(d), d.see] : screen === 'wild' ? [d.m.i * 2 + (d.m.x[0] && d.m.x[1] ? 1 : 0), d.m.st] : 0;
+    const key = JSON.stringify([s, r?.n, r?.open, own, d.c, d.told, d.st, d.used.length, d.won, screen === 'cert' ? d.pts : 0, this.fontReady]);
     if (key !== this.boardKey) {
       // new words come with a turn of the board; stars, shown answers and fonts do not
       const other = JSON.stringify([s, r?.n, own && own[0], d.c, d.won]);
@@ -349,7 +349,7 @@ export class DuelStage {
     for (const p of this.players) p.cream.material.color.set(this.liquid);
     if (pool && old && old.d.pool !== d.pool && !this.calm) this.splash(70, 0, [this.liquid]), (this.wave = 1);
     const x = r ? taskOf(d, s) : null;
-    const quiz = screen === 'trap' ? d.q.at(-1) : null;
+    const quiz = screen === 'trap' && (d.see || asked(d)) ? d.q.at(-1) : null;
     const now = quiz && quiz.g === null;
     let wins = null; // who was good, when something has just been shown
     if (r?.open) wins = r.got.map((g) => g > 0);
