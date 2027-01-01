@@ -14,7 +14,7 @@ const painter = await build({ entryPoints: ['src/paint/worker.js'], bundle: true
 
 const [js, css, ...fonts] = await Promise.all([
   build({ entryPoints: ['src/main.js'], bundle: true, minify: true, define: { PAINT_WORKER: JSON.stringify(painter.outputFiles[0].text), VERSION: String(Math.floor(Date.now() / 1000)) }, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
-  build({ entryPoints: ['src/style.css'], minify: true, write: false }),
+  build({ entryPoints: ['src/style.css'], bundle: true, minify: true, write: false }),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2', ARABIC),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2', 'U+0000-00FF'),
   face('Lalezar', '400', '@fontsource/lalezar/files/lalezar-arabic-400-normal.woff2', ARABIC),
