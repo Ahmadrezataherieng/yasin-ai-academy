@@ -49,6 +49,7 @@ import { canLock, isLocked, landsOf, lessonAfter, nextStop } from './way/state.j
 import { storyAt } from './way/story.js';
 import { LANDS } from './way/list.js';
 import { STUCK_MS, hintFor } from './panel/stuck.js';
+import { coachOf } from './panel/coach/index.js';
 import { wayControls } from './way/teach.js';
 import { desk } from './way/desk.js';
 import { timeControls } from './time/teach.js';
@@ -365,10 +366,14 @@ export function teacher(root, hub) {
     nextAction = next?.quiet ? undefined : next?.action; // quiet: a click, never just Enter
     $('.leave').classList.toggle('ready', over);
     stuck();
+    const c = coachOf(state, screensOf(state)[state.s], b);
     const line = (x) => (x.startsWith('>') ? `<p class="way"><b>حواست باشه:</b> ${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2><p class="label">این رو بگو</p>${b.say.map(line).join('')}
+      ${c.like ? `<div class="like"><b>مثالِ قشنگ، همین رو بخون</b><p class="read">${c.like}</p></div>` : ''}${c.do ? `<p class="does"><b>یاسین الان:</b> ${c.do}</p>` : ''}
       ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${storyAt(state.lesson, screensOf(state), state.s).end && state.s === screensOf(state).length - 1 ? 'این قسمت تموم شد. جمله‌ی آخر همین پایینه: بگو، و برید استراحت.' : over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : state.s === screensOf(state).length - 1 ? 'این صفحه‌ی آخرِ این درسه. کارش که تموم شد، پایینِ صفحه «درسِ بعدی» رو بزن.' : 'صبر کن تا یاسین کارِ این صفحه رو بکنه. اگه خواستی ازش بگذری، «صفحه‌ی بعدی» رو بزن.'}</p>`}
-      ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}`;
+      ${[['ok', 'اگه درست بود، بگو'], ['no', 'اگه اشتباه شد، بگو'], ['mute', 'اگه ساکت موند، بگو']].map(([key, name]) => (c[key] ? `<p class="hear ${key}"><b>${name}:</b> ${c[key]}</p>` : '')).join('')}
+      ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}
+      ${c.then ? `<p class="then"><b>بعدش چی میاد؟</b> ${c.then}</p>` : ''}`;
     if (html === shown) return;
     shown = html;
     const box = $('.speech');

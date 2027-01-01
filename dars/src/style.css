@@ -160,6 +160,10 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .read { font-size: 22px; line-height: 1.75; font-weight: 550; padding: 5px 0; }
 .way { font-size: 16px; font-weight: 600; color: #7a4a10; background: #fff3d2; border-radius: 10px; padding: 5px 13px; margin: 4px 0; }
 .hear { padding: 5px 0; } .hear b { color: #14504b; }
+.like { margin: 8px 0; padding: 8px 16px; border-radius: 12px; background: #e6eefc; border-inline-start: 5px solid #3c5fb0; } .like > b { font-size: 14px; color: #2c4785; }
+.does { margin: 8px 0; padding: 7px 14px; border-radius: 10px; background: #efe7fb; font-weight: 600; } .does b { color: #55309f; }
+.hear.ok, .hear.no, .hear.mute { margin: 6px 0; padding: 6px 14px; border-radius: 10px; font-size: 18px; line-height: 1.7; } .hear.ok { background: #dcefdd; } .hear.no { background: #fde6df; } .hear.no b { color: #9a2f1b; } .hear.mute { background: #eceae2; }
+.then { margin: 10px 0 0; color: #4c5a58; } .then b { color: #14504b; }
 .teacher .go { position: sticky; bottom: -16px; z-index: 2; box-shadow: 0 0 0 7px #f8fbff, 0 -22px 18px #f8fbffd0; display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; margin: 12px 0 6px; padding: 13px 22px; border-radius: 14px; background: #14504b; color: #fff; font-weight: 750; font-size: 20px; }
 .go kbd { font: 600 13px/1 ui-monospace, Consolas, monospace; border: 1px solid #ffffff80; border-radius: 6px; padding: 5px 8px; }
 .message { display: flex; margin-top: 6px; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }

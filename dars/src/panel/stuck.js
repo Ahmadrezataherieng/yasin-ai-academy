@@ -2,7 +2,7 @@
 // One line per page: a nudge, never the answer. A page without a line has nothing for Yasin to press.
 export const STUCK_MS = 60000;
 
-const HINTS = {
+export const HINTS = {
   time: {
     cast: 'یه چیزی بگو که هم بوی قدیم بده، هم یه تیکه‌ی ماشینی داشته باشه. یه میوه؟ یه حیوون؟',
     shots: 'چشمات رو ببند. اولین چیزی که می‌بینی چیه؟ همون رو بگو.',
