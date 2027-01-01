@@ -102,8 +102,11 @@ export function teacher(root, hub) {
       <section class="notes"><div class="speech"></div><div class="extra"></div></section>
     </main>
     <footer class="road">
-      <button data-step="-1">یه صفحه عقب</button>
-      <ol class="steps" aria-label="صفحه‌های این درس"></ol>
+      <div class="turns">
+        <button data-step="-1"><i aria-hidden="true">→</i>صفحه‌ی قبلی</button>
+        <ol class="steps" aria-label="صفحه‌های این درس"></ol>
+        <button data-step="1">صفحه‌ی بعدی<i aria-hidden="true">←</i></button>
+      </div>
       <button class="leave" data-leave></button>
     </footer>
     <aside class="drawer" data-for="help" hidden>
@@ -273,6 +276,7 @@ export function teacher(root, hub) {
     $('.live').classList.toggle('held', state.hold);
     $('.judge').hidden = state.lesson !== 'duel';
     $('[data-step="-1"]').disabled = state.s === 0;
+    $('[data-step="1"]').disabled = state.s === screensOf(state).length - 1;
     unique();
     const now = `${state.lesson} ${state.s} ${afterOf(state)}`;
     if (page === now) return;

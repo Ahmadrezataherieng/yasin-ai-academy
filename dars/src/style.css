@@ -173,7 +173,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .teacher [hidden] { display: none !important; }
 .where { font: 650 15px/1.5 Vazirmatn; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; cursor: pointer; }
 .chip.help { background: #ffe1d8; color: #8f2408; }
-@media (min-width: 901px) and (max-width: 1500px) { .clock { gap: 5px; } .clock b { font-size: 20px; min-width: 2.9em; } .clock button { font-size: 13px; padding: 5px 6px; } .teacher header { gap: 10px; padding-inline: 14px; } .links { gap: 6px; } .chip { padding-inline: 9px; gap: 6px; font-size: 14px; } .which { font-size: 18px; padding-inline: 10px; } .where { font-size: 14px; max-width: 200px; } [data-restart] { white-space: nowrap; } }
+@media (min-width: 901px) and (max-width: 1500px) { .clock { gap: 5px; } .clock b { font-size: 20px; min-width: 2.9em; } .clock button { font-size: 13px; padding: 5px 6px; } .teacher header { gap: 10px; padding-inline: 14px; } .links { gap: 6px; } .chip { padding-inline: 9px; gap: 6px; font-size: 14px; } .which { font-size: 17px; padding-inline: 8px; max-width: 190px; } .where { font-size: 14px; max-width: 200px; } [data-restart] { white-space: nowrap; } }
 .gate { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .gate button { display: grid; text-align: start; line-height: 1.5; padding: 7px 16px; background: #fff; border: 2px solid var(--line); }
 .gate span { font-size: 13.5px; color: #56625f; } .gate [data-hold] { background: #dcefdd; border-color: #2c8a4f; } .gate [data-turn][aria-pressed="true"] { border-color: #2c8a4f; }
@@ -183,7 +183,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .wait { margin: 12px 0 6px; padding: 11px 18px; border-radius: 14px; background: var(--soft); font-weight: 650; }
 .road { display: flex; align-items: center; gap: 20px; padding: 8px 20px; border-top: 1px solid var(--line); }
 .road button { border: 1px solid var(--line); background: #fff; padding: 9px 16px; font-weight: 650; } .road button:disabled { opacity: .45; cursor: default; }
-.steps { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.turns { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; gap: 14px; } .turns button { white-space: nowrap; } .turns i { font-style: normal; font-weight: 800; margin-inline: 2px 6px; } .turns [data-step="1"] i { margin-inline: 6px 2px; }
+.steps { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .steps li { width: 13px; height: 13px; border-radius: 99px; background: #c3d0de; } .steps .past { background: #2c8a4f; }
 .steps [aria-current] { width: auto; height: auto; padding: 3px 16px; background: #14504b; color: #fff; font-weight: 700; }
 .road .leave { display: grid; line-height: 1.45; text-align: start; min-width: 215px; border: 2px solid #6a3fc4; color: #4a2498; } .leave span { font-size: 13.5px; }
