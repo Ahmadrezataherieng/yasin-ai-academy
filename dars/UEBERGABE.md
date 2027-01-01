@@ -1,7 +1,7 @@
 # Handover: bright version of dars (state 2027-01-01, 10:50 Berlin)
 
-Branch `claude/project-thread-t0xp1l` (PR 19; the parts of PRs 16 to 29 are contained in it). **Live on dars.ahmadreza.de since 14:18 (1.1.2027): `fec5abb81421a4c0d53bd9077048e65790ce6999`, Worker version `ebb40890-0539-41d4-855a-261efa9083f1`.** Before that (roll back to this): page `bd921252be0e8479e2edfa5352ed2b953c5324a5`, Worker version `6247b4dc-86de-4b3b-a446-e85ec232cd3f`.
-Everything after `fec5abb` on this branch is the second package, NOT live. Open windows survive a change in the middle of a lesson (checked).
+Branch `claude/project-thread-t0xp1l` (PR 19; the parts of PRs 16 to 29 are contained in it). **Live on dars.ahmadreza.de since 14:54 (1.1.2027): `37edb3b3d80786bb1de9ddac53690e602e78c506`, Worker version `ee51c66c-7d31-4e77-9f11-ba7d6f64b132`.** Before that (roll back to this): page `fec5abb81421a4c0d53bd9077048e65790ce6999`, Worker version `ebb40890-0539-41d4-855a-261efa9083f1`.
+Contained: PRs 16 to 33 and the read-aloud script (`src/panel/coach/`). Checked on the live site in a fresh room: same page, help, live call directly and over the relay. Not tried: real phones, a line from Iran. Open: a read-aloud script for the extras.
 The rest of this file up to «Publish» describes the morning of 1.1.2027. `main` holds another app (Antigravity, commit `ab85e24`); this branch does not touch it.
 
 ## Done
