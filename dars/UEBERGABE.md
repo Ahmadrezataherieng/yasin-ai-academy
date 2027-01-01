@@ -1,6 +1,8 @@
 # Handover: bright version of dars (state 2027-01-01, 10:50 Berlin)
 
-Branch `claude/project-thread-t0xp1l`. **Live on dars.ahmadreza.de since 12:32 (1.1.2027): `444a02d86c03d3a85492bb5609d2b897e3e8b555`, Worker version `e5861abf-b91d-4439-b41d-b347a6bed1e0`.** Before that: page `87d45c3e811430d29f1340054cb15deb044b8413`, Worker version `f535c0da-1081-4f15-a141-9864d45100d4`. `main` holds another app (Antigravity, commit `ab85e24`); this branch does not touch it.
+Branch `claude/project-thread-t0xp1l` (PR 19; the parts of PRs 16 to 29 are contained in it). **Live on dars.ahmadreza.de since 13:54 (1.1.2027): `bd921252be0e8479e2edfa5352ed2b953c5324a5`, Worker version `6247b4dc-86de-4b3b-a446-e85ec232cd3f`.** Before that (roll back to this): page `a367d957517b2df3a7652bb51aed1b09214cf303`, Worker version `f352775b-6501-4656-aff2-277da55bf35c`.
+Next version, built, NOT live: help button and push to talk. Its relay has a new path `/voice`, so upload the Worker together with the page. Open windows survive the change (checked: page and relay swapped in the middle of a lesson).
+The rest of this file up to «Publish» describes the morning of 1.1.2027. `main` holds another app (Antigravity, commit `ab85e24`); this branch does not touch it.
 
 ## Done
 - Bright theme for all seven lessons, the first page and the link pages. Each lesson has one colour: the variables at the top of `src/style.css` (`--pane --btn --hot --cool --well`). The 3D scenes are day scenes now. Dark is only what is a real screen or a lamp board.
@@ -33,16 +35,14 @@ node test/ai-pictures.mjs /tmp/pic 390 780   # also bits-, duel-, paint-, talk-p
 
 ## Publish and roll back
 The page is read from this repository at the commit in the binding `PAGE_REF` of the Cloudflare Worker `yasin-dars`. Push, then PATCH `/workers/scripts/yasin-dars/settings` with BOTH bindings: `PAGE_REF` = new full commit, and `ROOMS` = Durable Object class `Room` (leaving it out removes it). Check live with `#teacher` and a second browser on the phone link. Read `PAGE_REF` first and write the old value down.
-Roll back page and Worker together: POST `/workers/scripts/yasin-dars/deployments` with version `f535c0da-1081-4f15-a141-9864d45100d4` at 100 %. When `relay/worker.js` changed, upload it with PUT and both bindings. Never publish during a lesson.
+Roll back page and Worker together: POST `/workers/scripts/yasin-dars/deployments` with the version before the live one (top of this file) at 100 %. When `relay/worker.js` changed, upload it with PUT and both bindings. Never publish during a lesson.
 
 ## Comparison with the version on main
 - Better there: 15 chapters, and six studios in `js/studio.js`: gates and CPU, drawing model, neural network, maze, chatbot, image filters, game maker. Opened in a browser without script errors; only the neural network was started (error falls). The others were not tried by hand.
 - Better here: the phone follows every click and stroke. There only page, slide, turn, points and short messages travel, and through the public service ntfy.sh. Here are also the exact words for the teacher.
 - Advice: keep dars as the base and bring those studios in.
 
-## Stages left (no code for any of them yet)
-1. `src/lab/`, `labPage(root, which)`: AND/OR/NOT/XOR/half adder with moving current and a step-by-step CPU; small neural network learning live with an error curve; Q-learning maze with own walls and traps; drawing model with percentages; chatbot with own knowledge that shows which rule answered; 3x3 filter; game maker with live code. Logic to take over: `js/studio.js` on main.
-2. Done: `src/num/`, see README. Not published yet, waits for the owner's word.
-3. What 1, 2, 3, an apple, a cat are for a computer (pixel table, features); supervised, unsupervised, reinforcement; bias; overfitting; network and weights; convolution; tokens and word map; temperature and hallucination; diffusion; finding bugs; agents and tools; kinds of models 2026; safety and deepfakes. Very uncluttered, slide by slide. Texts to start from: `js/chapters/` on main.
-4. Wire new parts into `src/main.js`, the first page and the teacher window, state in one plain object with actions so the phone can follow.
+## Tests are slow?
+Without a graphics card the 3D pictures are slow. Run a copy of `index.html` with `devicePixelRatio` 0.3 and at most three tests at once. `test/lab.mjs`: the maze step can fail by chance, the robot walks at random.
+
 Tone: two cool brothers in one team, not childish. No button without a reaction.
