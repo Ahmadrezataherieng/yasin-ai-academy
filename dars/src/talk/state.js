@@ -15,7 +15,7 @@ export const initialTalk = () => ({
   vo: [], rec: -1, // recorded pieces by slot: [name, from, to]; the slot somebody is recording
   say: [], no: 0, like: [], made: 0, // the sentence he is saying, which try, liked ones, how many so far
   ask: false, tn: 0, trap: null, fool: 0, end: false, safe: false, // what it cannot know; traps for the brother
-  film: 0, seen: false, gift: false,
+  film: 0, done: 0, gift: false,
 });
 const calm = { rec: -1, say: [], ask: false, film: 0 };
 export function enterTalk(w, screen) {
@@ -105,7 +105,7 @@ export function reduceTalk(w, screen, act) {
     case 'w.film':
       return on('gift') ? { ...w, no: w.no + 1, film: w.no + 1 } : w;
     case 'w.stop':
-      return w.film && (!act.id || act.id === w.film) ? { ...w, film: 0, seen: true } : w;
+      return w.film && (!act.id || act.id === w.film) ? { ...w, film: 0, done: act.id ? w.film : 0 } : w; // with an id: it was over by itself
     default:
       return w;
   }

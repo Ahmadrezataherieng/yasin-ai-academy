@@ -23,6 +23,7 @@ node test/follow.mjs                                   # does the phone always f
 node test/pc.mjs                                       # builds the computer and the game with real hands, with 3D (about 2 min)
 node test/bits.mjs                                     # the secret letter with real hands, and its link
 node test/ai.mjs                                       # his own AI, taught and played by hand, and its link
+node test/talk.mjs                                     # the robot with his voice, its film and its link
 node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments of the computer lesson
 node test/film.mjs /tmp/pic [pictures for the painter]  # the time machine film: three windows, made-up painter and microphone
 ```
@@ -70,13 +71,17 @@ The fourth lesson, `state.lesson === 'ai'`; its state is `state.a`, its actions 
 - His phone may press from the start; that stays on for the lessons after it. The last robot is kept in the teacher's browser (`dars-ai`).
 - Tests: `test/ai.test.mjs`, `test/ai.mjs` (three windows, a real finger, the link; several minutes, run it in the background), pictures: `test/ai-pictures.mjs`.
 
-## How an AI talks (`src/talk/`)
+## The robot that talks (`src/talk/`)
 
-The fifth lesson, `state.lesson === 'talk'`; its state is `state.w`, its actions start with `w.`. The robot's name stays in `state.a.name` and goes along from lesson to lesson. Five screens: finish the sentence, reading (counting), writing word by word, pieces (tokens), making things up.
+The fifth lesson, `state.lesson === 'talk'`; its state is `state.w`, its actions start with `w.`. Yasin writes four silly sentences, lends the robot his voice, and it says sentences nobody ever said. Six screens: `guess` (two half sentences) · `book` (twelve blanks: who, went into, did what) · `voice` (every different piece once) · `talk` (next piece by chance, a liked sentence counts once more) · `fake` (it answers what it cannot know; Yasin sets traps for his brother: written or made? a secret family word) · `gift` (the radio show as a film, and a link).
 
-- `mind.js` is a real, tiny language model: counts of the next word after 1 to 3 words from 30 sentences plus the child's own, temperature, dice that are the same on every device, and real byte pair encoding.
-- `stage.js`: a station at dusk; board = sentence, crates = possible next words, train = chosen words. `stage.told` is how many words of the story are out; the panel waits for it.
-- `panel.js`, `teach.js`, `script.js` as in the other lessons. A form in the show with `data-send` sends its text as that action. Test: `test/talk.test.mjs`, pictures: `test/talk-pictures.mjs`.
+- `mind.js` is a real, tiny language model: it counts which piece follows and looks back one word only, so 4 sentences become up to 64. `speech()` gives the times of the pieces; every window computes the same.
+- `mouth.js`: one press, then piece after piece; it hears by itself when he is done. The state holds only name, from, to; the sound goes through `media.js`. Without a voice the robot beeps.
+- `stage.js`: the studio; `told` = pieces that are out, `air` = the running show. Each window plays the show to its own end (`w.stop` with an id), so a slow laptop still keeps the whole film. `show.js`: `say`, `onair`, `record3d`.
+- Only a phone (and `#solo`) shows whether a trap is real. The voice is never in the link and never on the server.
+- `#radio=1.<base64url of name and twelve pieces>`; old links must keep working: the first number is the format.
+- Book and voice survive a visit to another lesson; "درس از اول" clears them.
+- Tests: `test/talk.test.mjs`, `test/talk.mjs` (three windows, a pretended microphone, the film, the link; about 3 min), pictures: `test/talk-pictures.mjs`.
 
 ## How an AI paints and films (`src/paint/`)
 

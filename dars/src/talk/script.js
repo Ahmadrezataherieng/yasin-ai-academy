@@ -73,7 +73,7 @@ function gift(w, nm) {
       `به یه ربات حرف زدن یاد دادی! حالا ${nm} می‌خواد نقاش بشه. بریم؟`,
     ],
     hear: [['خسته شدم', 'باشه، نقاشی بمونه برای بعد. همه‌تون رو می‌بوسم، خداحافظ!']],
-    next: w.seen ? { label: 'بریم سراغ نقاشی', action: { type: 'lesson', id: 'paint' } } : act('برنامه رو پخش کن', 'w.film'),
+    next: w.done ? { label: 'بریم سراغ نقاشی', action: { type: 'lesson', id: 'paint' } } : act('برنامه رو پخش کن', 'w.film'),
   };
 }
 

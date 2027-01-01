@@ -112,7 +112,7 @@ export class TalkStage {
     this.scene.add(this.robot);
     const steel = new THREE.MeshStandardMaterial({ color: '#c9ced6', metalness: 0.95, roughness: 0.25 });
     const black = new THREE.MeshStandardMaterial({ color: '#17141f', roughness: 0.6 });
-    const mic = new THREE.Group();
+    const mic = (this.mic = new THREE.Group());
     mic.position.set(1.02, -3.15, 2.5);
     this.scene.add(mic);
     add(new THREE.CylinderGeometry(0.34, 0.38, 0.09, 40), black, 0, 0.05, 0, mic);
@@ -154,10 +154,10 @@ export class TalkStage {
   aim(k) {
     const { aspect } = this.camera;
     const half = Math.tan((this.camera.fov * Math.PI) / 360);
-    const on = this.air && !this.calm ? [0, 1, -1, 0.4][this.air.shot % 4] : 0;
-    const room = this.air ? 8.6 : 8.5;
+    const on = this.air && !this.calm && aspect > 1.3 ? [0, 1, -1, 0.4][this.air.shot % 4] : 0;
+    const room = this.air ? 9 : 9.5;
     const dist = Math.max(room / 2 / half, 10.1 / 2 / half / aspect) * (this.air ? (on ? 0.94 : 1) : 1);
-    const goal = new THREE.Vector4(on * 0.9, 0.75 - (on ? 0.25 : 0), dist, on * 1.6);
+    const goal = new THREE.Vector4(on * 0.9, (this.air ? 0.72 : 0.62), dist, on * 1.6);
     if (!this.at || k === 1) this.at = goal.clone();
     else this.at.lerp(goal, k);
     const drift = this.calm ? 0 : Math.sin(this.time * 0.3) * 0.12;
@@ -184,11 +184,11 @@ export class TalkStage {
       this.air = { id: w.film, t: 0, next: 0, shot: 0, ...airtime(w) };
       this.saying = null;
       this.onAir(true);
-    } else if (!w.film && this.air) this.land();
+    } else if (!w.film && this.air && w.done !== this.air.id) this.land(); // stopped by hand; otherwise every window plays to its own end
     if (!old || old.w !== w || old.s !== state.s) this.fresh = true;
   }
   land() {
-    const whole = this.air.t > this.air.long - 1.5; // another window may be a little ahead
+    const whole = !!this.air.over;
     this.air = null;
     this.saying = null;
     this.onAir(false, whole);
@@ -210,6 +210,7 @@ export class TalkStage {
       }
       if (air.t >= air.long - TITLE) air.shot = 0;
       if (air.t >= air.long && !air.over) (air.over = true), this.onAir(null, air.id);
+      if (air.over && !w.film) this.land();
     } else if (!this.saying) {
       const { say } = lineNow(this.state);
       if (this.told >= say.length) return;
@@ -242,7 +243,11 @@ export class TalkStage {
     const { w } = this.state;
     const screen = TALK_SCREENS[this.state.s];
     const talking = !!this.word;
-    this.robot.feel(talking ? 'happy' : screen === 'fake' && w.trap?.a === null ? 'think' : screen === 'talk' && w.say.length < COLS ? 'think' : screen === 'guess' ? (w.open ? 'happy' : 'think') : w.seen || (screen === 'fake' && w.ask) ? 'happy' : 'calm');
+    this.robot.feel(talking ? 'happy' : screen === 'fake' && w.trap?.a === null ? 'think' : screen === 'talk' && w.say.length < COLS ? 'think' : screen === 'guess' ? (w.open ? 'happy' : 'think') : w.done || (screen === 'fake' && w.ask) ? 'happy' : 'calm');
+    const big = this.robot.scale.x + ((this.air ? 1.3 : 0.94) - this.robot.scale.x) * (1 - Math.exp(-5 * dt));
+    this.robot.scale.setScalar(big);
+    this.mic.scale.setScalar(big / 0.94);
+    this.mic.position.x = 1.02 * (big / 0.94);
     this.robot.frame(dt, this.calm);
     const shake = talking && !this.calm ? Math.abs(Math.sin(this.time * 17)) : 0;
     this.open += (shake - this.open) * Math.min(1, dt * 30);
@@ -469,10 +474,10 @@ export class TalkStage {
       const began = !this.saying || this.saying.t >= row[0].at;
       if (!began) return;
       this.g.globalAlpha = k;
-      this.text(row.map((x) => x.text).join(' '), W / 2, 170 + r * 190, row.includes(now) ? 168 : 138, row.includes(now) ? COLOURS[r] : '#fff6e4');
+      this.text(row.map((x) => x.text).join(' '), W / 2, 150 + r * 180, row.includes(now) ? 168 : 138, row.includes(now) ? COLOURS[r] : '#fff6e4');
       this.g.globalAlpha = 1;
     });
-    this.waves(800, 170, now ? 1 : 0.08, '#ff4f8b');
+    this.waves(660, 130, now ? 1 : 0.08, '#ff4f8b');
   }
 
   // ---- pointing ----

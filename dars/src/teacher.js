@@ -69,7 +69,7 @@ export function teacher(root, hub) {
       </section>
       <section class="notes"><div class="speech"></div><div class="extra"></div></section>
     </main>
-    <nav class="tabs">${PC_NOTES.map((_, i) => `<button data-s="${i}"></button>`).join('')}</nav>`;
+    <nav class="tabs">${Array.from({ length: 6 }, (_, i) => `<button data-s="${i}"></button>`).join('')}</nav>`;
   const $ = (q) => root.querySelector(q);
   const base = location.href.split('#')[0];
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
@@ -227,7 +227,8 @@ export function teacher(root, hub) {
     $('.which').value = state.lesson;
     root.querySelectorAll('[data-s]').forEach((b, i) => {
       b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
-      b.innerHTML = `<b>${fa(i + 1)}</b>${notes[i].name}`;
+      b.hidden = i >= notes.length;
+      if (!b.hidden) b.innerHTML = `<b>${fa(i + 1)}</b>${notes[i].name}`;
     });
     const n = notes[state.s];
     const first = state.s === 0;

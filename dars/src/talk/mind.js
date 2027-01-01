@@ -65,9 +65,10 @@ export function sentence(w, say) {
 /** The radio show: up to four new sentences, the liked ones first. */
 export function showOf(w) {
   const out = w.like.filter((say) => !inBook(w, say));
-  for (let k = 0; out.length < 4 && k < 60; k++) {
+  for (let k = 0; out.length < 4 && k < 90; k++) {
     const say = invented(w, w.film * 97 + k);
-    if (say && !out.some((x) => same(x, say))) out.push(say);
+    // somebody else each time, as long as there is somebody else
+    if (say && !out.some((x) => same(x, say) || (k < 60 && (x[0] === say[0] || x[1] === say[1])))) out.push(say);
   }
   return (out.length ? out : [lineOf(bookOf(w), 0)]).slice(0, 4);
 }

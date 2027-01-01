@@ -17,9 +17,16 @@ export function spoken(data, rate) {
   const top = Math.max(0, ...loud);
   if (top < 0.008) return null;
   const on = loud.map((x) => x > top * 0.09);
-  const first = on.findIndex((x, i) => x && on[i + 1] && on[i + 2]);
-  const last = on.length - 1 - [...on].reverse().findIndex((x, i, l) => x && l[i + 1] && l[i + 2]);
-  if (first < 0 || last - first < 6) return null;
+  // a click or a breath long before the word is not the word: the longest stretch counts
+  const parts = [];
+  on.forEach((x, i) => {
+    if (!x || !(on[i + 1] || on[i - 1])) return;
+    const part = parts.at(-1);
+    if (part && i - part[1] < 45) part[1] = i;
+    else parts.push([i, i]);
+  });
+  const [first, last] = parts.sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0] ?? [0, 0];
+  if (last - first < 6) return null;
   return [Math.max(0, first / 100 - 0.04), Math.min(data.length / rate, last / 100 + 0.09)];
 }
 

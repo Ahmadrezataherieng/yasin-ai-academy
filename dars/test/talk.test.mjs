@@ -100,6 +100,8 @@ test('spoken() finds the voice between the silence', () => {
   const data = Float32Array.from({ length: rate * 2 }, (_, i) => (i > 5600 && i < 10400 ? 0.3 * Math.sin(i / 3) : 0.001 * Math.sin(i)));
   const [a, b] = spoken(data, rate);
   assert.ok(Math.abs(a - 0.66) < 0.03 && Math.abs(b - 1.38) < 0.03, `${a} ${b}`);
+  for (let i = 0; i < 500; i++) data[i] = 0.3 * Math.sin(i / 3); // the end of a cough before it
+  assert.deepEqual(spoken(data, rate), [a, b]);
   assert.equal(spoken(new Float32Array(8000), rate), null);
 });
 

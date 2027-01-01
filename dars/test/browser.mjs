@@ -126,34 +126,20 @@ await teacher.click('[data-s="1"]');
 await press(phone, { type: 'a.train' });
 await teacher.waitForFunction(() => window.dars.hub.state.a.ver === 1);
 await same('7-taught');
-// the fifth lesson: the name comes along, Yasin writes a sentence and picks a word on his phone
+// the fifth lesson: the name comes along, Yasin writes and the robot speaks
 await teacher.selectOption('.which', 'talk');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'talk' && window.dars.hub.state.a.name === 'پشمک');
 await teacher.click('[data-s="1"]');
-await teacher.keyboard.press('Enter');
-await teacher.waitForFunction(() => window.dars.hub.state.w.n === 1);
-await press(phone, { type: 'w.read' });
-await press(phone, { type: 'w.read' });
-await phone.fill('.ask input', 'یاسین عاشق پیتزاست');
+await phone.fill('.ask input', 'گربه');
 await phone.click('.ask button');
-await teacher.waitForFunction(() => window.dars.hub.state.w.own[0] === 'یاسین عاشق پیتزاست');
-await same('8-book');
-await teacher.click('[data-s="2"]');
-await press(phone, { type: 'w.next' });
-if (out) {
-  await phone.waitForTimeout(2500);
-  const spot = await phone.evaluate(() => window.dars.show.stage.toScreen([4.35, -1.1, 0])); // the first crate
-  const word = await phone.evaluate(() => window.dars.show.stage.columns[0].goal.word);
-  await phone.touchscreen.tap(spot.x, spot.y);
-  await teacher.waitForFunction((x) => window.dars.hub.state.w.say[1] === x, word);
-}
-await press(phone, { type: 'w.run' });
-await same('8-story');
-await teacher.click('[data-s="4"]');
-await teacher.fill('.do [name="v"]', 'لگو');
+await teacher.waitForFunction(() => window.dars.hub.state.w.bk[0] === 'گربه');
 await teacher.keyboard.press('Enter');
-await teacher.waitForFunction(() => window.dars.hub.state.w.who === 'لگو');
-await same('8-ask');
+await teacher.waitForFunction(() => window.dars.hub.state.w.bk.length === 2);
+await same('8-book');
+await teacher.click('[data-s="3"]');
+await press(phone, { type: 'w.run' });
+await teacher.waitForFunction(() => window.dars.hub.state.w.say.length === 3);
+await same('8-story');
 // the sixth lesson: Yasin chooses a word, draws a line and finds a mistake on his phone
 await teacher.selectOption('.which', 'paint');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'paint' && window.dars.hub.state.a.name === 'پشمک');
