@@ -172,7 +172,7 @@ await teacher.waitForSelector('.do [data-mic].danger');
 await new Promise((r) => setTimeout(r, 1500));
 await teacher.click('.do [data-mic]');
 await until(() => window.dars.hub.state.t.shots[1].vo);
-await teacher.click('[data-s="3"]');
+await teacher.selectOption('.where', '3');
 await shot('title');
 await say(phone, 'یاسین در تخت جمشید');
 await until(() => window.dars.hub.state.t.title);
@@ -216,7 +216,7 @@ await shot('answer');
 // the phone comes back after a break: it fetches everything again
 await phone.reload();
 await phone.waitForFunction(() => window.dars?.show.state);
-await teacher.click('[data-s="1"]');
+await teacher.selectOption('.where', '1');
 for (const s of (await t()).shots.filter((x) => x.pic !== 'ready')) await phone.waitForFunction((x) => window.dars.show.pictures.all.get(x)?.image, s.pic);
 // the teacher window too
 await teacher.reload();

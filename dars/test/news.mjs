@@ -108,7 +108,7 @@ for (const page of [show, phone]) await page.waitForFunction(() => window.dars.s
 await shot('cat');
 
 // his creature, written and drawn on the phone
-await teacher.click('[data-s="2"]');
+await teacher.selectOption('.where', '2');
 for (const [key, text] of [['bd', 'لاک‌پشت'], ['ad', 'چرخِ مسابقه']]) {
   await phone.waitForSelector(`[data-send="p.${key}"]`);
   await phone.fill('.ask input', text);
@@ -175,7 +175,7 @@ await teacher.setInputFiles('.do [data-pick]', { name: 'x.jpg', mimeType: 'image
 await until(() => /^[0-9a-z]{6,}$/.test(window.dars.hub.state.p.np));
 
 // detective, stamp, and the page in Downloads
-await teacher.click('[data-s="4"]');
+await teacher.selectOption('.where', '4');
 await press(phone, { type: 'p.vote', v: false });
 await until(() => window.dars.hub.state.p.v === false);
 for (let i = 0; i < 7; i++) await teacher.keyboard.press('Enter');

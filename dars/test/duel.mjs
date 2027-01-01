@@ -78,7 +78,7 @@ assert.deepEqual((await d()).pts, [3, 2]);
 await shot('4-open');
 
 // his own quiz, written on the phone
-await teacher.click('[data-s="3"]');
+await teacher.selectOption('.where', '3');
 const write = async (text, ok) => {
   await phone.fill('[name=q]', text);
   await phone.tap('.ask button');
@@ -104,12 +104,12 @@ await teacher.click('.do [data-quiz]');
 await same(teacher, () => /کپی شد/.test(document.querySelector('.do [data-quiz]')?.textContent));
 assert.equal(await teacher.evaluate(() => navigator.clipboard.readText()), shared);
 
-await teacher.click('[data-s="4"]');
+await teacher.selectOption('.where', '4');
 await phone.tap('[data-p="d.card-3"]');
 await until(() => window.dars.hub.state.d.c === 3);
 await teacher.click('.do [data-act*="d.star"]:nth-of-type(3)');
 await shot('7-card');
-await teacher.click('[data-s="5"]');
+await teacher.selectOption('.where', '5');
 await green();
 await until(() => window.dars.hub.state.d.won);
 await shot('8-end');
