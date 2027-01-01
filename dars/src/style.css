@@ -1,6 +1,7 @@
 @import './way/way.css';
 @import "./lab/lab.css";
 @import "./lab2/lab2.css";
+@import './call/call.css';
 /* Bright by default. Every lesson has one colour of its own: --pane (the page), --btn (buttons, white text on it),
    --hot (big words) and --cool (small notes). Dark is only what is a real screen or a lamp board. */
 :root {
@@ -94,7 +95,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .page svg { width: 52%; } .page button[data-go="-1"] { order: -1; } .page button[data-go="-1"] svg { transform: scaleX(-1); }
 .phone .page button { display: none; }
 .phone:not(.mine) :is(.btn, .pad, .tile, .tag) { pointer-events: none; }
-.show.phone .panel { padding-bottom: calc(var(--u) * 5.4); }
+.show.phone .panel { padding-bottom: max(calc(var(--u) * 5.4), 50px); } /* room for the help button, see call/ */
 
 .hand { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; width: max(28px, calc(var(--u) * 3)); }
 .hand svg { display: block; filter: drop-shadow(0 3px 5px #0008); transition: transform .12s; transform-origin: 0 0; }

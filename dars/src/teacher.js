@@ -1,6 +1,7 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
 import { renew } from './link.js';
+import { helpAlert } from './call/alert.js';
 import { shareButton } from './share/button.js';
 import { keepFile } from './show.js';
 import { LESSONS, screensOf, scoreOf } from './state.js';
@@ -89,6 +90,7 @@ export function teacher(root, hub) {
         <button class="chip help" data-drawer="help" aria-expanded="false">کمک</button>
       </div>
     </header>
+    <div class="calls" role="alert" hidden></div>
     <main>
       <section class="live">
         <div class="gate">
@@ -368,6 +370,7 @@ export function teacher(root, hub) {
     for (const b of root.querySelectorAll('[data-drawer]')) b.setAttribute('aria-expanded', !$(`.drawer[data-for="${b.dataset.drawer}"]`).hidden);
     if (name === 'guide') (guide ??= mountGuide($('[data-guide]'), () => hub.state))();
   }
+  helpAlert(root, hub, () => $('.drawer[data-for="help"]').hidden && drawer('help'));
   let sure = 0;
   const calm = () => {
     const b = $('[data-restart]');
@@ -397,6 +400,7 @@ export function teacher(root, hub) {
     greeted = false;
     sessionStorage.removeItem('dars-greeted');
     sessionStorage.removeItem('dars-travelled');
+    hub.seen();
     hub.dispatch({ type: 'reset' });
     hub.dispatch({ type: 'm.clear' }); // the stars too
     hub.dispatch({ type: 'lesson', id: 'way' }); // the call starts with the map
