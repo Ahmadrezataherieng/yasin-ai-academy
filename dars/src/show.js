@@ -6,7 +6,10 @@ import { Stage } from './stage/stage.js';
 import { STOPS } from './stops.js';
 import { SIDE } from './ai/mind.js';
 import { fa, esc, big, measureRate, keyCode, Sound } from './util.js';
-import { TimeStage, FILM_SECONDS } from './time/stage.js';
+import { FilmStage, Pictures } from './time/stage.js';
+import { Voice } from './time/voice.js';
+import { saveSheet } from './time/sheet.js';
+import { readFile, ear } from './media.js';
 import { BitsStage } from './bits/stage.js';
 import { solved } from './bits/state.js';
 import { bitsPanel } from './bits/panel.js';
@@ -21,7 +24,8 @@ import { duelPanel } from './duel/panel.js';
 import { savePaper } from './duel/paper.js';
 import { picker } from './duel/state.js';
 import { timePanel } from './time/panel.js';
-import { drawOver, flightSound, filmSound, Recorder, LOOKS } from './time/film.js';
+import { filmSound, Recorder } from './time/film.js';
+import { TIME_SCREENS } from './time/state.js';
 
 const LETTERS = [...'یاسنمدرهب'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -102,7 +106,7 @@ export class Show {
     this.sound = new Sound();
     this.sound.on = role !== 'preview';
     root.className = `show ${role}`;
-    root.innerHTML = `<canvas class="world"></canvas><canvas class="over" hidden></canvas><div class="tags"></div>
+    root.innerHTML = `<canvas class="world"></canvas><div class="tags"></div>
       <section class="panel" data-p="panel" aria-live="polite"></section>
       <nav class="page"><button data-go="1" aria-label="${B.next}">${arrow}</button><b></b><button data-go="-1" aria-label="${B.prev}">${arrow}</button></nav>
       <div class="hand" hidden>${hand}</div><div class="curtain"></div><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
@@ -114,15 +118,19 @@ export class Show {
 
     this.tags.innerHTML = PART_IDS.map((id) => `<button class="tag" data-id="${id}" data-act='${JSON.stringify({ type: 'pick', id })}'><b>${fa(PARTS[id].n)}</b><span>${PARTS[id].fa}</span></button>`).join('');
     this.tagList = [...this.tags.children];
+    this.pictures = new Pictures(link, () => this.write());
+    this.mic = new Voice(() => this.write());
 
-    root.addEventListener('pointerdown', () => this.sound.start());
+    root.addEventListener('pointerdown', () => (this.sound.start(), role !== 'preview' && ear().resume?.().then(() => this.tell())));
     root.addEventListener('click', (e) => this.click(e));
+    root.addEventListener('change', (e) => 'pick' in e.target.dataset && this.takeFile(e.target));
     root.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = e.target.elements.q.value.trim();
       if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text });
+      document.activeElement?.blur(); // the keyboard goes away
     });
-    if (role !== 'phone') addEventListener('keydown', (e) => this.key(e));
+    if (role !== 'phone') addEventListener('keydown', (e) => (role !== 'preview' && ear().resume?.(), this.key(e)));
     this.watchPointer();
     this.lamps();
     this.paper();
@@ -139,6 +147,7 @@ export class Show {
     if (this.lesson === lesson) return;
     this.lesson = lesson;
     this.root.dataset.lesson = lesson;
+    this.root.classList.remove('flat', 'full');
     if (this.stage) {
       if (this.stage.dispose) this.stage.dispose();
       else {
@@ -152,7 +161,7 @@ export class Show {
     const small = this.role === 'preview';
     try {
       this.stage = lesson === 'time'
-        ? new TimeStage(canvas, { small, calm, onChange: () => this.staged() })
+        ? new FilmStage(canvas, { small, calm, pictures: this.pictures, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write() })
         : lesson === 'talk' ? new TalkStage(canvas, { small, calm, onChange: () => (this.sound.play('hop'), this.write()) })
@@ -167,76 +176,89 @@ export class Show {
     this.layout();
   }
 
-  /** The time machine has begun or ended a flight or the film. */
+  /** The film has begun or is over. */
   staged() {
-    const { stage } = this;
-    const film = !!stage.film;
-    const full = film || !!stage.flight;
-    if (this.root.classList.contains('full') !== full) {
-      this.root.classList.toggle('full', full);
-      this.layout();
+    const film = this.stage?.film ?? null;
+    if (film === this.filming) return;
+    this.hush(); // the one before, if somebody starts it again
+    const { recorder } = this;
+    this.recorder = null;
+    if (recorder) this.finish(recorder, !film);
+    this.filming = film;
+    this.root.classList.toggle('full', !!film);
+    this.layout();
+    if (film) {
+      const tape = this.wish && ear().createMediaStreamDestination();
+      const tracks = film.time.sample ? [] : film.time.shots.map((x) => this.pictures.voice(x.vo));
+      this.music = this.soundOf((ctx, out) => {
+        const node = filmSound(ctx, out, ctx.currentTime + 0.05, film.time, tracks);
+        if (tape) node.connect(tape);
+        return node;
+      });
+      if (this.wish) this.recorder = new Recorder(tape?.stream);
+      this.wish = false;
     }
-    if (film !== this.filming) this.film(film);
-    if (stage.flight && !this.flying) this.music = this.sound.make((ctx, out) => flightSound(ctx, out, stage.flight.back));
-    this.flying = !!stage.flight;
-    if (!full && this.music) this.quiet();
     this.write();
   }
 
-  quiet() {
-    const { music } = this;
+  /** Sound that is made of more than a beep. All of it runs through one ear (media.js). */
+  soundOf(make) {
+    if (!this.sound.on) return null;
+    const ctx = ear();
+    ctx.resume?.();
+    return make(ctx, ctx.destination);
+  }
+
+  hush() {
+    this.music?.disconnect();
     this.music = null;
-    setTimeout(() => music.disconnect(), 1500);
   }
 
-  async film(on) {
-    this.filming = on;
-    const { pr } = this.state.t;
-    this.$('.world').style.filter = on ? LOOKS[pr.style ?? 0] : '';
-    if (on) {
-      const tape = this.wish && this.sound.ctx?.createMediaStreamDestination();
-      this.music = this.sound.make((ctx, out) => {
-        if (tape) out.connect(tape);
-        return filmSound(ctx, out, ctx.currentTime + 0.05);
-      });
-      if (this.wish) this.recorder = new Recorder(this.state.t, tape?.stream);
-      this.wish = false;
-    } else if (this.recorder) {
-      const { recorder } = this;
-      this.recorder = null;
-      const whole = this.last - this.filmAt > (FILM_SECONDS - 1) * 1000;
-      const { blob, type } = await recorder.stop();
-      if (!whole) return; // somebody turned the page
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `mashin-zaman-yasin.${type}` });
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    }
-    this.filmAt = this.last;
+  async finish(recorder, whole) {
+    const { blob, type } = await recorder.stop();
+    if (!whole || !this.whole) return; // somebody stopped it in the middle
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `film-yasin.${type}` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
-  /** Flash, year, captions: everything on top of the time machine's pictures. */
-  cover() {
-    const { stage } = this;
-    const over = this.$('.over');
-    const { film } = stage;
-    over.hidden = !film && !(stage.white > 0.01);
-    const year = this.panel.querySelector('[data-year]');
-    if (year) year.textContent = fa(Math.round(stage.year / 10) * 10);
-    if (over.hidden) return;
-    const k = Math.min(devicePixelRatio || 1, 2);
-    const w = Math.round(this.root.clientWidth * k);
-    const h = Math.round(this.root.clientHeight * k);
-    if (over.width !== w || over.height !== h) Object.assign(over, { width: w, height: h });
-    const ctx = over.getContext('2d');
-    if (film) {
-      const info = { t: film.t, part: film.part, year: stage.year, white: stage.white, time: this.state.t };
-      drawOver(ctx, w, h, info);
-      this.recorder?.frame(stage.canvas, info);
-    } else {
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = `rgba(255, 248, 230, ${Math.min(1, stage.white)})`;
-      ctx.fillRect(0, 0, w, h);
+  /** Yasin's voice, or a picture of his drawing, on the way to everybody. */
+  async record() {
+    if (!this.allowed()) return;
+    if (this.mic.phase) return void this.mic.stop();
+    const { i } = this.state.t;
+    this.act({ type: 't.rec', on: true });
+    const got = await this.mic.record();
+    if (got) {
+      this.busy('صدات داره می‌ره…');
+      await this.link.offer(got.blob, { type: 't.voice', i, d: got.d });
+      this.busy('');
     }
+    this.act({ type: 't.rec', on: false });
+  }
+  async takeFile(input) {
+    const file = input.files[0];
+    input.value = '';
+    if (!file || !this.allowed()) return;
+    const { i } = this.state.t;
+    this.busy('عکست داره می‌ره…');
+    const got = await readFile(file, this.role === 'phone' ? 1100 : 1600);
+    if (got?.kind === 'pic') await this.link.offer(got.blob, { type: 't.pic', i, ...(got.clip ? { clip: got.clip } : {}) });
+    this.busy(got?.kind === 'pic' ? '' : 'این فایل باز نشد. یه عکس انتخاب کن.');
+    if (!got) setTimeout(() => this.busy(''), 4000);
+  }
+  /** A line only this device sees. */
+  busy(text) {
+    this.own = text;
+    this.tell();
+  }
+  tell() {
+    const notice = this.$('.notice');
+    // a browser keeps quiet until somebody has touched the window
+    const mute = this.lesson === 'time' && this.role === 'show' && this.screen !== 'cast' && ear().state !== 'running';
+    const text = this.state?.notice || this.own || (mute ? 'یه بار روی این صفحه کلیک کن تا صدا بیاد' : '');
+    notice.hidden = !text;
+    notice.textContent = text;
   }
 
   layout() {
@@ -246,7 +268,7 @@ export class Show {
     const wide = w / h > 1.15;
     this.root.classList.toggle('wide', wide);
     this.root.style.setProperty('--u', `${wide ? Math.min(w / 100, h / 56) : Math.min(w / 46, h / 88)}px`);
-    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * 0.55 });
+    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : 0.55) });
   }
 
   allowed() {
@@ -271,6 +293,8 @@ export class Show {
       this.wish = !!window.MediaRecorder && !!this.stage;
       return this.act({ type: 't.film' });
     }
+    if (e.target.closest('[data-mic]')) return void this.record();
+    if (e.target.closest('[data-sheet]')) return void saveSheet(this.state.t, this.pictures);
     const paper = e.target.closest('[data-paper]');
     if (paper) return void savePaper(paper.dataset.paper, this.state);
     const act = e.target.closest('[data-act]');
@@ -290,15 +314,8 @@ export class Show {
       return void (i >= 0 && this.act({ type: 'p.spot', i }));
     }
     if (this.lesson === 'time') {
-      if (this.stage.busy) return;
-      if (this.screen === 'mach') {
-        const id = this.stage.partAt(e.offsetX, e.offsetY);
-        if (id) this.act({ type: 't.part', id });
-      } else if (this.state.t.at === 'cave') {
-        const spot = this.stage.wallAt(e.offsetX, e.offsetY);
-        if (spot) this.act({ type: 't.do', v: 'hand', ...spot });
-      }
-      return;
+      const i = this.stage.film ? -1 : this.stage.cellAt(e.offsetX, e.offsetY);
+      return void (i >= 0 && this.act({ type: 't.shot', i }));
     }
     if (this.screen === 'parts' && !this.state.sel) {
       const id = this.stage.partAt(e.offsetX, e.offsetY);
@@ -331,6 +348,7 @@ export class Show {
     if (screen === 'race' && this.state.race && !this.state.race.end && +e.key >= 1 && +e.key <= 3) {
       return this.act({ type: 'answer', i: this.state.race.i, c: 3 - +e.key });
     }
+    if (this.filming && e.key === 'Escape') return this.act({ type: 't.stop' });
     if (!typing && e.code === 'KeyF') this.fullscreen();
     if (!typing && e.code === 'KeyM') this.sound.on = !this.sound.on;
   }
@@ -397,16 +415,14 @@ export class Show {
     const old = this.state;
     this.state = state;
     this.world(state.lesson);
-    if (old && old.lesson !== state.lesson) this.root.classList.remove('full');
+    if (state.lesson !== 'time' && this.filming) this.hush(), (this.filming = this.recorder = null);
     this.stage?.show(state);
-    if (state.lesson === 'time' && this.stage && (!!this.filming !== !!this.stage.film || !!this.flying !== !!this.stage.flight)) this.staged();
+    if (state.lesson === 'time' && (this.stage?.film ?? null) !== (this.filming ?? null)) this.staged();
     this.write();
     const score = this.$('.points');
     score.hidden = state.lesson === 'duel' || !state.score[0] && !state.score[1];
     score.innerHTML = `<span>یاسین <b>${fa(state.score[0])}</b></span><span>داداش <b>${fa(state.score[1])}</b></span>`;
-    const notice = this.$('.notice');
-    notice.hidden = !state.notice;
-    notice.textContent = state.notice;
+    this.tell();
     this.root.dataset.screen = this.screen;
     this.root.classList.toggle('dark', !state.power);
     this.root.classList.toggle('mine', !!state.turn);
@@ -421,17 +437,34 @@ export class Show {
     if (old) this.hear(old, state);
   }
 
+  playVoice(id) {
+    const buffer = this.pictures.voice(id);
+    if (!buffer) return;
+    this.soundOf((ctx, out) => {
+      const node = ctx.createBufferSource();
+      const g = ctx.createGain();
+      const data = buffer.getChannelData(0);
+      let peak = 0.02;
+      for (let k = 0; k < data.length; k += 7) peak = Math.max(peak, Math.abs(data[k]));
+      g.gain.value = Math.min(7, 0.85 / peak);
+      node.buffer = buffer;
+      node.connect(g).connect(out);
+      node.start();
+    });
+  }
+
   hear(old, now) {
     const p = (n) => this.sound.play(n);
     if (old.lesson !== now.lesson) return;
     if (now.lesson === 'time') {
       const [a, b] = [old.t, now.t];
-      if (b.parts.length > a.parts.length) p(b.parts.length === 4 ? 'good' : 'on');
-      if (b.stamps.length > a.stamps.length) p('good');
-      else if (a.at === b.at && b.m && b.m !== a.m) p(b.m.no > (a.m.no ?? 0) ? 'bad' : b.at === 'pers' || b.at === 'pyr' ? 'thud' : 'hop');
-      if (b.lab.length > a.lab.length || (b.pr !== a.pr && b.pr)) p('click');
-      if (b.trained && !a.trained) p('good');
-      if (b.ask && b.ask !== a.ask) p('hop');
+      if (b.play?.no > (a.play?.no ?? 0)) this.playVoice(b.shots[b.play.i].vo);
+      if (b.busy && !a.busy) p('brush');
+      else if (b.fail && !a.fail) p('bad');
+      else if (b.cast !== a.cast && b.cast) p('good');
+      else if (b.shots.some((x, i) => (x.pic && x.pic !== a.shots[i].pic) || (x.vo && x.vo !== a.shots[i].vo)) || b.star > a.star || (b.ans && !a.ans)) p('good');
+      else if (b.rec || a.rec || b.film !== a.film) return; // quiet, please
+      else if (b !== a) p('click');
       return;
     }
     if (now.lesson === 'bits') {
@@ -495,7 +528,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : panel(state);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : panel(state);
     if (html === this.html) return;
     // the racing bar must not start again with every answer
     const running = state.race && !state.race.end && this.panel.querySelector('.time');
@@ -583,7 +616,8 @@ export class Show {
     if (!this.state) return;
     if (this.stage) {
       this.stage.frame(dt);
-      if (this.lesson === 'time') this.cover();
+      if (this.stage.film && this.recorder) this.recorder.frame(this.stage.film.t, this.stage.info());
+      if (this.stage.film) this.whole = this.stage.film.t > this.stage.film.long - 0.5;
       this.keepQuick(dt);
       if (!this.tags.hidden) {
         for (const tag of this.tagList) {

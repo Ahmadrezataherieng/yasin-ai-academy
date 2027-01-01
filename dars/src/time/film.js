@@ -1,83 +1,214 @@
-// The film around the 3D pictures: title, year, captions, the end, the look
-// and the sound. Drawn the same way on the screen and into the saved file.
-import { PLACES } from './state.js';
-import { FILM_SECONDS } from './stage.js';
-import { PLACE } from './words.js';
+// The film: moving camera over the five pictures, titles, captions, music and
+// the voice. Everything depends only on the second, so the screen, the phone
+// and the saved file show the same.
+import { READY, planOf, lengthOf } from './state.js';
+import { SCENE, SAMPLE_TITLE } from './words.js';
+import { drawScene } from './scenes.js';
 import { fa } from '../util.js';
-
-/** The look of each style, as a filter for the 3D picture. */
-export const LOOKS = ['contrast(1.06) saturate(1.05)', 'saturate(1.35) contrast(1.1)', 'grayscale(1) sepia(.38) contrast(1.22)'];
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const during = (t, from, to, soft = 0.5) => clamp((t - from) / soft) * clamp((to - t) / soft);
+const ease = (x) => x * x * (3 - 2 * x);
 
-/** Everything on top of the picture. t = seconds of the film. */
-export function drawOver(ctx, w, h, { t, part, year, white, time }) {
-  const u = Math.min(w / 100, h / 56, w / 60);
-  const old = time.pr.style === 2;
-  ctx.clearRect(0, 0, w, h);
-  ctx.direction = 'rtl';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const say = (text, x, y, size, color, alpha) => {
+// ---- the paper scenes, on a canvas of their own so that weak devices keep up ----
+const papers = [];
+/** Scene i at second t as an image. A slow device gets fewer new drawings, never a stutter. */
+export function paper(i, t, pan = 0) {
+  const p = (papers[i] ??= { canvas: Object.assign(document.createElement('canvas'), { width: 1120, height: 630 }), next: 0 });
+  const now = performance.now();
+  if (now >= p.next || paper.exact) {
+    drawScene(p.canvas.getContext('2d'), i, t, { x: 0, y: 0, w: 1120, h: 630 }, pan);
+    p.canvas.getContext('2d').getImageData(0, 0, 1, 1); // wait for it, to know what it costs
+    const cost = performance.now() - now;
+    p.next = performance.now() + (cost < 14 ? 0 : Math.min(1200, cost * 4));
+  }
+  return p.canvas;
+}
+const stills = [];
+/** A small quiet copy for the film strip. */
+export function still(i) {
+  if (!stills[i]) {
+    stills[i] = Object.assign(document.createElement('canvas'), { width: 640, height: 360 });
+    drawScene(stills[i].getContext('2d'), i, 2.3, { x: 0, y: 0, w: 640, h: 360 });
+  }
+  return stills[i];
+}
+
+/** Fills the box with a picture. z = zoom, (px, py) = where the camera looks, -1 to 1. */
+export function cover(g, image, { x, y, w, h }, z = 1, px = 0, py = 0, turn = 0) {
+  const [iw, ih] = [image.videoWidth || image.width, image.videoHeight || image.height];
+  if (!iw) return;
+  const k = Math.max(w / iw, h / ih) * z;
+  g.save();
+  g.beginPath();
+  g.rect(x, y, w, h);
+  g.clip();
+  g.translate(x + w / 2, y + h / 2);
+  if (turn) g.rotate(turn);
+  g.drawImage(image, (-iw * k) / 2 - (px * (iw * k - w)) / 2, (-ih * k) / 2 - (py * (ih * k - h)) / 2, iw * k, ih * k);
+  g.restore();
+}
+
+// every scene has its own camera: [zoom from, to, x from, to, y from, to]
+const CAMERA = [[1.02, 1.2, 0, 0.1, 0, 0.1], [1.34, 1.1, 0, 0, 0, 0], [1.24, 1.14, 0.85, -0.5, -0.4, 0], [1.08, 1.3, -0.3, 0.25, -0.1, -0.25], [1.3, 1.04, 0.2, 0, 0.1, 0]];
+
+function picture(g, box, i, t, long, { pic, image }) {
+  if (pic === READY || !image) return cover(g, paper(i, t, -0.8 + (1.6 * t) / long), box, 1.06);
+  const q = ease(clamp(t / long));
+  const c = CAMERA[i];
+  const at = (k) => c[k] + (c[k + 1] - c[k]) * q;
+  const shake = i === 1 ? 0.006 * Math.sin(t * 23) + 0.008 * Math.sin(t * 9) : 0;
+  if (image.videoWidth) {
+    if (Math.abs(image.currentTime - (t % (image.duration || 1e9))) > 0.35) image.currentTime = t % (image.duration || 1e9);
+    if (image.paused) image.play().catch(() => {});
+    return cover(g, image, box);
+  }
+  cover(g, image, box, at(0) + Math.abs(shake) * 3, at(2), at(4), shake);
+  // light in the air, so that a still picture breathes
+  const { x, y, w, h } = box;
+  g.save();
+  g.globalCompositeOperation = 'screen';
+  for (let k = 0; k < (i === 1 ? 46 : 26); k++) {
+    const [a, b, s] = [((k * 73.13) % 17) / 17, ((k * 41.7) % 13) / 13, 0.4 + ((k * 7) % 5) / 5];
+    if (i === 1) { // streaks out of the middle of the tunnel
+      const r = ((b + t * (0.5 + s * 0.4)) % 1) ** 2 * w * 0.7;
+      const d = a * 6.283 + k;
+      g.strokeStyle = `rgba(255, 240, 200, ${0.5 * Math.min(1, r / (w * 0.3))})`;
+      g.lineWidth = (w / 900) * (1 + (r / w) * 5);
+      g.beginPath();
+      g.moveTo(x + w / 2 + r * Math.cos(d), y + h / 2 + r * 0.7 * Math.sin(d));
+      g.lineTo(x + w / 2 + r * 1.14 * Math.cos(d), y + h / 2 + r * 0.8 * Math.sin(d));
+      g.stroke();
+      continue;
+    }
+    g.fillStyle = `rgba(255, 226, 160, ${0.32 * s * (0.5 + 0.5 * Math.sin(t * 1.4 + k))})`;
+    g.beginPath();
+    g.arc(x + (a + 0.02 * Math.sin(t * 0.5 + k)) * w, y + ((b - t * 0.02 * s + 2) % 1) * h, (w / 560) * s * 1.6, 0, 7);
+    g.fill();
+  }
+  const sweep = g.createLinearGradient(x + w * (q * 2 - 0.7), y, x + w * (q * 2 - 0.1), y + h);
+  sweep.addColorStop(0, '#ffdf9000');
+  sweep.addColorStop(0.5, '#ffdf9026');
+  sweep.addColorStop(1, '#ffdf9000');
+  g.fillStyle = sweep;
+  g.fillRect(x, y, w, h);
+  g.restore();
+}
+
+function rows(g, words, width) {
+  const out = [''];
+  for (const word of words.split(' ')) {
+    const longer = out.at(-1) ? `${out.at(-1)} ${word}` : word;
+    if (g.measureText(longer).width > width && out.at(-1)) out.push(word);
+    else out[out.length - 1] = longer;
+  }
+  return out;
+}
+
+const WHITE = [true, true, false, true]; // the cut after scene 1, 2 and 4 is a flash: the machine jumps
+
+/** One moment of the film. images[i] = the loaded picture of scene i, if it has one of its own. */
+export function drawFilm(g, w, h, T, { time, images }) {
+  const plan = planOf(time);
+  const sample = !!time.sample;
+  const all = { x: 0, y: 0, w, h };
+  const u = Math.min(w / 100, h / 56);
+  const say = (words, y, size, color, alpha, font = 'Lalezar') => {
     if (alpha <= 0) return;
-    ctx.globalAlpha = alpha;
-    ctx.font = `400 ${size * u}px Lalezar, Vazirmatn`;
-    ctx.shadowColor = '#000c';
-    ctx.shadowBlur = 1.6 * u;
-    ctx.fillStyle = color;
-    ctx.fillText(text, x, y);
-    ctx.shadowBlur = 0;
-    ctx.globalAlpha = 1;
+    g.save();
+    g.globalAlpha = alpha;
+    g.direction = 'rtl';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `${font === 'Lalezar' ? 400 : 700} ${size * u}px ${font}, Vazirmatn`;
+    g.shadowColor = '#000d';
+    g.shadowBlur = 1.5 * u;
+    g.fillStyle = color;
+    const long = g.measureText(words).width; // up to a third too long: smaller letters, not a second line
+    if (long > w * 0.86 && long < w * 1.25) g.font = `${font === 'Lalezar' ? 400 : 700} ${(size * u * w * 0.85) / long}px ${font}, Vazirmatn`;
+    const list = rows(g, words, w * 0.86);
+    list.forEach((r, k) => g.fillText(r, w / 2, y + (k - (list.length - 1) / 2) * size * u * 1.35));
+    g.restore();
   };
-  if (white > 0) {
-    ctx.fillStyle = `rgba(255, 248, 230, ${clamp(white)})`;
-    ctx.fillRect(0, 0, w, h);
-  }
-  const shade = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.56);
-  shade.addColorStop(0, '#0000');
-  shade.addColorStop(1, old ? '#000d' : '#0008');
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, w, h);
-  if (old) {
-    const tick = Math.floor(t * 14);
-    const rnd = (n) => Math.abs(Math.sin(tick * 91.7 + n * 47.3) * 9973) % 1;
-    ctx.fillStyle = `rgba(0, 0, 0, ${rnd(1) * 0.13})`;
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#fff5';
-    if (rnd(2) > 0.4) ctx.fillRect(rnd(3) * w, 0, 0.12 * u, h);
-    for (let i = 0; i < 5; i++) ctx.fillRect(rnd(5 + i) * w, rnd(15 + i) * h, 0.3 * u, 0.2 * u);
-  }
-  const bar = h * 0.085;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, w, bar);
-  ctx.fillRect(0, h - bar, w, bar);
+  g.fillStyle = '#050b10';
+  g.fillRect(0, 0, w, h);
+  const part = plan.find((p) => T < p.to) ?? plan.at(-1);
+  const pic = (i) => ({ pic: sample ? READY : time.shots[i].pic ?? READY, image: sample ? null : images[i] });
+  const title = sample ? SAMPLE_TITLE : time.title || 'ماشینِ زمانِ یاسین';
 
-  const wide = w > h;
-  // a soft shadow behind the words
-  const words = Math.max(during(t, 0.5, 3.5), during(t, 6.6, 12.5));
-  if (words) {
-    const g = ctx.createLinearGradient(0, h * 0.5, 0, h);
-    g.addColorStop(0, '#0000');
-    g.addColorStop(1, `rgba(3, 14, 14, ${0.85 * words})`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h - bar);
+  if (part.kind === 'title') {
+    const t = T;
+    g.save();
+    g.globalAlpha = clamp(t / 1.2) * 0.5;
+    picture(g, all, 0, t * 0.5, 12, pic(0));
+    g.restore();
+    const dark = g.createRadialGradient(w / 2, h / 2, h * 0.1, w / 2, h / 2, w * 0.62);
+    dark.addColorStop(0, '#050b1066');
+    dark.addColorStop(1, '#050b10f5');
+    g.fillStyle = dark;
+    g.fillRect(0, 0, w, h);
+    say(title, h * 0.46, 10.5 + 0.5 * ease(clamp(t / 3.8)), '#ffc04d', during(t, 0.35, 3.7, 0.7));
+    say(sample ? 'فیلمِ نمونه' : 'فیلمی از یاسین', h * 0.46 + 10 * u, 3.8, '#fff6e4', during(t, 1.1, 3.7, 0.7));
+  } else if (part.kind === 'shot') {
+    const { i } = part;
+    const t = T - part.from;
+    const long = part.to - part.from;
+    picture(g, all, i, t, long + 0.5, pic(i));
+    if (i > 0 && !WHITE[i - 1] && t < 0.6) { // soft cut
+      g.save();
+      g.globalAlpha = 1 - t / 0.6;
+      const before = plan[plan.indexOf(part) - 1];
+      const l = before.to - before.from;
+      picture(g, all, i - 1, l + t, l + 0.5, pic(i - 1));
+      g.restore();
+    }
+    const shade = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.58);
+    shade.addColorStop(0, '#0000');
+    shade.addColorStop(1, '#0009');
+    g.fillStyle = shade;
+    g.fillRect(0, 0, w, h);
+    const words = sample ? SCENE[i].told : time.shots[i].w;
+    if (words) {
+      const a = during(t, 0.5, long - 0.15, 0.45);
+      const f = g.createLinearGradient(0, h * 0.62, 0, h);
+      f.addColorStop(0, '#0000');
+      f.addColorStop(1, `rgba(3, 8, 14, ${0.82 * a})`);
+      g.fillStyle = f;
+      g.fillRect(0, h * 0.62, w, h * 0.38);
+      say(words, h * 0.845, w > h ? 3.9 : 5.2, '#fff6e4', a, 'Vazirmatn');
+    }
+    const flash = i < 4 && WHITE[i] ? clamp((t - long + 0.45) / 0.45) : 0;
+    const after = i > 0 && WHITE[i - 1] ? clamp(1 - t / 0.9) : i === 0 ? 0 : 0;
+    const white = Math.max(flash, after) ** 1.5;
+    if (white > 0) {
+      g.fillStyle = `rgba(255, 248, 230, ${white})`;
+      g.fillRect(0, 0, w, h);
+    }
+    if (i === 0 && t < 0.5) {
+      g.fillStyle = `rgba(5, 11, 16, ${1 - t / 0.5})`;
+      g.fillRect(0, 0, w, h);
+    }
+  } else {
+    const t = T - part.from;
+    g.save();
+    g.globalAlpha = 0.5 - 0.3 * clamp(t / 2);
+    picture(g, all, 4, 5 + t, 12, pic(4));
+    g.restore();
+    say('پایان', h * 0.3, 11, '#ffc04d', clamp((t - 0.2) / 0.6));
+    if (sample) {
+      say('نوبتِ توئه!', h * 0.3 + 12 * u, 5.4, '#fff6e4', clamp((t - 1) / 0.6));
+      say('این نمونه رو Claude با کد کشیده', h * 0.3 + 20 * u, 2.7, '#a9cfca', clamp((t - 1.8) / 0.6), 'Vazirmatn');
+    } else {
+      say('نویسنده و کارگردان: یاسین', h * 0.3 + 12 * u, 5, '#fff6e4', clamp((t - 0.9) / 0.6));
+      const credit = [time.shots.some((s) => s.vo) && 'قصه با صدای خودِ کارگردان', time.shots.some((s) => s.pic && s.pic !== READY) && 'تصویرها: یاسین گفت، هوش مصنوعی کشید'].filter(Boolean).join('   •   ');
+      if (credit) say(credit, h * 0.3 + 19.5 * u, 2.8, '#a9cfca', clamp((t - 1.6) / 0.6), 'Vazirmatn');
+      if (time.star) say(`${'★'.repeat(time.star)}${'☆'.repeat(5 - time.star)}`, h * 0.3 + 27 * u, 4.6, '#ffc04d', clamp((t - 2.2) / 0.6), 'Vazirmatn');
+    }
   }
-  say(`ماشین زمانِ ${time.name || 'یاسین'}`, w / 2, h * 0.82, 8, '#ffc04d', during(t, 0.5, 3.5));
-  if (part === 'tunnel') {
-    say(fa(Math.round(year / 10) * 10), w / 2, h * 0.75, 10, '#fff6e4', during(t, 6.6, 12.5));
-    say('سال پیش', w / 2, h * 0.75 + 7 * u, 3.6, '#ffc04d', during(t, 6.6, 12.5));
-  }
-  const place = PLACE[PLACES[time.pr.where ?? 0]];
-  say(`${place.fa}، ${place.ago} سال پیش`, w / 2, bar + (wide ? 5 : 7) * u, wide ? 5 : 4.6, '#fff6e4', during(t, 13.6, 18.5));
-  const night = clamp((t - 22.6) / 1.1);
-  if (night) {
-    ctx.fillStyle = `rgba(4, 12, 12, ${night})`;
-    ctx.fillRect(0, 0, w, h);
-    const a = during(t, 23.3, FILM_SECONDS + 1);
-    say('پایان', w / 2, h * 0.42, 10, '#ffc04d', a);
-    say('کارگردان: یاسین', w / 2, h * 0.42 + 9 * u, 3.8, '#fff6e4', a);
-  }
+  const bar = h * (w > h ? 0.055 : 0.03);
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, w, bar);
+  g.fillRect(0, h - bar, w, bar);
 }
 
 /** Hiss for wind and rockets. */
@@ -142,50 +273,69 @@ function orchestra(ctx, out, t0) {
   return { bus, note, wind, lift, tunnel, thud };
 }
 
-export function flightSound(ctx, out, back) {
-  const o = orchestra(ctx, out, ctx.currentTime + 0.03);
-  if (back) {
-    o.lift(0, 0.95);
-    o.tunnel(0.9, 2);
-    o.thud(3.25);
-  } else {
-    o.lift(0, 1.75);
-    o.tunnel(1.7, 5.6);
-    o.thud(7.8);
-  }
-  return o.bus;
-}
-
-/** Music for the 26 seconds. It has to fit the cuts in TimeStage.runFilm. */
-export function filmSound(ctx, out, t0) {
+/** Music and noises for the whole film, and the voice on top. Returns a node; disconnect it to stop. */
+export function filmSound(ctx, out, t0, time, tracks = []) {
   const o = orchestra(ctx, out, t0);
-  const hum = [146.8, 174.6, 220];
-  hum.forEach((f, i) => o.note(0, f, 4.4, { gain: 0.045, attack: 1.2 + i * 0.3 }));
-  [587.3, 698.5, 880, 1174.7].forEach((f, i) => o.note(0.6 + i * 0.55, f, 1.3, { gain: 0.05 }));
-  o.lift(3.6, 2.85);
-  o.tunnel(6.4, 6);
-  o.thud(12.65);
-  // a small tune in D, played like on strings
-  const tune = [[0, 293.7], [0.45, 349.2], [0.9, 440], [1.8, 392], [2.25, 349.2], [2.7, 392], [3.6, 440], [4.05, 523.3], [4.5, 587.3], [5.4, 523.3], [5.85, 440], [6.3, 392], [7.2, 349.2], [7.65, 329.6], [8.1, 293.7]];
-  for (const [at, f] of tune) {
-    o.note(13.8 + at, f, 1.1, { gain: 0.11, attack: 0.008 });
-    o.note(13.8 + at, f * 2, 0.6, { type: 'sine', gain: 0.03, attack: 0.005 });
+  const plan = planOf(time);
+  const full = 1.8;
+  const low = 0.55;
+  o.bus.gain.setValueAtTime(full, t0);
+  const all = ctx.createGain(); // voice and music stop together
+  o.bus.disconnect();
+  const squeeze = ctx.createDynamicsCompressor();
+  o.bus.connect(squeeze).connect(all);
+  all.connect(out);
+  const TUNES = { 0: [0, 3, 7, 10, 7, 3], 2: [0, 3, 7, 5, 3, 5, 7, 10, 12], 3: [7, 8, 7, 5, 8, 7, 3], 4: [0, 4, 7, 12, 11, 7, 12] };
+  for (const p of plan) {
+    const long = p.to - p.from;
+    if (p.kind === 'title') {
+      [146.8, 220, 293.7].forEach((f, i) => o.note(p.from, f, long + 0.8, { gain: 0.05, attack: 0.9 + i * 0.3 }));
+      [587.3, 698.5, 880, 1174.7].forEach((f, i) => o.note(0.7 + i * 0.5, f, 1.4, { gain: 0.05 }));
+      continue;
+    }
+    if (p.kind === 'end') {
+      [146.8, 220, 293.7, 370, 440, 587.3].forEach((f, i) => o.note(p.from + 0.1 + i * 0.1, f, 4.4, { gain: 0.07 }));
+      continue;
+    }
+    if (p.i === 1) o.tunnel(p.from - 0.1, long);
+    else {
+      const root = [146.8, 0, 146.8, 138.6, 146.8][p.i];
+      const beat = p.i === 2 ? 0.3 : p.i === 3 ? 0.26 : 0.5;
+      const tune = TUNES[p.i];
+      for (let k = 0, x = 0.25; x < long - 0.5; k++, x += beat) {
+        const f = root * 2 * 2 ** (tune[k % tune.length] / 12);
+        o.note(p.from + x, f, beat * 2.6, { gain: 0.07, attack: 0.008 });
+        if (k % 2 === 0) o.note(p.from + x, f * 2, beat, { type: 'sine', gain: 0.02, attack: 0.005 });
+        if (k % 4 === 0) o.note(p.from + x, root, beat * 4, { gain: 0.07 });
+        if (p.i === 2 || p.i === 3) o.note(p.from + x, k % 4 === 0 ? 92 : 140, 0.14, { type: 'sine', to: 48, gain: k % 2 ? 0.05 : 0.13, attack: 0.004 }); // a frame drum
+      }
+    }
+    if (p.i === 0) o.lift(p.to - 1.7, 1.75);
+    if (p.i === 2 || p.i === 4) o.thud(p.from);
+    if (p.i === 3) o.wind(p.to - 0.9, 0.9, 200, 2400, 0.14, 0.9);
+    const voice = tracks[p.i];
+    if (voice) {
+      const s = ctx.createBufferSource();
+      s.buffer = voice;
+      const g = ctx.createGain();
+      let peak = 0.02;
+      const data = voice.getChannelData(0);
+      for (let k = 0; k < data.length; k += 7) peak = Math.max(peak, Math.abs(data[k]));
+      g.gain.value = Math.min(7, 0.85 / peak);
+      s.connect(g).connect(all);
+      s.start(t0 + p.from + 0.5);
+      o.bus.gain.setTargetAtTime(low, t0 + p.from + 0.25, 0.12);
+      o.bus.gain.setTargetAtTime(full, t0 + p.from + 0.6 + voice.duration, 0.3);
+    }
   }
-  [[0, 146.8], [1.8, 130.8], [3.6, 174.6], [5.4, 130.8], [7.2, 146.8]].forEach(([at, f]) => {
-    o.note(13.8 + at, f, 1.9, { gain: 0.09 });
-    o.note(13.8 + at + 0.9, f * 1.5, 0.9, { gain: 0.045 });
-  });
-  [146.8, 293.7, 440, 587.3].forEach((f, i) => o.note(23.2 + i * 0.09, f, 2.7, { gain: 0.08 }));
-  return o.bus;
+  return all;
 }
 
-/** Puts picture, look, words and sound together into one video file. */
+/** Puts picture, words and sound together into one video file while the film is running. */
 export class Recorder {
-  constructor(time, audio) {
+  constructor(audio) {
     this.canvas = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
-    this.over = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
     this.ctx = this.canvas.getContext('2d');
-    this.look = LOOKS[time.pr.style ?? 0];
     const stream = this.canvas.captureStream(30);
     for (const track of audio?.getAudioTracks() ?? []) stream.addTrack(track);
     const mimeType = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x));
@@ -195,9 +345,8 @@ export class Recorder {
     this.rec.ondataavailable = (e) => e.data.size && this.bits.push(e.data);
     this.rec.start(1000);
   }
-  /** Call right after the stage has drawn. */
-  frame(source, info) {
-    compose(this.ctx, this.over, source, this.look, info);
+  frame(T, info) {
+    drawFilm(this.ctx, 1280, 720, T, info);
   }
   stop() {
     return new Promise((done) => {
@@ -206,13 +355,4 @@ export class Recorder {
     });
   }
 }
-
-export function compose(ctx, over, source, look, info) {
-  const { width: w, height: h } = ctx.canvas;
-  const k = Math.max(w / source.width, h / source.height);
-  ctx.filter = look;
-  ctx.drawImage(source, (w - source.width * k) / 2, (h - source.height * k) / 2, source.width * k, source.height * k);
-  ctx.filter = 'none';
-  drawOver(over.getContext('2d'), w, h, info);
-  ctx.drawImage(over, 0, 0);
-}
+export { lengthOf, planOf };

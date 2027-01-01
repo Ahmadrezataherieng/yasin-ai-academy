@@ -9,6 +9,7 @@ import { initialTalk } from './talk/state.js';
 import { initialPaint } from './paint/state.js';
 import { initialDuel } from './duel/state.js';
 import { initialTime } from './time/state.js';
+import { Collector, forPhone, loadBlob, newId, saveBlob, sendPieces } from './media.js';
 
 const APP = 'yasin-dars';
 const MINE = typeof VERSION === 'number' ? VERSION : 0; // seconds of the build, see build.mjs
@@ -106,7 +107,7 @@ class Line extends Emitter {
   }
 }
 
-async function teacherKey() {
+export async function teacherKey() {
   let key = localStorage.getItem('dars-key');
   if (!key) {
     key = [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -125,6 +126,10 @@ export class Hub extends Emitter {
     this.state = this.restore();
     this.v = Date.now() % 1e9;
     this.sent = new Map();
+    this.shelf = new Map(); // pictures and voices, name -> blob
+    this.small = new Map(); // what phones get of them
+    this.sending = new Map();
+    this.inbox = new Collector();
     addEventListener('message', (e) => this.fromWindow(e));
     if (online) this.goOnline();
   }
@@ -132,7 +137,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '', t: { ...initialTime(), ...saved.t, film: null }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w }, p: { ...initialPaint(), ...saved.p }, d: { ...initialDuel(), ...saved.d } };
+      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '', t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w }, p: { ...initialPaint(), ...saved.p }, d: { ...initialDuel(), ...saved.d } };
     } catch {}
     return initial();
   }
@@ -154,6 +159,8 @@ export class Hub extends Emitter {
     this.line.on('message', (m) => {
       if (m?.k === 'guests') this.emit('guests', m.n);
       else if (m?.k === 'seen') this.newer(m.ver), this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
+      else if (m?.k === 'point' && m.want) this.serve(m.want);
+      else if (m?.k === 'point' && m.md) this.receive(m);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
       else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(m.a.type.startsWith('d.') ? { ...m.a, w: 0 } : m.a); // in the duel the phone is always Yasin
     });
@@ -170,8 +177,52 @@ export class Hub extends Emitter {
       this.emit('windows', this.count('show'));
     } else if (this.windows.has(e.source)) {
       if (m.k === 'act') this.dispatch(m.a);
+      if (m.k === 'want') this.media(m.id).then((blob) => blob && this.post(e.source, { k: 'media', id: m.id, blob }));
+      if (m.k === 'offer') this.offer(m.blob, m.a);
       if (m.k === 'point') this.point({ ...m, app: undefined, who: 'teacher' }, e.source);
     }
+  }
+
+  // ---- pictures and voices, see media.js ----
+
+  /** The blob with this name, or undefined. */
+  async media(id) {
+    if (!this.shelf.has(id)) {
+      const old = await loadBlob(id);
+      if (old) this.shelf.set(id, old);
+    }
+    return this.shelf.get(id);
+  }
+  keep(blob, id = newId()) {
+    this.shelf.set(id, blob);
+    saveBlob(id, blob);
+    return id;
+  }
+  /** A new picture or voice together with what should happen to it. */
+  offer(blob, action) {
+    this.dispatch({ ...action, id: this.keep(blob) });
+  }
+  /** A phone asks for something it has not got. All phones hear the answer, so once is enough. */
+  async serve(ids) {
+    for (const id of [].concat(ids).slice(0, 12)) {
+      if (typeof id !== 'string' || Date.now() - (this.sending.get(id) ?? 0) < 3000) continue;
+      this.sending.set(id, Infinity);
+      try {
+        if (!this.small.has(id)) {
+          const blob = await this.media(id);
+          if (blob) this.small.set(id, await forPhone(blob));
+        }
+        if (this.small.has(id)) await sendPieces(this.line, id, this.small.get(id));
+      } catch {}
+      this.sending.set(id, Date.now());
+    }
+  }
+  /** A piece of something Yasin's phone made. */
+  receive(m) {
+    const done = this.state.turn && this.inbox.take(m);
+    if (!done || !GUEST_ACTIONS.has(done.action?.type) || this.shelf.has(done.id)) return;
+    this.keep(done.blob, done.id);
+    this.dispatch({ ...done.action, id: done.id });
   }
 
   count(role) {
@@ -189,7 +240,7 @@ export class Hub extends Emitter {
 
   dispatch(action) {
     const next = reduce(this.state, action);
-    if (this.line?.stopped) this.line.connect(); // the teacher window that is used is the real one
+    if (this.line?.stopped && action.type !== 't.ai') this.line.connect(); // the teacher window that is used is the real one
     if (next === this.state) return;
     this.state = next;
     try {
@@ -236,11 +287,25 @@ export class WindowFollower extends Emitter {
       if (e.data.k === 'state' && keepUp(e.data.ver)) return;
       if (e.data.k === 'state') this.emit('state', (this.state = e.data.state));
       if (e.data.k === 'point') this.emit('point', e.data);
+      if (e.data.k === 'media') this.waiting.get(e.data.id)?.done(e.data.blob);
     });
+    this.waiting = new Map();
     this.post = (m) => master.postMessage({ app: APP, ...m }, '*');
     const hello = () => this.post({ k: 'hello', role, ver: MINE, fresh: !last });
     hello();
     setInterval(hello, 1500);
+  }
+  media(id) {
+    if (!this.waiting.has(id)) {
+      let done;
+      const blob = new Promise((r) => (done = r));
+      this.waiting.set(id, { blob, done });
+      this.post({ k: 'want', id });
+    }
+    return this.waiting.get(id).blob;
+  }
+  offer(blob, a) {
+    this.post({ k: 'offer', blob, a });
   }
   dispatch(a) {
     this.post({ k: 'act', a });
@@ -255,6 +320,10 @@ export class PhoneFollower extends Emitter {
   constructor(room) {
     super();
     this.room = room;
+    this.shelf = new Map();
+    this.waiting = new Map();
+    this.inbox = new Collector();
+    setInterval(() => this.askMedia(), 2500);
     this.line = new Line(`room=${room}`);
     let failures = 0;
     this.line.on('open', () => {
@@ -292,7 +361,41 @@ export class PhoneFollower extends Emitter {
       this.emit('state', (this.state = m.state));
       this.line.send({ k: 'seen', v: m.v, ver: MINE });
     }
-    if (m?.k === 'point') this.emit('point', m);
+    if (m?.k === 'point' && m.md) {
+      const done = !this.shelf.has(m.md) && this.inbox.take(m);
+      if (done) this.got(done.id, done.blob);
+    } else if (m?.k === 'point' && !m.want) this.emit('point', m);
+  }
+  got(id, blob) {
+    this.shelf.set(id, blob);
+    this.waiting.get(id)?.done(blob);
+    this.waiting.delete(id);
+  }
+  /** Gives the blob as soon as it has come. */
+  media(id) {
+    if (this.shelf.has(id)) return Promise.resolve(this.shelf.get(id));
+    if (!this.waiting.has(id)) {
+      let done;
+      const blob = new Promise((r) => (done = r));
+      this.waiting.set(id, { blob, done });
+      setTimeout(() => this.askMedia(), 60);
+    }
+    return this.waiting.get(id).blob;
+  }
+  askMedia() {
+    const ids = [...this.waiting.keys()].filter((id) => !this.inbox.busy(id)).slice(0, 12);
+    if (ids.length && this.inbox.parts.size < 2) this.line.send({ k: 'point', want: ids });
+  }
+  /** Something this phone made goes to the teacher, again if the line broke. */
+  async offer(blob, a) {
+    const id = newId();
+    this.got(id, blob);
+    const there = () => JSON.stringify(this.state?.t ?? '').includes(id);
+    for (let i = 0; i < 4 && !there(); i++) {
+      const sent = await sendPieces(this.line, id, blob, a);
+      for (let k = 0; k < (sent ? 20 : 6) && !there(); k++) await new Promise((r) => setTimeout(r, 400));
+    }
+    return there();
   }
   dispatch(a) {
     if (this.state?.turn) this.line.send({ k: 'act', a });

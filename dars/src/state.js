@@ -108,8 +108,10 @@ function pick(state, id) {
 export function reduce(state, action) {
   if (action?.type === 'lesson') {
     if (!LESSONS.includes(action.id) || action.id === state.lesson) return state;
-    const { turn, t, score, a } = state;
-    return { ...initial(), turn: turn || action.id === 'duel', score, lesson: action.id, t: { ...t, at: null, m: null }, a: { ...initialAi(), name: a.name } };
+    const { t, score, a } = state;
+    // in the film and in the duel Yasin's phone may press things from the start
+    const turn = action.id === 'duel' || action.id === 'time' || (state.turn && state.lesson !== 'time');
+    return { ...initial(), turn, score, lesson: action.id, t: { ...t, busy: null, rec: false, wait: false, film: 0, play: null }, a: { ...initialAi(), name: a.name } };
   }
   if (state.lesson === 'time' && String(action?.type).startsWith('t.')) {
     const { to, ...t } = reduceTime(state.t, TIME_SCREENS[state.s], action);
@@ -147,7 +149,7 @@ export function reduce(state, action) {
     case 'turn':
       return { ...state, turn: !state.turn };
     case 'reset':
-      return { ...initial(), turn: state.turn, lesson: state.lesson };
+      return { ...initial(), turn: state.turn || state.lesson === 'time', lesson: state.lesson, t: { ...initialTime(), ai: state.t.ai } };
     case 'pick':
       return screen === 'parts' && !state.sel ? pick(state, action.id) : state;
     case 'tell':

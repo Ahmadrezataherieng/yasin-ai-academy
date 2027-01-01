@@ -5,7 +5,13 @@ import { SCREENS, LESSONS, PART_IDS, screensOf, scoreOf } from './state.js';
 import { NOTES, PARTS, BEFORE_CALL, BUTTONS as B } from './content.js';
 import { beat, NOTICES, RESCUE } from './script.js';
 import { fa, esc, measureRate } from './util.js';
-import { timeBeat, copies, FLOW_STEPS, TIME_BEFORE, TIME_NOTES } from './time/script.js';
+import { timeBeat, copies, TIME_BEFORE, TIME_NOTES } from './time/script.js';
+import { Studio, DAY_PICTURES, painted } from './studio.js';
+import { Voice } from './time/voice.js';
+import { Pictures } from './time/stage.js';
+import { saveSheet } from './time/sheet.js';
+import { TIME_SCREENS, filled } from './time/state.js';
+import { readFile } from './media.js';
 import { bitsBeat, BITS_NOTES } from './bits/script.js';
 import { bitsControls } from './bits/teach.js';
 import { aiBeat, AI_NOTES } from './ai/script.js';
@@ -19,12 +25,12 @@ import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'ماشین زمان', box: 'توی کامپیوتر', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
+const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'توی کامپیوتر', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 /** The buttons that make sense right now. */
-function controls(state) {
-  if (state.lesson === 'time') return timeControls(state);
+function controls(state, more) {
+  if (state.lesson === 'time') return timeControls(state, more);
   if (state.lesson === 'bits') return bitsControls(state);
   if (state.lesson === 'ai') return aiControls(state);
   if (state.lesson === 'talk') return talkControls(state);
@@ -152,20 +158,76 @@ export function teacher(root, hub) {
   tick();
   sessionStorage.setItem('dars-start', started);
 
+  // ---- the film: painter, files, this laptop's microphone ----
+  const studio = new Studio(hub);
+  const pictures = new Pictures(hub, () => {});
+  const mic = new Voice(() => draw(hub.state));
+  const older = () => {
+    try {
+      return JSON.parse(localStorage.getItem('dars-film'));
+    } catch {
+      return null;
+    }
+  };
+  async function take(file) {
+    const { state } = hub;
+    const screen = state.lesson === 'time' ? TIME_SCREENS[state.s] : '';
+    if (!file || !['cast', 'shots', 'voice'].includes(screen)) return;
+    const { i } = state.t;
+    const got = await readFile(file);
+    if (got?.kind === 'pic' && screen !== 'voice') hub.offer(got.blob, { type: 't.pic', i: screen === 'cast' ? -1 : i, ...(got.clip ? { clip: got.clip } : {}) });
+    else if (got?.kind === 'voice' && screen === 'voice') hub.offer(got.blob, { type: 't.voice', i, d: got.d });
+    else {
+      mic.error = screen === 'voice' ? 'این‌جا فایلِ صدا لازمه.' : 'این فایل باز نشد. عکس یا کلیپِ کوتاه بده.';
+      $('.do').insertAdjacentHTML('beforeend', `<p class="tip warn">${mic.error}</p>`);
+      buttons = '';
+      mic.error = '';
+    }
+  }
+  async function record() {
+    if (mic.phase) return mic.stop();
+    const { i } = hub.state.t;
+    hub.dispatch({ type: 't.rec', on: true });
+    const got = await mic.record();
+    if (got) hub.offer(got.blob, { type: 't.voice', i, d: got.d });
+    else hub.dispatch({ type: 't.rec', on: false });
+  }
+  root.addEventListener('change', (e) => {
+    if (!('pick' in e.target.dataset)) return;
+    take(e.target.files[0]);
+    e.target.value = '';
+  });
+  addEventListener('paste', (e) => {
+    const file = [...(e.clipboardData?.files ?? [])][0];
+    if (file) e.preventDefault(), take(file);
+  });
+  addEventListener('dragover', (e) => e.preventDefault());
+  addEventListener('drop', (e) => {
+    e.preventDefault();
+    take(e.dataTransfer.files[0]);
+  });
+
   // ---- drawing ----
   let greeted = sessionStorage.getItem('dars-greeted') === '1';
   let page = '';
   let buttons = '';
   function draw(state) {
-    const html = controls(state);
-    if (html !== buttons) $('.do').innerHTML = buttons = html;
+    const html = controls(state, { mic, used: painted(), day: DAY_PICTURES, old: !!older() });
+    if (html !== buttons) {
+      // somebody may be writing in one field while another part changes
+      const typing = $('.do').contains(document.activeElement) && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
+      const [type, words] = [typing?.form.dataset.send, typing?.value];
+      $('.do').innerHTML = buttons = html;
+      const field = type && $(`.do [data-send="${type}"] input`);
+      if (field) (field.value = words), field.focus();
+    }
     const time = state.lesson === 'time';
     const turn = $('[data-turn]');
     turn.setAttribute('aria-pressed', state.turn);
     note(turn, state.turn ? 'نوبت یاسین: خودش می‌تونه بزنه' : 'نوبت یاسین: خاموش', state.turn ? 'good' : '');
     $('[data-step="-1"]').disabled = state.s === 0;
     $('[data-step="1"]').disabled = state.s === screensOf(state).length - 1;
-    const now = `${state.lesson} ${state.s} ${time ? state.t.way + JSON.stringify(state.t.pr) : ''}`;
+    const now = `${state.lesson} ${state.s} ${time ? copies(state).map((x) => x[2]).join() : ''}`;
     if (page === now) return;
     page = now;
     const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? NOTES;
@@ -177,9 +239,8 @@ export function teacher(root, hub) {
     const n = notes[state.s];
     const first = state.s === 0;
     const texts = time ? copies(state) : [];
-    const flow = texts.length && state.t.way === 'steps' ? `<p class="site"><a href="https://flow.google.com/" target="_blank" rel="noopener noreferrer">باز کردن Google Flow</a></p><ol>${FLOW_STEPS.map((x) => `<li>${x}</li>`).join('')}</ol>` : '';
     $('.extra').innerHTML = `
-      ${texts.length ? `<h2>برای کپی کردن</h2>${flow}${texts.map(([title, how, text], i) => `<div class="copy"><b>${title}</b><button data-text="${i}">کپی</button><p>${how}</p><pre dir="ltr">${esc(text)}</pre></div>`).join('')}` : ''}
+      ${texts.length ? `<h2>برای کپی کردن</h2>${texts.map(([title, how, text], i) => `<div class="copy"><b>${title}</b><button data-text="${i}">کپی</button><p>${how}</p><pre dir="ltr">${esc(text)}</pre></div>`).join('')}` : ''}
       <p class="goal"><b>هدف این صفحه</b>${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
       ${first && (time || state.lesson === 'box') && (time || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
       <h2>اگه پرسید</h2>${n.ask.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
@@ -213,7 +274,16 @@ export function teacher(root, hub) {
       speak(hub.state);
     }
   }
+  let sure = 0;
   function restart() {
+    const b = $('[data-restart]');
+    if (filled(hub.state.t) && Date.now() - sure > 6000) { // a film is not thrown away by one click
+      sure = Date.now();
+      b.textContent = 'فیلم هم پاک می‌شه. مطمئنی؟';
+      return void setTimeout(() => (b.textContent = 'درس از اول'), 6000);
+    }
+    sure = 0;
+    b.textContent = 'درس از اول';
     greeted = false;
     sessionStorage.removeItem('dars-greeted');
     sessionStorage.removeItem('dars-travelled');
@@ -226,6 +296,7 @@ export function teacher(root, hub) {
   }
 
   const render = (state) => {
+    if (filled(state.t) || state.t.mach) localStorage.setItem('dars-film', JSON.stringify(state.t));
     draw(state);
     speak(state);
     root.querySelectorAll('[data-score]').forEach((o) => (o.textContent = fa(scoreOf(state)[+o.dataset.score])));
@@ -243,7 +314,7 @@ export function teacher(root, hub) {
   /** From one lesson to the other. The computer lesson then knows where we come from. */
   function lesson(id) {
     if (id === hub.state.lesson) return;
-    if (id === 'box' && hub.state.t.parts.length) sessionStorage.setItem('dars-travelled', '1');
+    if (id === 'box' && filled(hub.state.t)) sessionStorage.setItem('dars-travelled', '1');
     greeted = id === 'time' && greeted;
     if (!greeted) sessionStorage.removeItem('dars-greeted');
     hub.dispatch({ type: 'lesson', id });
@@ -267,8 +338,10 @@ export function teacher(root, hub) {
   $('.do').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = e.target.elements.v;
-    dispatch({ type: e.target.dataset.send, text: input.value.trim() });
+    const text = input.value.trim();
     input.blur();
+    dispatch({ type: e.target.dataset.send, text });
+    if (/^t\.(ask|rule)$/.test(e.target.dataset.send)) input.value = '';
   });
 
   root.addEventListener('click', async (e) => {
@@ -279,6 +352,9 @@ export function teacher(root, hub) {
       await navigator.clipboard.writeText(text).then(() => (b.textContent = 'کپی شد!'), () => getSelection().selectAllChildren(b.parentElement.querySelector('pre')));
       setTimeout(() => (b.textContent = 'کپی'), 2500);
     }
+    if ('mic' in b.dataset) record();
+    if ('sheet' in b.dataset) saveSheet(hub.state.t, pictures);
+    if ('old' in b.dataset) dispatch({ type: 't.load', t: older() });
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));
     if (b.dataset.s) dispatch({ type: 'go', s: +b.dataset.s });

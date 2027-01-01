@@ -15,6 +15,7 @@ const tail = `&relay=${process.env.RELAY ?? 'http://127.0.0.1:8787'}`;
 const browser = await chromium.launch({ args: ['--disable-3d-apis'] });
 const laptop = await browser.newContext({ viewport: { width: 1366, height: 700 } });
 const mobile = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+await laptop.addInitScript(() => (window.DARS_AI = '/no-ai')); // the real painter stays out of it
 const errors = [];
 const open = async (context, address) => {
   const p = await context.newPage();

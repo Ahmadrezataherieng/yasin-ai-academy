@@ -1,109 +1,71 @@
-// All words of the time machine lesson that everybody sees, and the prompts.
-// The words only the teacher reads aloud are in script.js.
-export const TIME_TITLE = 'ماشین زمانِ یاسین';
+// All words of the time machine film that everybody sees, and what the painter
+// and the brain are told. What only the teacher reads aloud is in script.js.
 
-export const PLACE = {
-  pers: { fa: 'تخت جمشید', ago: '۲٬۵۰۰', card: 'شاه داره کاخ می‌سازه' },
-  pyr: { fa: 'مصر، پای هرم', ago: '۴٬۶۰۰', card: 'سنگ‌های گنده رو کی می‌کشه؟' },
-  goat: { fa: 'شهر سوخته', ago: '۵٬۲۰۰', card: 'بزی که می‌پره!' },
-  cave: { fa: 'غار عصر یخ', ago: '۲۷٬۰۰۰', card: 'ماموت و آتیش' },
+export const LOOK = [
+  ['فیلم سینمایی', 'Cinematic digital painting, film concept art of an illustrated adventure, clearly painted, volumetric golden light, rich detail'],
+  ['کارتون سه‌بعدی', 'High-end 3D animated feature film still, warm expressive characters, soft global illumination, rich detail'],
+  ['نقاشی ایرانی', 'Persian miniature painting in the style of old Shahnameh manuscripts, lapis blue, gold leaf, fine ink outlines, flat decorative perspective, full picture without border'],
+];
+
+export const CAST = {
+  mach: { ask: 'ماشین زمانت چه شکلیه؟', hint: 'هر چی عجیب‌تر، بهتر!', start: 'ماشینم مثلِ…', ideas: ['یه انارِ گنده‌ی مسی با چرخ‌دنده', 'ماشین لباسشویی با بال و چراغ', 'یه لاک‌پشتِ فلزی با پنجره‌ی گرد'] },
+  hero: { ask: 'مسافرِ زمان تویی! چه شکلی باشی؟', hint: 'مو، لباس، وسیله… نقاش فقط از روی حرفات می‌کشدت!', start: 'موی مشکی، لباسِ…', ideas: ['موی مشکی، کلاهِ خلبانی، شالِ قرمز', 'عینکِ گنده و کوله‌ی نارنجی', 'لباسِ فضانوردی و کفشِ ورزشی'] },
+  look: { ask: 'فیلمت چه شکلی باشه؟', hint: 'هر سه تاش یه قصه‌ست، ولی سه جور نقاشی.' },
 };
 
-export const PART = {
-  dial: { fa: 'ساعت سال‌ها', say: 'می‌گه کجای زمان بریم.' },
-  core: { fa: 'انرژی', say: 'بدون این، فقط یه توپ گنده‌ست.' },
-  brain: { fa: 'مغز', say: 'یه کامپیوتره. فعلاً خنگه، بعداً یادش می‌دیم!' },
-  back: { fa: 'دکمه‌ی برگشت', say: 'مهم‌ترین قطعه! وگرنه شب خونه نیستی.' },
-};
+export const SCENE = [
+  { t: 'شروع', ask: 'کجا روشنش می‌کنی؟ کی داره نگاه می‌کنه؟', start: 'شب بود. ماشینم رو…', ideas: ['توی حیاط روشنش کردم، بابا از پنجره نگاه می‌کرد', 'روی پشت‌بوم روشنش کردم، همه‌ی گربه‌ها در رفتن'], told: 'این ماشینِ منه. امشب می‌خوام باهاش برم خیلی دور.' },
+  { t: 'تونلِ زمان', ask: 'توی تونل چی از کنارت رد می‌شه؟', start: 'محکم نشستم و…', ideas: ['ساعت‌ها برعکس می‌چرخیدن و یه دایناسور دست تکون داد', 'سال‌ها مثل برف می‌ریختن و من جیغ می‌زدم'], told: 'محکم نشستم! سال‌ها داشتن برعکس می‌رفتن.' },
+  { t: '۲٬۵۰۰ سال پیش', ask: 'رسیدی تخت جمشید! اول چی می‌بینی؟', start: 'در رو باز کردم و دیدم…', ideas: ['کارگرها داشتن یه ستونِ گنده می‌بردن بالا', 'یه عالمه سرباز با دهنِ باز نگاهم می‌کردن'], told: 'رسیدم تخت جمشید! هنوز داشتن می‌ساختنش.' },
+  { t: 'یه اتفاق!', ask: 'به کی می‌رسی؟ اون چی‌کار می‌کنه؟', start: 'یهو یکی اومد و…', ideas: ['یه نگهبان اومد، گوشیم رو نشونش دادم، ترسید', 'به شاه پیتزا دادم، گفت یکی دیگه بده'], told: 'یه نگهبان جلوم رو گرفت. گوشیم رو دید، ترسید!' },
+  { t: 'برگشت به خونه', ask: 'با چی برمی‌گردی؟ کی باور می‌کنه؟', start: 'برگشتم خونه، ولی…', ideas: ['با یه جامِ طلایی برگشتم، هیچ‌کس باور نکرد', 'یه بزِ کوچولو هم باهام اومده بود!'], told: 'برگشتم خونه. هیچ‌کس باور نکرد، ولی این جام چی؟' },
+];
+export const SAMPLE_TITLE = 'ماشینِ فیروزه‌ای';
 
-export const T = {
-  mach: { t: 'بساز تا بپریم!', p: 'چهار تا قطعه توی هواست. کدوم رو اول بذاریم؟' },
-  ready: { t: 'آماده‌ی پرواز!', p: 'رنگش رو هم خودت انتخاب کن.' },
-  where: { t: 'کجا بریم؟', p: 'هر بلیت، یه زمانه.' },
-  flying: 'سال پیش',
-  home: { t: 'برگشت به خونه', p: 'محکم بشین!' },
-  pers: [
-    { t: 'یه ستون بساز!', p: 'اینجا هنوز هیچی خراب نشده، تازه دارن می‌سازنش! از پایین شروع کن.' },
-    { t: 'نه! می‌افته!', p: 'ستون از زمین شروع می‌شه و می‌ره بالا. الان نوبت کدومه؟' },
-    { t: 'دو تا گاو، بیست متر بالا!', p: 'پشت‌به‌پشت نشستن و سقف روی کمرشونه. با طناب و زور آدم، بدون جرثقیل برقی!' },
-  ],
-  pyr: [
-    { t: 'سنگ رو بکش!', p: 'اول روی شنِ خشک بکش و بشمار. بعد شن رو خیس کن، دوباره بکش.' },
-    { t: 'رسید!', p: 'حالا اون یکی شن رو امتحان کن. کدوم آسون‌تره؟' },
-    { t: 'آب، زور رو نصف کرد!', p: 'شنِ یه کم خیس، سفت می‌شه و سورتمه توش فرو نمی‌ره. دانشمندها همین رو آزمایش کردن.' },
-  ],
-  goat: [
-    { t: 'این بز زنده‌ست؟', p: 'پنج تا نقاشی دور یه جامه. جام رو بچرخون ببین چی می‌شه.' },
-    { t: 'آروم می‌چرخه', p: 'هنوز فقط نقاشیه. تندترش کن!' },
-    { t: 'پرید! این یه فیلمه!', p: 'فیلم یعنی عکس‌های پشت سر هم، تند تند. همین فکر، ۵٬۲۰۰ سال پیش، توی ایران!' },
-  ],
-  cave: [
-    { t: 'دستت رو جا بذار', p: 'روی دیوار غار بزن. دست رو می‌ذاشتن و دورش رنگ فوت می‌کردن.' },
-    { t: 'من اینجا بودم!', p: 'دست‌های واقعیِ این‌جوری هنوز هم روی دیوار غارها هست، بعدِ ۲۷٬۰۰۰ سال.' },
-  ],
-  film: { t: 'کارگردان تویی!', p: '' },
-  make: { t: 'حالا فیلم واقعی', p: 'ماشین و قصه رو داریم. حالا چهار تا چیز که باید بدونیم:' },
-  mind: { t: 'به ماشین یاد بده', p: 'این جمله مال کدوم زمانه؟' },
-  learn: { t: 'حالا تمرین می‌کنه', p: 'هشت تا مثال ازت گرفت. هنوز هیچی بلد نیست، تا دکمه رو بزنی.' },
-  test: { t: 'مغزش روشن شد!', p: 'حالا یه جمله‌ی تازه بهش بگو، ببین می‌فهمه کجا بره.' },
-};
+export const KIND = [
+  ['شوخ', 'خیلی شوخ و بامزه‌ای، بیشترِ جواب‌هات یه شوخیِ کوچیک داره'],
+  ['ترسو', 'خیلی ترسویی، از هر سفری می‌ترسی ولی آخرش قبول می‌کنی'],
+  ['پُز بده', 'کمی مغروری و از سفرهای زمانت پُز می‌دی، ولی مهربونی'],
+  ['معلم', 'مثل یه معلمِ مهربون آروم توضیح می‌دی و آخرش یه سؤالِ کوچیک می‌پرسی'],
+];
+export const RULE_IDEAS = ['همیشه اولش بگو «بیب بیب!»', 'اگه چیزی رو نمی‌دونی، بگو نمی‌دونم', 'جوابت رو با یه جوک تموم کن', 'به من بگو کاپیتان'];
+export const ASK_IDEAS = ['تخت جمشید رو کی ساخت؟', 'با من میای پیش دایناسورها؟', 'ستون‌ها چقدر بلند بودن؟'];
 
-export const PIECES = { base: 'پایه', drum: 'تنه', bull: 'سرِ گاو' };
-export const TRY = ['بریم پیش فیل پشمالو', 'بزه رو نشونم بده', 'برف روی ستون', 'پیتزا می‌خوام'];
+// ---- for the AIs ----
 
-/** The choices of the director: what the button says, and what the film AI gets (English works best there). */
-export const SLOT = {
-  where: { fa: 'کجا؟', list: [
-    ['تخت جمشید', 'Persepolis in ancient Persia, 500 BC, while it is being built: tall fluted limestone columns with double-bull capitals, cedar roof beams, wooden scaffolding, workers in long colourful robes, mountains behind'],
-    ['مصر', 'Egypt 2600 BC: a half-finished stone pyramid with a building ramp, workers in white linen kilts pulling a stone block on a wooden sledge over wet sand, palm trees'],
-    ['شهر سوخته', 'Shahr-e Sukhteh in eastern Iran, 3200 BC: a town of mud-brick houses, a potter painting a leaping goat on a clay goblet, a glowing kiln'],
-    ['غار عصر یخ', 'an Ice Age cave 27,000 years ago: firelight, painted horses and hand stencils on the rock, woolly mammoths walking through snow outside the entrance'],
-  ] },
-  who: { fa: 'کی؟', list: [
-    ['فضانورد', 'a small cartoon astronaut in a white suit with orange stripes and a mirrored golden visor, face never visible'],
-    ['ربات', 'a small friendly cartoon robot with a box-shaped head, glowing turquoise eyes and a white suit with orange stripes'],
-    ['گربه', 'a small orange cartoon cat walking on two legs in a white space suit with orange stripes'],
-  ] },
-  does: { fa: 'چیکار کنه؟', list: [
-    ['از ذوق بپره', 'jumps up and down with joy, arms in the air'],
-    ['دست تکون بده', 'waves happily at the people, and they wave back in surprise'],
-    ['بترسه و دربره', 'gets a big funny fright and runs back to the time machine'],
-  ] },
-  cam: { fa: 'دوربین؟', list: [
-    ['روبه‌رو', 'wide shot at eye level, the camera slowly moves forward'],
-    ['از بالا', 'high drone shot, the camera slowly circles above'],
-    ['خیلی نزدیک', 'close-up of the hero, shallow depth of field, slow push-in'],
-  ] },
-  style: { fa: 'چه شکلی؟', list: [
-    ['سینمایی', 'high-quality 3D animated feature film, warm golden light, rich detail'],
-    ['کارتونی', 'bright hand-drawn cartoon, bold colours, clean outlines'],
-    ['قدیمی', 'black-and-white silent film from the 1920s, film grain, light flicker'],
-  ] },
-};
+/** AI 1 turns the child's Persian words into an English picture order. */
+export const WRITER = `You write orders for an image model. A ten-year-old boy called Yasin says in Persian what should be seen in his time machine film. Turn his words into ONE vivid English image prompt of 35 to 60 words.
+Begin with what happens in this scene: who does what. Then the place, the light, the camera. Everybody and everything he names must be seen in the picture, also the funny things. Add nothing that changes the story. If he names a place or a time of day, use exactly that.
+The hero is Yasin himself as a drawn character: write "a cartoon ten-year-old Iranian boy" with the hair, clothes and things he tells, never his name. He stands beside his time machine with his whole body in the picture, unless Yasin says something else. Describe the machine in three to six words.
+Long ago always means ancient Persia, Persepolis, never Egypt and never pyramids. A king there is a Persian king with a long curled black beard, a tall golden crown and a purple robe. A pilot hat is a brown leather aviator cap with goggles.
+Family film, friendly, nobody is hurt. No text or letters in the picture. Answer with the prompt only.`;
 
-const get = (pr, k) => SLOT[k].list[pr[k] ?? 0][1];
-const MACHINE = 'a round turquoise time machine: a ball-shaped cabin with one big round window, four brass legs, two brass rings turning around it and a glowing amber lamp on top';
-const END = 'No dialogue, no subtitles, no text in the picture.';
+const PERSEPOLIS = 'Place: the stone terrace of Persepolis in ancient Persia, tall slender limestone columns with carved double bulls on top, stairs with carved guards, dry brown mountains. People in long pleated Persian robes.';
+const PLACE = ['', 'Place: inside a swirling glowing tunnel of time.', PERSEPOLIS, PERSEPOLIS, ''];
+const SAME = 'Take only the time machine and the boy from the reference image, they look exactly the same. The background is completely new, nothing of the background of the reference image is left. The boy is clearly seen in front, only one boy.';
+const look = (t) => LOOK[t.look ?? 0][1];
 
-/** One picture first: the hero and the machine, so that they look the same in every shot. */
-export const heroPrompt = (pr) =>
-  `Reference picture on a plain light grey background. ${get(pr, 'style')}. Full body: ${get(pr, 'who')}, standing next to ${MACHINE}. Soft even light. No text.`;
+/** What AI 1 gets for the machine (i = -1) or a scene. */
+export const wishOf = (t, i) => (i < 0
+  ? `ماشین زمان: ${t.mach}. قهرمان: ${t.hero}. هر دو کنارِ هم وایسادن، کامل پیدا هستن، توی یه استودیوی خالی.`
+  : `قهرمان: ${t.hero}. ماشین زمان: ${t.mach}. صحنه (${SCENE[i].t}): ${t.shots[i].w}`);
 
-export function shotPrompts(pr) {
-  const who = get(pr, 'who');
-  const look = `Style: ${get(pr, 'style')}.`;
-  const same = 'Use the reference picture: hero and machine look exactly the same.';
-  return [
-    ['صحنه‌ی ۱: سوار شدن', `${look} A cosy workshop at night with a green wall and a wooden floor. The hero, ${who}, climbs into ${MACHINE}, sits down and presses a big red button. The rings begin to turn, the lamp glows brighter, tools shake on the shelf. Camera: slow push-in. Sound: a rising electric hum, rattling tools. ${same} ${END}`],
-    ['صحنه‌ی ۲: تونل زمان', `${look} The time machine races through a swirling tunnel of turquoise and golden light, tumbling gently; old clocks and calendar pages fly past. Through the round window we see the hero holding on tight. Camera: follows from the front. Sound: whooshing wind, fast ticking clocks. ${same} ${END}`],
-    ['صحنه‌ی ۳: رسیدیم!', `${look} Place: ${get(pr, 'where')}. The time machine lands with a bounce and a cloud of dust. The hero, ${who}, hops out and ${get(pr, 'does')}. Camera: ${get(pr, 'cam')}. Sound: a soft thud, distant voices, wind. Historically accurate clothes and buildings, nothing modern except the hero and the machine. ${same} ${END}`],
-    ['صحنه‌ی ۴: برگشت', `${look} Back in the same cosy workshop. The time machine appears in a flash of light and lands softly. The hero, ${who}, climbs out covered in dust, puts a small clay souvenir on the shelf, turns to the camera and gives a thumbs-up. Camera: slowly moves back. Sound: hum fading out, one last tick of a clock. ${same} ${END}`],
-  ];
-}
+/** The whole order for the painter: AI 1's sentence, the place, the same hero, the look. */
+export const orderOf = (t, i, en, same = false) => [en, i < 0 ? 'Full view of the time machine with the boy standing next to it, both complete in the picture, in an empty film studio with a plain dark teal backdrop and warm spotlights.' : `${PLACE[i]} ${same ? SAME : ''}`, look(t), 'Wide 16:9 picture, no text, no letters.'].join('. ').replace(/\.[.\s]*\./g, '.').replace(/\s+/g, ' ').trim();
 
-export const WAY = {
-  tools: { t: 'بهترین‌ها کدومن؟', li: ['فیلم: Google Flow با مدل Omni Flash', 'عکس: Nano Banana', 'قصه و برنامه: Claude یا Gemini', 'صدا: خودت! از همه بهتره'] },
-  steps: { t: 'فیلم در پنج قدم', li: ['قصه رو بگو: کی، کجا، چی می‌شه', 'یه عکس از قهرمان و ماشین بساز', 'چهار صحنه‌ی ۸ ثانیه‌ای بساز', 'صحنه‌ها رو پشت هم بچسبون', 'یاسین قصه رو تعریف می‌کنه، صداش رو بذار روش'] },
-  own: { t: 'هوش مصنوعیِ خودمون', li: ['پله‌ی ۱: مغز کوچیک، از صفر. همین امروز!', 'پله‌ی ۲: یه مغز آماده که دستورش رو ما می‌نویسیم', 'پله‌ی ۳: برنامه‌ای که قصه می‌گیره و خودش صحنه‌ها رو سفارش می‌ده'] },
-  safe: { t: 'چهار تا قانون', li: ['عکس واقعی خودت رو نده، قهرمان نقاشی‌شده بساز', 'اسم مدرسه و آدرس رو ننویس', 'حرف‌های تاریخی‌ش رو چک کن، گاهی چرت می‌گه', 'به معلمت بگو با هوش مصنوعی ساختی'] },
-};
+/** The same order for copying into Gemini: it understands the Persian words itself. */
+export const copyOrder = (t, i) => `Make one picture, 16:9. ${orderOf(t, i, `The scene, told in Persian by the young director: «${i < 0 ? `${t.mach || '…'}، ${t.hero || '…'}` : t.shots[i].w || '…'}»`)}${i < 0 ? '' : ` Hero: «${t.hero}». Time machine: «${t.mach}».`}`;
+/** For Google Flow: the finished picture starts to move. */
+const MOVE = ['The lamp of the machine lights up, steam rises, the hero climbs in. Slow push-in.', 'The machine races through the tunnel and tumbles a little, clocks fly past. The camera follows from the front.', 'Dust settles, the hero steps out and looks around, people turn their heads. Slow crane up.', 'The people react with surprise, the hero laughs. Gentle handheld camera.', 'Morning light grows, the hero waves into the camera. The camera slowly moves back.'];
+export const moveOrder = (t, i) => `Animate this picture, 8 seconds. ${look(t)}. ${MOVE[i]} Everybody keeps the same face, clothes and size. Sound: fitting noises only, no speech. No text.`;
+
+const FACTS = 'چیزهایی که مطمئنی: ساختنِ تخت جمشید حدود ۲۵۰۰ سال پیش به دستورِ داریوش شروع شد و پسرش خشایارشا ادامه داد. نزدیکِ شیراز و مرودشته. تالارِ آپادانا ۷۲ ستون داشت، هر کدوم حدود ۲۰ متر، و ۱۳ تاش هنوز سرپاست. روی لوح‌های گِلی حسابِ جیره‌ی کارگرها رو می‌نوشتن. اسکندر آتیشش زد.';
+/** The brain: nothing but a good instruction. Yasin writes the important part himself. */
+export const brainOrder = (t) => [
+  `تو مغزِ یه ماشین زمان هستی و اسمت «${t.bot || 'بی‌اسم'}»ه. سازنده‌ت یاسینه، یه پسرِ ده‌ساله‌ی ایرانی.`,
+  t.mach ? `شکلِ ماشینت: ${t.mach}.` : '',
+  `شخصیتت: ${KIND[t.kind ?? 0][1]}.`,
+  t.rules.length ? `قانون‌هایی که یاسین نوشته و همیشه رعایت می‌کنی:\n${t.rules.map((r, i) => `${i + 1}. ${r}`).join('\n')}` : '',
+  FACTS,
+  'فارسیِ خودمونی و ساده حرف بزن، حداکثر سه جمله‌ی کوتاه، بدون ایموجی و علامتِ ستاره. اگه از چیزی مطمئن نیستی، بگو نمی‌دونم. حرفت همیشه مناسبِ بچه‌ها باشه. آدرس، شماره و رمز نپرس.',
+].filter(Boolean).join('\n');

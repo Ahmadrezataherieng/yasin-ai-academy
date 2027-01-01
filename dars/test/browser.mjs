@@ -24,6 +24,7 @@ const watch = (page, name) => {
 const laptop = await browser.newContext({ viewport: { width: 1366, height: 700 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const mobile = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
 
+await laptop.addInitScript(() => (window.DARS_AI = '/no-ai')); // the real painter stays out of it
 const teacher = await laptop.newPage();
 watch(teacher, 'teacher');
 await teacher.goto(`${base}#teacher&relay=${relay}`);
@@ -57,44 +58,14 @@ async function same(label) {
 const press = (page, action) => page.locator(`[data-act='${JSON.stringify(action)}']`).first().dispatchEvent('click');
 const next = () => teacher.keyboard.press('ArrowLeft');
 
-// ---- the call starts with the time machine; the green button (Enter) leads through it ----
+// ---- the call starts with the time machine (played by test/film.mjs); there the phone may press at once ----
 await same('t-hello');
-assert.equal(await teacher.evaluate(() => window.dars.hub.state.lesson), 'time');
-const titles = [];
-for (let i = 0; i < 60; i++) {
-  const { lesson, t } = await teacher.evaluate(() => window.dars.hub.state);
-  if (lesson === 'box') break;
-  const title = await teacher.locator('.speech h2').first().textContent();
-  if (titles.at(-1) !== title) titles.push(title);
-  if (title === 'فیلم در پنج قدم') {
-    await teacher.locator('[data-text="1"]').click();
-    assert.match(await teacher.evaluate(() => navigator.clipboard.readText()), /cosy workshop/);
-    await same('t-steps');
-  }
-  if (title === 'امتحانش کنیم') {
-    await teacher.fill('.do [name="v"]', 'یه فیل گنده');
-    await teacher.keyboard.press('Enter');
-    await teacher.waitForFunction(() => window.dars.hub.state.t.ask === 'یه فیل گنده');
-    await same('t-ask');
-  }
-  const open = ['where', 'who', 'does', 'cam', 'style'].find((k) => t.pr[k] === undefined);
-  if (title.startsWith('کارگردانی')) await press(teacher, { type: 't.pick', k: open, i: 0 });
-  else await teacher.keyboard.press('Enter');
-  if (title === 'رسیدیم تخت جمشید') {
-    // out of turn the phone does nothing, in its turn it builds
-    await press(phone, { type: 't.do', v: 'bull' });
-    await new Promise((r) => setTimeout(r, 300));
-    assert.equal(await teacher.evaluate(() => window.dars.hub.state.t.m.no), 0);
-    await press(teacher, { type: 'turn' });
-    await phone.waitForFunction(() => window.dars.show.state.turn);
-    await press(phone, { type: 't.do', v: 'bull' });
-    await teacher.waitForFunction(() => window.dars.hub.state.t.m.no === 1);
-    await press(teacher, { type: 'turn' });
-  }
-  if (title === 'صحنه آماده‌ست') await same('t-film');
-}
-console.log('ok', titles.length, 'beats of the time machine');
-assert.equal(await teacher.evaluate(() => window.dars.hub.state.lesson), 'box');
+const now = () => teacher.evaluate(() => window.dars.hub.state);
+assert.equal((await now()).lesson, 'time');
+assert.equal((await now()).turn, true);
+await teacher.selectOption('.which', 'box');
+await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'box');
+assert.equal((await now()).turn, false);
 await same('1-shut');
 await press(show, { type: 'open' });
 await same('1-open');

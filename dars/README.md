@@ -22,25 +22,21 @@ npx wrangler dev -c relay/wrangler.jsonc --port 8787   # local relay, then:
 node relay/relay.test.mjs && node test/browser.mjs     # three windows at once
 node test/follow.mjs                                   # does the phone always follow?
 node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments
-node test/time-pictures.mjs /tmp/pic 390 780           # the same for the time machine
+node test/film.mjs /tmp/pic [pictures for the painter]  # the time machine film: three windows, made-up painter and microphone
 ```
 
 Every build carries its time as a version (`build.mjs`). A phone or show window that is older than the teacher window renews itself; an older teacher window gets a button. If two teacher windows are open, the one that is used leads.
 
-## The time machine (`src/time/`)
+## The time machine film (`src/time/`)
 
-A second lesson in the same page: `state.lesson` is `'box'` or `'time'`, everything of the time machine lives in `state.t` and its actions start with `t.`.
+The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).
 
-| File | What |
-|---|---|
-| `state.js` | screens, jobs in the four times, choices of the director, actions |
-| `mind.js` | a real, tiny word classifier (softmax) that learns from eight examples on every device |
-| `kit.js`, `machine.js`, `places.js`, `stage.js` | the 3D world: machine and hero, five places, flight, camera, the 26 second film |
-| `film.js` | titles and look of the film, sound made in code, saving it as a video |
-| `words.js`, `script.js` | words on the screen and the English prompts; exact words for the teacher, notes |
-| `panel.js`, `teach.js` | buttons in the show and in the teacher window |
-
-`#solo&lesson=time` opens the lesson alone. A fresh teacher window starts with it.
+- `state.js` reducers and the plan of the film · `words.js` everything that is asked, all prompts and the orders to copy · `panel.js` words in the show · `teach.js`, `script.js` the teacher's buttons, exact words and notes · `scenes.js` five scenes painted in code (used when there is no AI picture) · `film.js` draws the film for a moment T, its music, and the recorder · `stage.js` big picture and strip · `voice.js` microphone · `sheet.js` page for school.
+- The painter is the Worker `yasin-film` (`film/`) at `/ai`, at most 24 pictures a day for everybody, tests too. Only the teacher window calls it (`src/studio.js`); `window.DARS_AI` names another address. If it fails or the day is used up: ready scenes, a photo of a drawing on paper, or a picture or clip from the laptop (button, drop, paste).
+- Pictures and voices are not in the state, only their ids. `src/media.js` keeps them in IndexedDB and sends them in pieces through the relay as messages that it does not store; a window that misses one asks for it.
+- The hero is always a drawn figure made from Yasin's words, never from a photo of him.
+- In this lesson the phone may press from the start (`turn`), when it is left that is switched off again.
+- Tests: `test/time.test.mjs`, `test/film.mjs`.
 
 ## Zero and one (`src/bits/`)
 
