@@ -7,7 +7,7 @@ import { SHIELDS, START, TONES, reply } from './botmind.js';
 const MOST = 20;
 const isBot = (b) => typeof b?.name === 'string' && TONES.some((t) => t.id === b.tone) && Array.isArray(b.cards) && b.cards.every((c) => typeof c?.q === 'string' && typeof c?.a === 'string') && typeof b.shields === 'object' && b.shields;
 
-export function botStudio(box, { sound }) {
+export function botStudio(box, { sound, made = () => {} }) {
   const old = kept('bot');
   let bot = isBot(old) ? old : structuredClone(START);
   let tab = 'talk';
@@ -69,6 +69,7 @@ export function botStudio(box, { sound }) {
     note = `کارتِ ${fa((edit.i < 0 ? bot.cards.length - 1 : edit.i) + 1)} رفت توی مغزش. حالا ازش بپرس!`;
     edit = null;
     sound.play('good');
+    made();
     save();
     draw();
   });

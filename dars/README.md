@@ -116,7 +116,7 @@ Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, it
 
 ## Studios B (`src/lab2/`)
 
-Four pages inside the frame of `src/lab/frame.js` (`#lab=draw`, `bot`, `filter`, `game`), for Yasin alone, without the teacher. Each exports `open(box, { sound })` and returns a function that stops everything. Nothing is sent anywhere; drawings, bot, filter and code stay in the browser (`dars-lab2-*`), photos are never kept.
+Four pages inside the frame of `src/lab/frame.js` (`#lab=draw`, `bot`, `filter`, `game`), for Yasin alone, without the teacher. Each exports `open(box, { sound, made })` and returns a function that stops everything; `made()` (optional) is called when he has really made something: a trained model, a card, a solved job, a won game. Nothing is sent anywhere; drawings, bot, filter and code stay in the browser (`dars-lab2-*`), photos are never kept.
 
 - `draw.js` the model maker: 2 to 5 names, drawn or from the camera, percent live. `net.js` is a real network with back-propagation; the line is its real error, the exam asks only about examples that a second network never saw.
 - `bot.js`, `botmind.js` the chatbot: shields first, then the cards. An answer names the card and the words of the question that stand on it; no invented percent. Without the shield "I do not know" it glues two cards together and says so.

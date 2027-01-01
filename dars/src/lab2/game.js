@@ -12,7 +12,7 @@ const NAMES = {
   speed: ['تندی', 1, 15, 1], size: ['اندازه', 20, 160, 10], every: ['چند قدم یه‌بار', 5, 120, 5], goal: ['برد با چند امتیاز', 1, 50, 1], seconds: ['چند ثانیه وقت', 5, 120, 5],
 };
 
-export function gameStudio(box, { sound }) {
+export function gameStudio(box, { sound, made = () => {} }) {
   const old = kept('game');
   let which = GAMES.find((x) => x.id === old?.which) ?? GAMES[0];
   const codes = Object.fromEntries(GAMES.map((x) => [x.id, typeof old?.codes?.[x.id] === 'string' ? old.codes[x.id].slice(0, 20000) : x.code]));
@@ -80,6 +80,7 @@ export function gameStudio(box, { sound }) {
       picture(d) {
         now = d;
         d.sounds.forEach((s) => sound.play(s));
+        if (d.end === 'win') made();
         if (d.end) (state = d.end), run.stop(), sound.play(d.end === 'win' ? 'good' : 'bad');
         paint();
       },

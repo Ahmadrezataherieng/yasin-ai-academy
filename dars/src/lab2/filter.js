@@ -29,7 +29,7 @@ const SCENES = {
   },
 };
 
-export function filterStudio(box, { sound }) {
+export function filterStudio(box, { sound, made = () => {} }) {
   const old = kept('filter');
   const safe = Array.isArray(old?.k) && old.k.length === 9 && old.k.every((v) => Number.isInteger(v) && Math.abs(v) <= MOST);
   let k = safe ? old.k : READY[0].k.slice();
@@ -75,7 +75,7 @@ export function filterStudio(box, { sound }) {
     ui.el.querySelectorAll('[data-do=ready]').forEach((b) => b.classList.toggle('on', b.dataset.v === ready?.id));
     ui.$('[data-what]').textContent = ready?.text ?? 'این فیلترِ خودته!';
     ui.$('[data-note]').textContent = note;
-    JOBS.forEach((j, i) => { if (!done.has(i) && j.ok(k)) done.add(i), sound.play('good'); });
+    JOBS.forEach((j, i) => { if (!done.has(i) && j.ok(k)) done.add(i), sound.play('good'), made(); });
     ui.$('[data-jobs]').innerHTML = JOBS.map((j, i) => `<div class="job ${done.has(i) ? 'ok' : ''}"><i>${done.has(i) ? '✓' : fa(i + 1)}</i>${j.text}</div>`).join('');
     keep('filter', { k, done: [...done] });
     paint();

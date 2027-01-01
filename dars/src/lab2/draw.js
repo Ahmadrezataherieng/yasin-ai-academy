@@ -11,7 +11,7 @@ const ENOUGH = 3;
 const FULL = 40; // examples of one name
 const fresh = (names) => ({ kinds: names.map((name) => ({ name, list: [] })), model: null, stale: false });
 
-export function drawStudio(box, { sound }) {
+export function drawStudio(box, { sound, made = () => {} }) {
   const old = kept('draw');
   const good = Array.isArray(old) && old.length >= 2 && old.length <= MOST && old.every((k) => typeof k?.name === 'string' && Array.isArray(k.list) && k.list.every(isPacked));
   const sets = { pen: fresh(['سیب', 'ماهی', 'ستاره']), cam: fresh(['دستِ باز', 'مشت', 'هیچی']) };
@@ -138,6 +138,7 @@ export function drawStudio(box, { sound }) {
       training = null;
       here.model = { net: mine.net, curve: mine.curve, exam: exam(groups, eyes) };
       here.stale = false;
+      made();
       const mark = here.model.exam;
       note = mark ? `امتحان با ${fa(mark.all)} تا نمونه که ندیده بود: ${fa(mark.right)} تا درست.${mark.right < mark.all * 0.75 ? ' نمونه‌ی بیشتر و جورواجورتر بهش بده.' : ''}` : 'یاد گرفت! از هر اسم ۴ تا نمونه داشته باشه، امتحانِ واقعی هم می‌گیرم.';
       sound.play('good');
