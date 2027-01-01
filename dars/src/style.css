@@ -1,3 +1,5 @@
+@import "./lab/lab.css";
+@import "./lab2/lab2.css";
 /* Bright by default. Every lesson has one colour of its own: --pane (the page), --btn (buttons, white text on it),
    --hot (big words) and --cool (small notes). Dark is only what is a real screen or a lamp board. */
 :root {
