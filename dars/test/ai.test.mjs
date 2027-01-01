@@ -32,7 +32,7 @@ test('the green button leads through the whole lesson', () => {
     versions = Math.max(versions, s.a.ver);
     const beat = check(s);
     const next = reduce(s, beat.next.action);
-    if (next.lesson === 'talk') break; // the last moment leads to the next lesson
+    if (next.lesson === 'ways') break; // the last moment leads to the next lesson
     assert.notEqual(next, s, `stuck at «${beat.title}»`);
     s = next;
   }

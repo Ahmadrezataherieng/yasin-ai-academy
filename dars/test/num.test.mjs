@@ -27,14 +27,14 @@ test('the green button leads through the whole lesson, without a dead end', () =
   for (let i = 0; i < 120; i++) {
     screens.add(s.s);
     beat = check(s);
-    if (!beat.next) break;
+    if (!beat.next || beat.next.action.type === 'lesson') break;
     const before = s;
     s = reduce(s, beat.next.action);
     assert.notEqual(s, before, `${beat.title}: the button does nothing`);
   }
   assert.equal(screens.size, NUM_SCREENS.length);
   assert.equal(NUM_NOTES.length, NUM_SCREENS.length);
-  assert.ok(!beat.next && s.n.id !== null, 'it ends with his card');
+  assert.ok(beat.next.action.id === 'see' && s.n.id !== null, 'it ends with his card and leads on');
 });
 
 test('every button that is shown does something', () => {

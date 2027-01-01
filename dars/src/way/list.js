@@ -2,14 +2,14 @@
 //
 // ADD YOUR LESSON OR STUDIO HERE, in the block of your part (one line each):
 //   id     name of the lesson in LESSONS (state.js), or any name for a studio
-//   lab    only for a studio: the address after the #, for example 'lab=gates'
+//   lab    only for a studio: the address after the #, for example 'lab=gates'; its picture is the icon of the studio
 //   pic    a picture from way/pics without .webp (ch01 … ch14, hero)
 //   t      name on the map, at most 16 letters
 //   learn  what he learned, one quiet sentence for the school sheet (no full stop)
 //   did    optional: (state) => true as soon as he has made the thing himself. This is the third star.
 //          Without it the third star comes when every page was open.
 // A lesson that is not in LESSONS yet stays off the map, so lines may be added early.
-// A studio calls `visited(id)` from way/keep.js when it opens and `visited(id, true)` when he has made something.
+// Studios get their stars from lab/frame.js: one for opening, two for half of the tasks, three for all of them or for his own work.
 // Questions for the big quiz: way/questions.js, with the same id.
 
 const PC = [
@@ -20,34 +20,41 @@ const PC = [
 ];
 
 const LEARN = [
+  { id: 'see', pic: 'ch02', t: 'چشمِ کامپیوتر', learn: 'این‌که کامپیوتر سیب و گربه را فقط به شکلِ عدد می‌بیند' },
   { id: 'ai', pic: 'ch03', t: 'هوشِ خودم', learn: 'آموزش دادنِ یک هوش مصنوعیِ واقعی با مثال، و پیدا کردنِ خطاهایش', did: (s) => !!s.a.g },
-  // part 5, src/learn/
+  { id: 'ways', pic: 'ch06', t: 'سه راهِ یادگیری', learn: 'یادگیری با جواب، بدونِ جواب، و با جایزه (سه روشِ یادگیریِ ماشین)' },
+  { id: 'fair', pic: 'ch12', t: 'رباتِ منصف', learn: 'این‌که نمونه‌های ناقص باعثِ قضاوتِ نادرست می‌شوند (سوگیری)' },
+  { id: 'over', pic: 'ch13', t: 'حفظ یا فهم؟', learn: 'فرقِ حفظ کردن و فهمیدن در یادگیریِ ماشین، و امتحان با نمونه‌ی تازه' },
+  { id: 'net', pic: 'ch04', t: 'شبکه‌ی عصبی', learn: 'نورون، وزن و لایه در شبکه‌ی عصبی' },
+  { id: 'eye', pic: 'ch05', t: 'چشمِ ربات', learn: 'این‌که ماشین با فیلترهای کوچک، خط و شکل را در عکس پیدا می‌کند' },
 ];
 
 const WORDS = [
   { id: 'talk', pic: 'ch06', t: 'رباتِ سخنگو', learn: 'این‌که مدلِ زبانی کلمه‌ی بعدی را حدس می‌زند، و چرا ممکن است با اطمینان اشتباه بگوید', did: (s) => s.w.bk.length === 12 },
   { id: 'paint', pic: 'ch08', t: 'روزنامه‌ی عجیب', learn: 'این‌که هوش مصنوعی چطور تصویر می‌سازد، و راهِ تشخیصِ خبر و عکسِ ساختگی', did: (s) => s.p.st },
-  // part 6, src/lang/
+  { id: 'words', pic: 'hero', t: 'نقشه‌ی کلمه‌ها', learn: 'این‌که متن برای مدلِ زبانی به تکه و عدد تبدیل می‌شود و معنی یعنی نزدیکی' },
+  { id: 'heat', pic: 'ch03', t: 'حرارتِ ربات', learn: 'نقشِ شانس در جوابِ مدل، و ارزشِ جوابِ «نمی‌دانم»' },
+  { id: 'bug', pic: 'ch09', t: 'شکارِ باگ', learn: 'پیدا کردنِ خطا در کد: ترتیب، حلقه‌ی بی‌پایان، و روشِ نصف کردن' },
+  { id: 'agent', pic: 'ch10', t: 'رباتِ کاربلد', learn: 'این‌که یک ایجنت با ابزار کار می‌کند و کجا باید اول اجازه بگیرد' },
+  { id: 'zoo', pic: 'ch11', t: 'کدوم هوش؟', learn: 'انتخابِ هوش مصنوعیِ مناسب برای هر کار' },
+  { id: 'safe', pic: 'ch12', t: 'سپرِ من', learn: 'شناختنِ ویدیوی ساختگی، چک کردن از راهِ دوم، و نگه داشتنِ چیزهای خصوصی' },
 ];
 
 const LAB = [
-  // part 3, src/lab/
-  { id: 'gates', lab: 'lab=gates', pic: 'ch02', t: 'سیم و دروازه', learn: 'دروازه‌های منطقیِ AND، OR، NOT و XOR، و جمع کردنِ دو عدد با آن‌ها' },
-  { id: 'cpu', lab: 'lab=cpu', pic: 'ch01', t: 'کامپیوترِ کوچک', learn: 'این‌که پردازنده دستورها را یکی‌یکی از حافظه می‌خواند و اجرا می‌کند' },
-  { id: 'net', lab: 'lab=net', pic: 'ch04', t: 'شبکه‌ی عصبی', learn: 'این‌که شبکه‌ی عصبی با کم کردنِ خطا یاد می‌گیرد' },
-  { id: 'maze', lab: 'lab=maze', pic: 'ch05', t: 'هزارتو', learn: 'یادگیریِ تقویتی: رباتی که با پاداش راه را پیدا می‌کند' },
-
-  // part 4, src/lab2/
-  { id: 'draw', lab: 'lab=draw', pic: 'ch05', t: 'مدل‌ساز', learn: 'آموزش دادنِ یک مدل با نقاشی و دوربین، و سنجیدنِ آن با نمونه‌های ندیده' },
-  { id: 'bot', lab: 'lab=bot', pic: 'ch10', t: 'چت‌بات‌ساز', learn: 'ساختنِ چت‌بات با دانشِ خودش، و گذاشتنِ قانون‌های ایمنی' },
-  { id: 'filter', lab: 'lab=filter', pic: 'ch05', t: 'فیلترساز', learn: 'این‌که کامپیوتر با ۹ عدد لبه‌های تصویر را پیدا می‌کند' },
-  { id: 'game', lab: 'lab=game', pic: 'ch09', t: 'بازی‌ساز', learn: 'خواندن و تغییر دادنِ کدِ جاوااسکریپتِ یک بازی، و پیدا کردنِ خطا' },
-
+  { id: 'lab-gates', lab: 'lab=gates', t: 'دروازه‌ها', learn: 'ساختنِ مدارِ منطقی با دروازه‌های «و»، «یا» و «نه»' },
+  { id: 'lab-cpu', lab: 'lab=cpu', t: 'پردازنده', learn: 'اجرای قدم‌به‌قدمِ دستورها در پردازنده' },
+  { id: 'lab-net', lab: 'lab=net', t: 'شبکه‌ی یادگیر', learn: 'آموزشِ یک شبکه‌ی عصبیِ کوچک با دستِ خودش' },
+  { id: 'lab-maze', lab: 'lab=maze', t: 'هزارتو', learn: 'یاد دادنِ راهِ هزارتو به ربات با جایزه' },
+  { id: 'lab-draw', lab: 'lab=draw', t: 'مدل‌ساز', learn: 'ساختنِ یک مدلِ تشخیصِ نقاشی و سنجیدنِ دقتِ آن' },
+  { id: 'lab-bot', lab: 'lab=bot', t: 'چت‌بات‌ساز', learn: 'ساختنِ یک چت‌بات که فقط دانسته‌های خودش را می‌گوید' },
+  { id: 'lab-filter', lab: 'lab=filter', t: 'فیلترساز', learn: 'تغییرِ عکس با فیلترِ سه در سه' },
+  { id: 'lab-game', lab: 'lab=game', t: 'بازی‌ساز', learn: 'تغییر دادنِ کدِ واقعیِ یک بازی' },
 ];
 
 const END = [
   { id: 'duel', pic: 'ch11', t: 'دوئلِ بزرگ', learn: 'به کار بردنِ همه‌ی درس‌ها در یک مسابقه‌ی عملی، و ساختنِ سؤال برای دیگران', did: (s) => s.d.won },
-  { id: 'way', s: 1, pic: 'ch14', t: 'آزمونِ بزرگ', learn: '' },
+  { id: 'quiz', lesson: 'way', s: 1, pic: 'ch10', t: 'آزمونِ بزرگ', learn: '' },
+  { id: 'papers', lesson: 'way', s: 2, pic: 'ch14', t: 'گواهی‌نامه', learn: '' },
 ];
 
 /** The lands of the map, in the order of the way. `short` is the heading on the school sheet. */

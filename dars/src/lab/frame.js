@@ -19,6 +19,7 @@
 // A studio that brings its own page is { id, name, note, icon, open(box) } instead: it gets the bar on top and
 // an empty box, and returns a function that stops everything.
 import { STUDIOS } from './studios.js';
+import { visited } from '../way/keep.js';
 import { fa, Sound } from '../util.js';
 
 const store = {
@@ -39,6 +40,14 @@ const starKey = (id) => `dars-lab-stars-${id}`;
 
 /** Which tasks are done, for the shelf and for the map: { gates: [0, 2], … } */
 export const labStars = () => Object.fromEntries(STUDIOS.map((s) => [s.id, store.get(starKey(s.id), []).filter((i) => i < s.tasks.length)]));
+
+/** The stars of the map: one for opening, two for half of the tasks, three for all. */
+const level = (s, done) => (done && done >= s.tasks.length ? 3 : done && done * 2 >= s.tasks.length ? 2 : 1);
+/** Before the map opens: tasks that were done earlier count too. */
+export function countStars() {
+  const stars = labStars();
+  for (const s of STUDIOS) if (stars[s.id].length) visited(s.id, level(s, stars[s.id].length));
+}
 
 const sound = new Sound();
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>';
@@ -63,6 +72,7 @@ function open(root, studio) {
   document.title = studio.title;
   root.className = `lab open ${studio.open ? 'plain' : ''}`;
   root.dataset.studio = studio.id;
+  visited(studio.id);
   if (studio.open) return openPlain(root, studio);
   root.innerHTML = `${bar(studio)}
     <div class="view" dir="ltr"></div>
@@ -103,6 +113,7 @@ function open(root, studio) {
       if (done.includes(at)) return;
       done = [...done, at];
       store.set(starKey(studio.id), done);
+      visited(studio.id, level(studio, done.length));
       sound.play('good');
       dots();
     },
@@ -170,7 +181,7 @@ function openPlain(root, studio) {
     if (loud) loud.classList.toggle('off', !(sound.on = !sound.on));
   };
   root.querySelector('[data-sound]').classList.toggle('off', !sound.on);
-  const stop = studio.open(root.querySelector('.box'), { sound });
+  const stop = studio.open(root.querySelector('.box'), { sound, made: () => visited(studio.id, 3) });
   window.dars = { lab: { studio } };
   return () => {
     stop?.();

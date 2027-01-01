@@ -176,3 +176,13 @@ Six lessons of five or six screens: `see` (what 1, an apple and a cat are for a 
 - Tests: `test/learn.test.mjs`; pictures and a check for too much text: `test/learn-pictures.mjs`.
 
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `names.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).
+
+## The way (`src/way/`)
+
+`state.lesson === 'way'`, the first page of a call; its state is `state.m`, actions start with `m.`. Three screens: `map` (lands with stops, stars, points), `quiz` (the big quiz), `papers` (certificate from his brother, sheet for school).
+
+- `list.js` is the one list of all lessons and studios: map, stars, quiz and school sheet come from it. `questions.js`: the tasks of the quiz; only lessons he was in are asked, at most 24.
+- `state.g` holds what he reached. It outlives every lesson (`reduce` in `src/state.js`) and is kept in the teacher's browser (`keep.js`, `dars-way`). Studios write their stars into `dars-labs`; a phone brings its own along when the map is open.
+- `paper.js` draws both pages and makes the PDF. They only say what he really finished. The beads around the seal are his first name in UTF-8.
+- `desk.js`: full names and signature stay in `localStorage` of the laptop (`dars-names`). They are never in the state, so they reach neither relay nor phone nor this public repository; `test/way.mjs` checks it.
+- Tests: `test/way.test.mjs`, `test/way.mjs` (three windows, a real finger, both files; about 30 s), pictures: `test/way-pictures.mjs`.
