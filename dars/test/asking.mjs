@@ -47,7 +47,9 @@ for (const [width, height] of [[390, 740], [360, 640], [412, 915]]) {
       await phone.tap('.tiles.one .btn');
       await teacher.waitForFunction(() => window.dars.hub.state.d.q.length && !document.querySelector('.never'));
       await teacher.evaluate(() => window.dars.hub.dispatch({ type: 'd.guess', i: 0 }));
-      await phone.tap('[data-p="d.on-"]'); // the answer has a screen of its own
+      await phone.waitForSelector('[data-p="d.on-"]');
+      await phone.waitForTimeout(400);
+      await phone.tap('[data-p="d.on-"]');
       await phone.waitForSelector('.tiles.one');
       if (process.argv[2]) await phone.waitForTimeout(1500), await phone.screenshot({ path: `/tmp/ask-${width}.png` });
     } else await phone.evaluate(() => document.querySelector('[data-p="d.more-"]').click());
