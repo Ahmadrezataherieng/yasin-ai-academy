@@ -4,6 +4,7 @@ import { initial, reduce, forPhones, GUEST_ACTIONS } from '../src/state.js';
 import { BITS_SCREENS, GOALS, NAME, goalOf, over, wallOf } from '../src/bits/state.js';
 import { ABC, letterCode, letterOf, numberOf, plain, readLetter, wordAt } from '../src/bits/letters.js';
 import { bitsBeat, BITS_NOTES } from '../src/bits/script.js';
+import { coachOf } from '../src/panel/coach/index.js';
 import { bitsPanel } from '../src/bits/panel.js';
 import { bitsControls } from '../src/bits/teach.js';
 
@@ -15,7 +16,7 @@ const go = (name) => ({ type: 'go', s: BITS_SCREENS.indexOf(name) });
 function check(s) {
   const beat = bitsBeat(s);
   assert.ok(beat.title && beat.say.length);
-  for (const text of [bitsPanel(s, 'show'), bitsPanel(s, 'phone'), bitsControls(s), beat.title, ...beat.say, ...(beat.hear ?? []).flat(), beat.next?.label ?? '']) assert.ok(typeof text === 'string' && !/undefined|NaN|\[object|null/.test(text), text);
+  for (const text of [...Object.values(coachOf(s, BITS_SCREENS[s.s], beat)).filter((x) => x !== undefined), bitsPanel(s, 'show'), bitsPanel(s, 'phone'), bitsControls(s), beat.title, ...beat.say, ...(beat.hear ?? []).flat(), beat.next?.label ?? '']) assert.ok(typeof text === 'string' && !/undefined|NaN|\[object|null/.test(text), text);
   assert.ok(JSON.stringify({ k: 'state', v: 999999999, ver: 1799999999, state: forPhones(s) }).length < 3950);
   return beat;
 }
@@ -44,7 +45,7 @@ test('the green button leads through the whole lesson', () => {
     assert.ok(action, `no way on at «${beat.title}»`);
     const next = reduce(s, action);
     assert.notEqual(next, s, `stuck at «${beat.title}»`);
-    ended = next.lesson === 'ai'; // the last moment leads to the next lesson
+    ended = next.lesson === 'num'; // the last moment leads to the next lesson
     if (!ended) s = next;
   }
   assert.ok(ended && s.b.msg === 'سلام مامان' && screens.size === 5 && BITS_NOTES.length === 5);
