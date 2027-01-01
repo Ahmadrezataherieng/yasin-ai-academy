@@ -101,6 +101,7 @@ export function teacher(root, hub) {
         <button class="chip" data-open><i></i><span>مانیتور بزرگ رو باز کن</span></button>
         <button class="chip" data-copy><i></i><span>کپی لینک یاسین</span></button>
         <span data-slot="share"></span>
+        <button class="chip" data-drawer="locks" aria-expanded="false" title="کدوم درس و کدوم استودیو برای یاسین باز باشه">قفل‌ها</button>
         <button class="chip" data-drawer="guide" aria-expanded="false">راهنما</button>
         <button class="chip help" data-drawer="help" aria-expanded="false">کمک</button>
       </div>
@@ -469,6 +470,8 @@ export function teacher(root, hub) {
     const now = String(g.lock ?? '');
     if (locked === now && $('[data-locks]').firstChild) return;
     locked = now;
+    const shutNow = landsOf(LESSONS).flatMap((land) => land.stops).filter((x) => canLock(x) && isLocked(x.id, g)).length;
+    $('.links [data-drawer="locks"]').textContent = shutNow ? `قفل‌ها: ${fa(shutNow)}` : 'قفل‌ها';
     $('[data-locks]').innerHTML = landsOf(LESSONS).map((land) => {
       const stops = land.stops.filter(canLock);
       const open = stops.some((x) => !isLocked(x.id, g));

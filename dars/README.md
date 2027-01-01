@@ -209,7 +209,7 @@ A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `
 
 When the relay says that the teacher window is gone, Yasin's phone opens the studios by itself over the lesson (5 s after a cold start, 12 s in the middle of a call) and goes back by itself when the teacher window is there again. Lessons stay for the call.
 
-- **Locks**: map page of the teacher window, «قفلِ درس‌ها و استودیوها». `state.g.lock` = ids of `way/list.js`, action `m.lock`, kept with the stars. The phone keeps the closed studios in `dars-locks`, so they stay closed without a call. A closed lesson has a lock on the map and «next lesson» skips it; the list on top still opens it.
+- **Locks**: «قفل‌ها» at the top of every teacher page, with the number of what is locked. `state.g.lock` = ids of `way/list.js`, action `m.lock`, kept with the stars. The phone keeps the closed studios in `dars-locks`, so they stay closed without a call. A closed lesson has a lock on the map and «next lesson» skips it; the list on top still opens it.
 - **The question from last time**: `state.m.re`, actions `m.recap`, `m.skip`. Offered once when a call starts with stars from an earlier one; about the lesson he finished last (`state.g.last`), another question each time (`state.g.re`).
 - **Help when he is stuck**: `src/panel/stuck.js`, one line per page, shown only in the teacher window after a minute without any change while he may press. A new page needs its line there.
 - **Only this lesson from the start**: `{ type: 'reset', one: true }`; also takes the stars of this lesson, never those of others.

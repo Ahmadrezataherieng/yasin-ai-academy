@@ -48,7 +48,7 @@ await phone.tap('[data-p^="m.next"]');
 await phone.waitForSelector('.land');
 
 // closed for him
-await teacher.click('.do [data-drawer="locks"]');
+await teacher.click('.links [data-drawer="locks"]');
 await teacher.click('[data-lock="lab-cpu"]');
 await teacher.click('[data-lock="time"]');
 await teacher.waitForSelector('[data-lock="time"][aria-pressed="false"]');
