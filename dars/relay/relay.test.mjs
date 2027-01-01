@@ -11,7 +11,8 @@ function open(query, path = '/live') {
   ws.binaryType = 'arraybuffer';
   const box = [];
   const waiting = [];
-  ws.onmessage = (e) => (waiting.length ? waiting.shift()(e.data) : box.push(e.data));
+  ws.hosts = []; // is the teacher there? Kept apart from the rest
+  ws.onmessage = (e) => String(e.data).startsWith('{"k":"host"') ? ws.hosts.push(JSON.parse(e.data).on) : (waiting.length ? waiting.shift()(e.data) : box.push(e.data));
   ws.next = () =>
     box.length ? Promise.resolve(box.shift())
       : new Promise((ok, no) => { waiting.push(ok); setTimeout(() => no(new Error('no message')), 4000); });
@@ -39,6 +40,18 @@ const poll = await (await fetch(`${base}/state?room=${room}`)).json();
 assert.equal(JSON.parse(poll.state).state.s, 2);
 guest.send('ping');
 assert.equal(await guest.next(), 'pong');
+// a phone without live lines counts, and it can press
+assert.equal(poll.host, true);
+await fetch(`${base}/state?room=${room}&id=poll1`);
+assert.deepEqual(JSON.parse(await host.next()), { k: 'guests', n: 2 });
+await fetch(`${base}/say?room=${room}`, { method: 'POST', body: '{"k":"act","a":{"type":"x"}}\n{"k":"state","v":9}\nrubbish\n{"k":"seen","v":1}' });
+assert.equal(JSON.parse(await host.next()).a.type, 'x');
+assert.equal(JSON.parse(await host.next()).k, 'seen', 'a phone cannot send a page');
+assert.equal((await fetch(`${base}/state?room=${room}`, { method: 'POST' })).status, 405);
+const back = await open('&id=poll1'); // its live line is back: still one phone, not two
+assert.deepEqual(JSON.parse(await host.next()), { k: 'guests', n: 2 });
+back.close();
+assert.deepEqual(JSON.parse(await host.next()), { k: 'guests', n: 1 });
 // his computer screen: another pair of sockets in the same room
 await assert.rejects(open('&key=wrong', '/screen'), 'a stranger cannot show a screen');
 const text = async (ws) => JSON.parse(await ws.next());
@@ -63,6 +76,9 @@ screen.close();
 assert.deepEqual(await text(phone), { k: 'off' });
 assert.deepEqual(await text(guest), { k: 'screen', on: false });
 phone.close();
-host.close(); guest.close();
+host.close();
+await new Promise((r) => setTimeout(r, 500));
+assert.deepEqual(guest.hosts, [true, false], 'the phone hears that the teacher window is gone');
+guest.close();
 console.log('RESULT=OK relay');
 process.exit(0);

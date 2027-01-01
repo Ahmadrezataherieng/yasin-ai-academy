@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { initial, reduce, forPhones, GUEST_ACTIONS } from '../src/state.js';
 import { TALK_SCREENS, TRAPS, full, initialTalk, missing, radioCode, readRadio, tidy, wanted } from '../src/talk/state.js';
 import { GO, READY, bookOf, chances, inBook, possible, sentence, showOf, speech, whole } from '../src/talk/mind.js';
+import { SENTENCES, judge, odd, oddOne, repaired } from '../src/talk/sense.js';
 import { talkBeat, TALK_NOTES } from '../src/talk/script.js';
 import { talkPanel } from '../src/talk/panel.js';
 import { talkControls } from '../src/talk/teach.js';
@@ -35,6 +36,8 @@ test('the green button alone leads through the whole lesson', () => {
     if (next) s = reduce(s, next.action);
     else if (s.w.film) s = play(s, { type: 'w.stop', id: s.w.film });
     else if (s.w.trap?.a === null) s = play(s, { type: 'w.vote', v: true });
+    else if (TALK_SCREENS[s.s] === 'talk') s = play(s, { type: 'w.sure', v: i % 2 === 0 });
+    else if (TALK_SCREENS[s.s] === 'sense') s = play(s, { type: 'w.tap', i: 1 });
     else s = play(s, { type: 'w.trap', v: i % 2 === 0 });
   }
   assert.equal(s.lesson, 'paint');
@@ -70,11 +73,69 @@ test('the model counts for real and builds what nobody wrote', () => {
   assert.equal(sentence(s.w, s.w.say), 'معلممون رفت توی یخچال و گل زد');
   assert.equal(s.w.made, 1);
   const before = chances(s.w, 0).find((x) => x.i === 9).p;
-  s = play(s, { type: 'w.like' });
+  s = play(s, { type: 'w.sure', v: false }, { type: 'w.like' });
   assert.ok(chances(s.w, 0).find((x) => x.i === 9).p > before);
   assert.equal(play(s, { type: 'w.like' }), s);
   assert.deepEqual(showOf({ ...s.w, film: 3 })[0], [9, 4, 2]);
   for (const say of showOf({ ...s.w, film: 3 })) assert.ok(!inBook(s.w, say));
+});
+
+const everyday = ['مامان', 'بازار', 'سبزی خرید', 'بابا', 'دانشگاه', 'تحصیل کرد', 'سارا', 'مدرسه', 'درس خوند', 'عمو', 'کمد', 'لباس شو برداشت'];
+const about = (...parts) => judge({ bk: [...parts, ...READY.slice(0, 9)], like: [] }, [0, 1, 2]);
+const mixed = (who, where, did) => judge({ bk: ['x', 'y', 'z', who, 'y', 'z', 'x', where, 'z', 'x', 'y', did], like: [] }, [3, 7, 11]);
+
+test('the smarter robot looks at the whole sentence', () => {
+  const w = { ...initialTalk(), bk: everyday };
+  const says = judge(w, [0, 4, 2]); // the sentence that started this
+  assert.equal(says.kind, 'place');
+  assert.equal(repaired(says), 'مامان رفت توی بازار و سبزی خرید');
+  assert.deepEqual(says.bars.at(-1).slice(0, 2), ['دانشگاه', 0]);
+  assert.ok(says.bars.every(([, p], k) => p <= 1 && (!k || p <= says.bars[k - 1][1])));
+  for (let l = 0; l < 4; l++) assert.equal(judge(w, [0, 1, 2].map((c) => l * 3 + c)).kind, 'fits'); // what he wrote is never called wrong
+  for (const [kind, ...x] of [
+    ['fits', 'مامان', 'سوپر مارکت', 'شیر خرید'], ['fits', 'بابا', 'خانه', 'کتاب خواند'], ['fits', 'علی', 'مدرسه\u200cمون', 'مشق\u200cهاش رو نوشت'],
+    ['fits', 'من', 'دانشگاه', 'خندید'], ['fits', 'سگ', 'حیاط', 'دوید'], ['fits', 'داداشم', 'ورزشگاه آزادی', 'دو تا گل زد'],
+    ['thing', 'بابا', 'یخچال', 'خوابید'], ['thing', 'بابا', 'قابلمه', 'خندید'],
+    ['animal', 'گربه', 'مدرسه', 'دیکته نوشت'], ['animal', 'یه دایناسور', 'حیاط', 'جوک گفت'],
+    ['place', 'من', 'نونوایی', 'شنا کرد'], ['place', 'من', 'بازار', 'دوش گرفت'],
+    ['new', 'من', 'هتل', 'شام خورد'], ['new', 'من', 'مدرسه', 'ویولن زد'], ['new', 'من', 'بازار', 'ماشین خرید'],
+  ]) assert.equal(mixed(...x).kind, kind, x.join(' '));
+  assert.equal(repaired(mixed('گربه', 'استخر', 'ماکارونی پخت')), 'یه آدم رفت توی آشپزخونه و ماکارونی پخت');
+  assert.ok(about('ربات', 'کره\u200cی مریخ', 'چرخید').mine);
+  assert.ok(SENTENCES > 300);
+  // whatever it puts in place of the wrong piece fits
+  for (const bk of [everyday, mine, READY]) for (let i = 0; i < 60; i++) {
+    const x = { ...initialTalk(), bk };
+    const say = oddOne(x, i);
+    const j = judge(x, say);
+    assert.ok(odd(j));
+    if (j.fix) assert.ok(!odd(mixed(j.fix[0] ?? j.who, j.fix[1] ?? j.where, j.did)), repaired(j));
+  }
+});
+
+test('he catches the strange sentence himself, then the smarter robot helps', () => {
+  const pick = [0, 4, 2].map((i) => ({ type: 'w.pick', i }));
+  let s = play(start(), go('book'), ...everyday.map((text) => ({ type: 'w.put', text })), go('talk'), ...pick);
+  assert.match(talkPanel(s, null, null, 'phone'), /جور درمیاد؟/);
+  assert.equal(talkBeat(s).next, null); // Enter does not answer for him
+  s = play(s, { type: 'w.sure', v: false });
+  assert.match(talkPanel(s, null, null, 'phone'), /مچش رو گرفتی/);
+  assert.equal(play(s, { type: 'w.sure', v: true }), s);
+  s = play(s, go('sense'));
+  assert.deepEqual(s.w.odd, [0, 4, 2]);
+  assert.ok(!/بیشتر با/.test(talkPanel(s, null, null, 'phone'))); // first he says it
+  fine(s);
+  s = play(s, { type: 'w.tap', i: 1 });
+  assert.match(talkPanel(s, null, null, 'phone'), /مامان رفت توی بازار و سبزی خرید/);
+  fine(s);
+  const other = play(s, { type: 'w.other' });
+  assert.notDeepEqual(other.w.odd, s.w.odd);
+  assert.equal(other.w.tap, -1);
+  // a book of words it has never read: it says so
+  const strange = play(start(), go('book'), ...Array.from({ length: 12 }, (_, i) => ({ type: 'w.put', text: `زبلق${i}` })), go('sense'), { type: 'w.tap', i: 0 });
+  assert.match(talkPanel(strange, null, null, 'phone'), /بلد نیست/);
+  fine(strange);
+  assert.equal(play(start(), go('sense')).w.odd.length, 3);
 });
 
 test('his voice: one recording for each different piece', () => {

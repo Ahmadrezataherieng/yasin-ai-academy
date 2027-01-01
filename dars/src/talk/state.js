@@ -2,8 +2,9 @@
 // actions (all of them start with "w."). Pure, like ../state.js. Recorded
 // pieces are only names here; the sound travels beside (../media.js).
 import { COLS, GO, LINES, READY, bookOf, dice, inBook, invented, lineOf, nextPiece, slotOf, slotsOf } from './mind.js';
+import { judge, odd, oddOne } from './sense.js';
 
-export const TALK_SCREENS = ['guess', 'book', 'voice', 'talk', 'fake', 'gift'];
+export const TALK_SCREENS = ['guess', 'book', 'voice', 'talk', 'sense', 'fake', 'gift'];
 export const RIDDLES = 2;
 export const TRAPS = 3;
 export const MAX_PIECE = 16; // letters
@@ -13,12 +14,14 @@ export const initialTalk = () => ({
   k: 0, open: false, // half sentences: which one, end shown?
   bk: [], // the book: who, where, did what, who, where, …
   vo: [], rec: -1, // recorded pieces by slot: [name, from, to]; the slot somebody is recording
-  say: [], no: 0, like: [], made: 0, // the sentence he is saying, which try, liked ones, how many so far
+  say: [], no: 0, like: [], made: 0, ok: null, // the sentence he is saying, which try, liked ones, how many so far, does it make sense to him?
+  odd: null, tap: -1, // the strange sentence for the smarter robot, the piece he blames
   ask: false, tn: 0, trap: null, fool: 0, end: false, safe: false, // what it cannot know; traps for the brother
   film: 0, done: 0, gift: false,
 });
-const calm = { rec: -1, say: [], ask: false, film: 0 };
+const calm = { rec: -1, say: [], ok: null, tap: -1, ask: false, film: 0 };
 export function enterTalk(w, screen) {
+  if (screen === 'sense') return { ...w, ...calm, no: w.no + 1, odd: w.odd && odd(judge(w, w.odd)) ? w.odd : oddOne(w, w.no + 1) };
   return { ...w, ...calm, no: w.no + 1, ...(screen === 'guess' ? { k: 0, open: false } : {}), ...(screen === 'fake' ? { trap: null, tn: 0, fool: 0, end: false, safe: false } : {}) };
 }
 /** What survives when somebody visits another lesson in between. */
@@ -56,7 +59,7 @@ export function reduceTalk(w, screen, act) {
     case 'w.undo': {
       if (!on('book') || !w.bk.length) return w;
       const bk = w.bk.slice(0, -1);
-      return { ...w, bk, like: [], vo: w.vo.map((v, i) => (i === GO || i < bk.length ? v : 0)) };
+      return { ...w, bk, like: [], odd: null, vo: w.vo.map((v, i) => (i === GO || i < bk.length ? v : 0)) };
     }
     case 'w.rec':
       return on('voice') && Number.isInteger(act.i) && act.i >= -1 && act.i <= GO ? { ...w, rec: act.i } : w;
@@ -73,15 +76,22 @@ export function reduceTalk(w, screen, act) {
       return on('talk') && w.say.length < COLS && slotsOf(bookOf(w), w.say.length).includes(act.i) ? added(w, act.i) : w;
     case 'w.run': {
       if (!on('talk')) return w;
-      let next = w.say.length < COLS ? w : { ...w, say: [], no: w.no + 1 };
+      let next = w.say.length < COLS ? w : { ...w, say: [], ok: null, no: w.no + 1 };
       if (!next.say.length) next = { ...next, say: [] };
       while (next.say.length < COLS) next = added(next, nextPiece(next, next.say.length, dice(next.no, next.say.length)));
       return next;
     }
     case 'w.again':
-      return on('talk') && w.say.length ? { ...w, say: [], no: w.no + 1 } : w;
+      return on('talk') && w.say.length ? { ...w, say: [], ok: null, no: w.no + 1 } : w;
+    case 'w.sure': // does the sentence make sense? He is the judge
+      if (!on('talk') || w.say.length < COLS || w.ok !== null || typeof act.v !== 'boolean' || inBook(w, w.say)) return w;
+      return { ...w, ok: act.v, odd: act.v ? w.odd : w.say };
+    case 'w.tap':
+      return on('sense') && w.odd && w.tap < 0 && [0, 1, 2].includes(act.i) ? { ...w, tap: act.i } : w;
+    case 'w.other':
+      return on('sense') && w.tap >= 0 ? { ...w, no: w.no + 1, tap: -1, odd: oddOne(w, w.no + 1, w.odd) } : w;
     case 'w.like':
-      return on('talk') && w.say.length === COLS && !liked(w) ? { ...w, like: [...w.like, w.say].slice(-4) } : w;
+      return on('talk') && w.say.length === COLS && !liked(w) && (w.ok !== null || inBook(w, w.say)) ? { ...w, like: [...w.like, w.say].slice(-4) } : w;
     case 'w.ask': {
       if (!on('fake') || w.ask) return w;
       const say = [0, 1, 2].map((c) => (c ? nextPiece(w, c, dice(w.no, c)) : 0));
@@ -113,7 +123,7 @@ export function reduceTalk(w, screen, act) {
 const added = (w, i) => ({ ...w, say: [...w.say, i], made: w.made + (w.say.length === COLS - 1 && !inBook(w, [...w.say, i]) ? 1 : 0) });
 export const liked = (w) => w.like.some((x) => x.join() === w.say.join());
 
-export const TALK_GUEST = ['w.open', 'w.put', 'w.ready', 'w.undo', 'w.rec', 'w.voice', 'w.mute', 'w.next', 'w.pick', 'w.run', 'w.again', 'w.like', 'w.ask', 'w.trap', 'w.vote', 'w.safe', 'w.film', 'w.stop'];
+export const TALK_GUEST = ['w.open', 'w.put', 'w.ready', 'w.undo', 'w.rec', 'w.voice', 'w.mute', 'w.next', 'w.pick', 'w.run', 'w.again', 'w.like', 'w.sure', 'w.tap', 'w.other', 'w.ask', 'w.trap', 'w.vote', 'w.safe', 'w.film', 'w.stop'];
 
 // ---- the link: format 1 = the robot's name and the twelve pieces ----
 const HOME = 'https://dars.ahmadreza.de/';
