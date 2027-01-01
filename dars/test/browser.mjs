@@ -98,20 +98,20 @@ await teacher.evaluate(() => { const { hub } = window.dars; hub.dispatch({ type:
 // the green button goes on to the third lesson; lamps can be painted from the phone
 await teacher.keyboard.press('Enter');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'bits');
-await press(teacher, { type: 'turn' }); // from here on he decides who may press
+assert.equal(await teacher.evaluate(() => window.dars.hub.state.turn), true); // here he builds, too
 await same('6-lamp');
-await teacher.click('[data-s="4"]');
+await teacher.click('[data-s="3"]');
 await press(phone, { type: 'b.pic', id: 'heart' });
 await teacher.waitForFunction(() => window.dars.hub.state.b.pic[2] === 255);
 await same('6-heart');
-await teacher.click('[data-s="3"]');
-await teacher.keyboard.press('A');
-await teacher.fill('.do [name="v"]', 'BABA');
+await teacher.click('[data-s="2"]');
+await teacher.fill('.do [name="v"]', 'بابا');
 await teacher.keyboard.press('Enter');
-await teacher.waitForFunction(() => window.dars.hub.state.b.word === 'BABA');
+await teacher.waitForFunction(() => window.dars.hub.state.b.q?.t === 'بابا');
 await same('6-word');
 // the fourth lesson: chosen in the list, taught and drawn from the phone
 await teacher.selectOption('.which', 'ai');
+await press(teacher, { type: 'turn' }); // from here on his brother decides who may press
 await teacher.fill('.do [name="v"]', 'پشمک');
 await teacher.keyboard.press('Enter');
 await teacher.waitForFunction(() => window.dars.hub.state.a.name === 'پشمک');
