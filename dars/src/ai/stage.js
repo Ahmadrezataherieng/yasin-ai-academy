@@ -155,7 +155,7 @@ export class AiStage {
     this.bend = bend;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * bend * 6), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * bend * 6), 4));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * bend * 8), 4));
     this.wires = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false }));
     this.wires.frustumCulled = false;
     this.wires.position.z = 0.02;

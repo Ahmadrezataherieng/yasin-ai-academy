@@ -202,7 +202,7 @@ export class BitsStage {
       }
       m.visible = true;
       m.material.map = this.picture(l.text);
-      const off = Math.abs(l.x - this.plan.cx) > this.plan.w / 2 || Math.abs(l.y - this.plan.cy) > this.plan.h / 2; // beside the board, on the yellow wall
+      const off = Math.abs(l.x) > this.plan.w / 2 || Math.abs(l.y - this.plan.cy) > this.plan.h / 2; // beside the board, on the yellow wall
       m.material.color.set(off ? (l.bright ? '#c8321a' : l.dim ? '#8a7434' : '#17233f') : l.bright ? '#ffc04d' : l.dim ? '#7fb5b0' : '#f6ecd6');
       m.material.needsUpdate = true;
       m.scale.setScalar(l.h * 1.25);
