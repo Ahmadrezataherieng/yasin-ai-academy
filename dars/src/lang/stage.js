@@ -34,7 +34,7 @@ export class LangStage {
     scene.environmentIntensity = 0.3;
     pmrem.dispose();
     this.camera = new THREE.PerspectiveCamera(26, 1, 0.1, 200);
-    const sun = new THREE.DirectionalLight('#fff', 1.5);
+    const sun = (this.key = new THREE.DirectionalLight('#fff', 1.5)); // `key`: show.js takes its shadow away on a slow device
     sun.position.set(-5, 9, 13);
     sun.castShadow = true;
     sun.shadow.mapSize.set(small ? 512 : 1024, small ? 512 : 1024);
