@@ -46,6 +46,7 @@ for (const lesson of lessons) {
       await phone.setViewportSize({ width, height });
       await phone.waitForTimeout(60);
       const bad = await phone.evaluate(() => {
+        for (const x of document.getAnimations()) try { x.finish(); } catch {} // where everything comes to rest
         document.querySelector('#app').classList.remove('flat'); // the places as with the 3D picture, which this browser does not draw
         document.querySelector('.talk .again').hidden = false; // the widest it gets
         const a = document.querySelector('.talk .row').getBoundingClientRect();

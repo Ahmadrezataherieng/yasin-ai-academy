@@ -23,3 +23,12 @@ body:has(.screen) .talk.guest .again { display: none; }
 .talk.host .speak { height: 44px; padding-inline: 20px; font-size: 17px; background: #1c5cb0; color: #fff; }
 .talk.host[data-mode="on"] .speak { background: #c2402a; }
 .talk.host p { position: absolute; z-index: 9; top: 52px; left: 0; width: max-content; max-width: 420px; }
+
+/* Small phones: the fullest pages move a little closer together, so that nothing lies under the two buttons. */
+@media (max-width: 480px) and (max-height: 700px) { .show.phone:is([data-lesson="time"], [data-lesson="box"]) .panel { gap: calc(var(--u) * .5); } .show.phone:is([data-lesson="time"], [data-lesson="box"]) .panel .btn.small { min-height: 38px; padding-block: 0; } }
+/* What does not fit there grows up into the picture, never down under the buttons. */
+@media (max-width: 480px) and (max-height: 700px), (max-height: 400px) {
+  .show.phone:is([data-lesson="time"], [data-lesson="box"], [data-lesson="way"]) .panel { justify-content: flex-end; }
+  .show.phone:is([data-lesson="time"], [data-lesson="box"], [data-lesson="way"]) .panel > :first-child { margin-top: auto; }
+  .show.phone:is([data-lesson="time"], [data-lesson="box"], [data-lesson="way"]) .panel > :last-child { margin-bottom: auto; }
+}
