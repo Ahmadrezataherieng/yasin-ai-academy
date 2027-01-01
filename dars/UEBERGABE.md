@@ -1,6 +1,6 @@
-# Handover: bright version of dars (state 2027-01-01, about 10:40 Berlin)
+# Handover: bright version of dars (state 2027-01-01, 10:50 Berlin)
 
-Branch `claude/project-thread-i9im3u`, based on `eef00b6` (the version that was live when this was written). **Nothing from this branch is published.** `main` holds another app (Antigravity, commit `ab85e24`); this branch does not touch it.
+Branch `claude/project-thread-i9im3u`. **Live on dars.ahmadreza.de since 10:47: `87d45c3e811430d29f1340054cb15deb044b8413`.** Before that: `eef00b6c024f5b0964c7b8bb6052680412fe58e1` (roll back to it). `main` holds another app (Antigravity, commit `ab85e24`); this branch does not touch it.
 
 ## Done
 - Bright theme for all seven lessons, the first page and the link pages. Each lesson has one colour: the variables at the top of `src/style.css` (`--pane --btn --hot --cool --well`). The 3D scenes are day scenes now. Dark is only what is a real screen or a lamp board.
@@ -16,10 +16,11 @@ Branch `claude/project-thread-i9im3u`, based on `eef00b6` (the version that was 
 - `test/browser.mjs`, `test/follow.mjs` with the local relay: OK.
 - Looked at pictures of nearly all moments at 390x780 of ai, bits, duel, paint, talk, box.
 
-## NOT finished
-- The long three-window tests were cut short: run `test/bits.mjs duel.mjs talk.mjs pc.mjs film.mjs news.mjs ai.mjs` before publishing (a few minutes each, README). Some may wait for old wording or colours.
-- Time machine lesson: only its first screen was looked at in the new colours. Most moments at 1366x768 were not looked at.
-- No real phone, no live test, real painter not used (24 pictures a day; keep them for lessons).
+- All three-window tests with the local relay (bits, duel, talk, pc, film, news, ai): OK, 2 to 5 minutes each.
+- Live: teacher window and a second browser as phone through all seven lessons, no script errors, painter answers (no picture was made).
+
+## Not tested
+- A real phone and a real call; the real painter; most moments at 1366x768 were not looked at one by one.
 
 ## Run the tests
 ```sh
@@ -32,7 +33,7 @@ node test/ai-pictures.mjs /tmp/pic 390 780   # also bits-, duel-, paint-, talk-p
 
 ## Publish and roll back
 The page is read from this repository at the commit in the binding `PAGE_REF` of the Cloudflare Worker `yasin-dars`. Push, then PATCH `/workers/scripts/yasin-dars/settings` with BOTH bindings: `PAGE_REF` = new full commit, and `ROOMS` = Durable Object class `Room` (leaving it out removes it). Check live with `#teacher` and a second browser on the phone link. Read `PAGE_REF` first and write the old value down.
-Roll back: the same PATCH with `PAGE_REF` = the full SHA of `eef00b6`. Never publish during a lesson.
+Roll back: the same PATCH with `PAGE_REF` = `eef00b6c024f5b0964c7b8bb6052680412fe58e1`. Never publish during a lesson.
 
 ## Comparison with the version on main
 - Better there: 15 chapters, and six studios in `js/studio.js`: gates and CPU, drawing model, neural network, maze, chatbot, image filters, game maker. Opened in a browser without script errors; only the neural network was started (error falls). The others were not tried by hand.
