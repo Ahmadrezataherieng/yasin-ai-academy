@@ -175,7 +175,7 @@ for (const i of [1, 2, 4]) await act({ type: 'd.tap', w: 1, i }); // the phone i
 await teacher.waitForFunction(() => window.dars.hub.state.d.r[1].open);
 await same('10-open');
 assert.deepEqual(await teacher.evaluate(() => window.dars.hub.state.d.pts), [2, 0]);
-await teacher.selectOption('.where', '5');
+await teacher.selectOption('.where', '6');
 await teacher.keyboard.press('Enter');
 await same('10-end');
 for (const [kind, name] of [['cert', 'govahi-yasin.png'], ['sheet', 'barge-madrese.png']]) {
