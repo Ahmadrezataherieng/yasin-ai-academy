@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { forPhones } from '../src/state.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const out = process.argv[2];
@@ -42,9 +43,12 @@ await phone.waitForFunction(() => window.dars?.show.state);
 const views = { show, phone, preview: teacher.frames()[1] };
 const state = (page) => page.evaluate(() => JSON.stringify(window.dars.show.state));
 async function same(label) {
-  const truth = () => teacher.evaluate(() => JSON.stringify(window.dars.hub.state));
+  const truth = async (name) => {
+    const all = await teacher.evaluate(() => window.dars.hub.state);
+    return JSON.stringify(name === 'phone' ? forPhones(all) : all);
+  };
   for (const [name, page] of Object.entries(views)) {
-    for (let i = 0, want; (await state(page)) !== (want = await truth()); i++) {
+    for (let i = 0, want; (await state(page)) !== (want = await truth(name)); i++) {
       assert.ok(i < 60, `${label}: ${name} shows ${await state(page)} instead of ${want} ${errors.join()}`);
       await new Promise((r) => setTimeout(r, 100));
     }
@@ -63,67 +67,38 @@ await same('t-hello');
 const now = () => teacher.evaluate(() => window.dars.hub.state);
 assert.equal((await now()).lesson, 'time');
 assert.equal((await now()).turn, true);
-await teacher.selectOption('.which', 'box');
+await teacher.selectOption('.which', 'box'); // played with real hands by test/pc.mjs
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'box');
-assert.equal((await now()).turn, false);
-await same('1-shut');
-await press(show, { type: 'open' });
-await same('1-open');
-await next();
-await same('2-riddle');
-await press(show, { type: 'pick', id: 'gpu' }); // wrong
-await same('2-wrong');
-await press(show, { type: 'pick', id: 'ram' });
-await same('2-ram');
-await press(show, { type: 'back' });
+await same('1-empty');
+await press(phone, { type: 'c.power' });
+await teacher.waitForFunction(() => window.dars.hub.state.c.on);
 // Yasin's phone may only act when it is his turn
-await press(phone, { type: 'pick', id: 'gpu' });
-await new Promise((r) => setTimeout(r, 400));
-assert.equal(await teacher.evaluate(() => window.dars.hub.state.sel), null, 'the phone acted without its turn');
 await press(teacher, { type: 'turn' });
-await same('2-turn');
-await press(phone, { type: 'pick', id: 'gpu' });
-await teacher.waitForFunction(() => window.dars.hub.state.sel === 'gpu');
-await same('2-gpu');
+await phone.waitForFunction(() => !window.dars.show.state.turn);
+await press(phone, { type: 'c.put', id: 'psu' });
+await new Promise((r) => setTimeout(r, 400));
+assert.deepEqual((await now()).c.in, [], 'the phone acted without its turn');
+await press(teacher, { type: 'turn' });
+await same('1-turn');
 // the pointer arrives on the same thing
 const box = await show.locator('.panel').boundingBox();
 await show.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 await phone.waitForSelector('.hand:not([hidden])');
-await next();
-await show.keyboard.press('d');
-await show.keyboard.press('Backspace');
-await teacher.waitForFunction(() => window.dars.hub.state.text === '' && window.dars.hub.state.s === 2);
-await phone.locator('[data-p="kی"]').dispatchEvent('click');
-await teacher.waitForFunction(() => window.dars.hub.state.text === 'ی');
-await same('3-trip');
-await next();
-await press(teacher, { type: 'write', text: 'یاسین' });
-await press(show, { type: 'save' });
-await press(show, { type: 'cut' });
-await same('4-cut');
-await press(show, { type: 'on' });
-await same('4-back');
-await next();
-await press(show, { type: 'raceStart' });
-await teacher.waitForFunction(() => window.dars.hub.state.race);
-for (let i = 0; i < 3; i++) {
-  const right = await teacher.evaluate((n) => window.dars.hub.state.race.i === n && [...document.querySelectorAll('*')].length, i);
-  assert.ok(right);
-  await show.keyboard.press('2');
-  await teacher.waitForFunction((n) => window.dars.hub.state.race.i === n + 1, i);
-}
-await same('5-race');
 // a phone that loses the line is right again when it is back
 await mobile.setOffline(true);
 await phone.evaluate(() => window.dars.link.line.ws.close());
-await teacher.waitForFunction(() => window.dars.hub.state.race.end, null, { timeout: 25000 });
+await teacher.click('[data-s="4"]');
 await mobile.setOffline(false);
 await same('5-end');
-await press(show, { type: 'twist' });
-await same('5-twist');
+await press(show, { type: 'c.play' });
+await teacher.waitForFunction(() => window.dars.hub.state.c.run);
+await press(teacher, { type: 'c.stop' });
+await teacher.evaluate(() => window.dars.hub.dispatch({ type: 'c.play' }));
+await teacher.evaluate(() => { const { hub } = window.dars; hub.dispatch({ type: 'c.claim', by: 'x', w: 0 }); hub.dispatch({ type: 'c.done', id: hub.state.c.run.id, score: 5 }); });
 // the green button goes on to the third lesson; lamps can be painted from the phone
 await teacher.keyboard.press('Enter');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'bits');
+await press(teacher, { type: 'turn' }); // from here on he decides who may press
 await same('6-lamp');
 await teacher.click('[data-s="4"]');
 await press(phone, { type: 'b.pic', id: 'heart' });

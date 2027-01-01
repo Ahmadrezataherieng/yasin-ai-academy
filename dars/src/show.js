@@ -1,11 +1,14 @@
 // The show window: the 3D stage plus a few big words. The same code runs on
 // the big monitor, in the teacher's preview and on Yasin's phone.
-import { SCREENS, PART_IDS, screensOf, question, yearsFor, RACE_SECONDS } from './state.js';
-import { PARTS, MISSES, TRIP, TEXT, BUTTONS as B } from './content.js';
-import { Stage } from './stage/stage.js';
-import { STOPS } from './stops.js';
+import { screensOf } from './state.js';
+import { BUTTONS as B } from './content.js';
+import { PcStage } from './pc/stage.js';
+import { PARTS } from './pc/state.js';
+import { PART } from './pc/words.js';
+import { pcPanel } from './pc/panel.js';
+import { Game, readSnap, giftLink } from './pc/game.js';
 import { SIDE } from './ai/mind.js';
-import { fa, esc, big, measureRate, keyCode, Sound } from './util.js';
+import { fa, Sound } from './util.js';
 import { FilmStage, Pictures } from './time/stage.js';
 import { Voice } from './time/voice.js';
 import { saveSheet } from './time/sheet.js';
@@ -27,72 +30,7 @@ import { timePanel } from './time/panel.js';
 import { filmSound, Recorder } from './time/film.js';
 import { TIME_SCREENS } from './time/state.js';
 
-const LETTERS = [...'یاسنمدرهب'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const button = (action, text, kind = '') =>
-  `<button class="btn ${kind}" data-p="b-${action.type}${action.id ?? ''}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
-const words = ({ t, p }) => `<h1>${t}</h1>${p ? `<p>${p}</p>` : ''}`;
-
-/** What the panel says for a state. Pure text, so it is easy to test. */
-export function panel(state) {
-  const { trip } = state;
-  const stop = trip?.slow && !trip.done ? STOPS[trip.stop] : null;
-  switch (SCREENS[state.s]) {
-    case 'box':
-      return state.open ? words(TEXT.boxOpen) : words(TEXT.boxShut) + button({ type: 'open' }, B.open, 'main');
-    case 'parts': {
-      if (state.sel) {
-        const part = PARTS[state.sel];
-        const left = state.known.length < PART_IDS.length;
-        return `<h1>${part.fa}</h1><b class="en" dir="ltr">${part.en}</b><p>${part.fact}</p>` + button({ type: 'back' }, left ? B.nextRiddle : B.backAll, 'main');
-      }
-      if (!state.riddle) return words(TEXT.allKnown);
-      const miss = state.miss ? `<p class="miss">${MISSES[(state.miss.n - 1) % MISSES.length]}</p>` : `<p class="hint">${TEXT.riddle.hint}</p>`;
-      return `<h1>${TEXT.riddle.t}</h1><p class="say">«${PARTS[state.riddle].riddle}»</p>${miss}`;
-    }
-    case 'trip': {
-      if (stop) {
-        const code = fa(keyCode(state.trip.ch));
-        const s = TRIP[stop];
-        const dots = STOPS.map((x) => `<i class="${x === stop ? 'now' : ''}"></i>`).join('');
-        return `<h1>${s.t}</h1><p>${s.p(esc(state.trip.ch), code)}</p><div class="dots">${dots}</div>` + button({ type: 'hop' }, stop === 'screen' ? B.tripEnd : B.hop, 'main');
-      }
-      return words(state.trip ? TEXT.tripDone : TEXT.trip) + pad(state) +
-        `<div class="row">${button({ type: 'erase', all: true }, B.erase)}${state.trip ? button({ type: 'key', ch: 'ی', slow: true }, B.slow) : ''}</div>`;
-    }
-    case 'power': {
-      const kept = !!state.disk;
-      if (!state.power) return words(kept ? TEXT.cutKept : TEXT.cutLost) + store(state) + button({ type: 'on' }, B.on, 'main');
-      const text = !state.text ? TEXT.backLost : state.disk === state.text ? (state.fresh ? TEXT.backKept : TEXT.saved) : TEXT.unsaved;
-      const actions = state.text
-        ? (state.disk === state.text ? '' : button({ type: 'save' }, B.save)) + button({ type: 'cut' }, B.cut, 'danger')
-        : button({ type: 'write', text: 'یاسین' }, B.rewrite, 'main');
-      return words(text) + store(state) + `<div class="row">${actions}</div>`;
-    }
-    case 'race': {
-      const { race } = state;
-      if (!race) return words(TEXT.race) + button({ type: 'raceStart' }, B.start, 'main');
-      if (!race.end) {
-        const q = question(race.seed, race.i);
-        const tiles = q.choices.map((c, i) => `<button class="tile" data-p="c${i}" data-act='${JSON.stringify({ type: 'answer', i: race.i, c: i })}'>${fa(c)}</button>`).join('');
-        return `<div class="time"><i style="animation-duration:${RACE_SECONDS}s"></i></div><div class="sum" dir="ltr">${fa(q.a)} + ${fa(q.b)}</div><div class="tiles">${tiles}</div>` +
-          `<div class="score"><span>تو<b>${fa(race.ok)}</b></span><span>کامپیوتر<b data-count>۰</b></span></div>`;
-      }
-      if (race.twist) return words(TEXT.twist);
-      const years = yearsFor(race.rate, race.ok);
-      return `<h1>تو ${fa(race.ok)} تا، کامپیوتر ${big(race.rate * RACE_SECONDS)}!</h1><p>اگه رئیس هم با سرعت تو حساب می‌کرد، این همه جمع حدود ${big(Math.max(1, Math.round(years)))} سال طول می‌کشید. بدون ناهار!</p>` +
-        `<div class="row">${button({ type: 'twist' }, B.twist, 'main')}${button({ type: 'raceStart' }, B.again)}</div>`;
-    }
-  }
-  return '';
-}
-
-const pad = (state) =>
-  `<div class="pad">${LETTERS.map((ch) => `<button data-p="k${ch}" data-act='${JSON.stringify({ type: 'key', ch, slow: !state.trip })}'>${ch}</button>`).join('')}</div>`;
-
-const store = (state) =>
-  `<dl class="store"><div class="${state.text ? 'full' : ''}"><dt>RAM</dt><dd>${esc(state.text) || 'خالی'}</dd></div><div class="${state.disk ? 'full' : ''}"><dt>SSD</dt><dd>${esc(state.disk ?? '') || 'خالی'}</dd></div></dl>`;
 
 export class Show {
   /**
@@ -116,7 +54,7 @@ export class Show {
     this.tags = this.$('.tags');
     this.hand = this.$('.hand');
 
-    this.tags.innerHTML = PART_IDS.map((id) => `<button class="tag" data-id="${id}" data-act='${JSON.stringify({ type: 'pick', id })}'><b>${fa(PARTS[id].n)}</b><span>${PARTS[id].fa}</span></button>`).join('');
+    this.tags.innerHTML = PARTS.map((id) => `<button class="tag" data-id="${id}" data-act='${JSON.stringify({ type: 'c.put', id })}'><span>${PART[id].fa}</span></button>`).join('');
     this.tagList = [...this.tags.children];
     this.pictures = new Pictures(link, () => this.write());
     this.mic = new Voice(() => this.write());
@@ -134,6 +72,9 @@ export class Show {
     this.watchPointer();
     this.lamps();
     this.paper();
+    this.pixels();
+    this.parts();
+    this.player();
 
     link.on('state', (s) => this.render(s)).on('point', (m) => this.point(m));
     if (link.state) this.render(link.state);
@@ -167,7 +108,7 @@ export class Show {
         : lesson === 'talk' ? new TalkStage(canvas, { small, calm, onChange: () => (this.sound.play('hop'), this.write()) })
         : lesson === 'paint' ? new PaintStage(canvas, { small, calm, onChange: () => (this.sound.play('brush'), this.write()), onSound: (name) => this.sound.play(name) })
         : lesson === 'duel' ? new DuelStage(canvas, { small, calm, onSound: (name) => this.sound.play(name) })
-        : new Stage(canvas, { small, calm, onStop: (stop, slow) => slow && stop && this.sound.play(stop === 'screen' ? 'good' : 'hop') });
+        : new PcStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name) });
     } catch (error) {
       console.warn('no 3D on this device', error);
       this.root.classList.add('flat');
@@ -266,9 +207,10 @@ export class Show {
     const h = this.root.clientHeight;
     if (!w || !h) return;
     const wide = w / h > 1.15;
+    for (const tag of this.tagList) tag.wide = undefined;
     this.root.classList.toggle('wide', wide);
     this.root.style.setProperty('--u', `${wide ? Math.min(w / 100, h / 56) : Math.min(w / 46, h / 88)}px`);
-    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : 0.55) });
+    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : this.root.dataset.lesson === 'box' ? 0.5 : 0.55) });
   }
 
   allowed() {
@@ -282,11 +224,11 @@ export class Show {
   /** Fills in what only the device that acts can know. */
   act(action) {
     if (!this.allowed()) return;
-    if (action.type === 'raceStart') action = { ...action, seed: (Math.random() * 2 ** 32) >>> 0, rate: measureRate() };
     this.link.dispatch(action);
   }
 
   click(e) {
+    if (this.dragged) return void (this.dragged = false); // a part was carried, this is not a press
     const go = e.target.closest('[data-go]');
     if (go) return this.link.dispatch({ type: 'go', s: this.state.s + +go.dataset.go });
     if (e.target.closest('[data-save]')) {
@@ -295,6 +237,7 @@ export class Show {
     }
     if (e.target.closest('[data-mic]')) return void this.record();
     if (e.target.closest('[data-sheet]')) return void saveSheet(this.state.t, this.pictures);
+    if (e.target.closest('[data-gift]')) return void this.gift(e.target.closest('[data-gift]'));
     const paper = e.target.closest('[data-paper]');
     if (paper) return void savePaper(paper.dataset.paper, this.state);
     const act = e.target.closest('[data-act]');
@@ -317,16 +260,17 @@ export class Show {
       const i = this.stage.film ? -1 : this.stage.cellAt(e.offsetX, e.offsetY);
       return void (i >= 0 && this.act({ type: 't.shot', i }));
     }
-    if (this.screen === 'parts' && !this.state.sel) {
+    if (this.screen === 'build') {
       const id = this.stage.partAt(e.offsetX, e.offsetY);
-      if (id) this.act({ type: 'pick', id });
-    } else if (this.screen === 'box') this.act({ type: 'open' });
+      if (id) this.act({ type: 'c.put', id });
+    }
   }
 
   key(e) {
     if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     const { screen } = this;
-    const typing = screen === 'trip' || screen === 'power' || screen === 'char';
+    if (this.state.c?.run && this.lesson === 'box' && /^Arrow(Left|Right)$/.test(e.key)) return e.preventDefault(), this.steer(e.key);
+    const typing = screen === 'char';
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step) {
       e.preventDefault();
@@ -334,20 +278,7 @@ export class Show {
     }
     if (screen === 'char' && e.key === 'Backspace') return this.act({ type: 'b.rub' });
     if (screen === 'char' && [...e.key].length === 1) return this.act({ type: 'b.key', ch: e.key });
-    if (typing && e.key === 'Backspace') return this.act({ type: 'erase' });
-    if (typing && [...e.key].length === 1) {
-      e.preventDefault();
-      return this.act({ type: 'key', ch: e.key, slow: screen === 'trip' && !this.state.trip });
-    }
-    if (screen === 'parts' && !this.state.sel) {
-      const n = '۰۱۲۳۴۵۶۷'.indexOf(e.key) > 0 ? '۰۱۲۳۴۵۶۷'.indexOf(e.key) : +e.key;
-      const id = PART_IDS.find((x) => PARTS[x].n === n);
-      if (id) return this.act({ type: 'pick', id });
-    }
     if (this.lesson === 'duel' && +e.key >= 1 && +e.key <= 3) return this.act({ type: 'd.lock', w: this.role === 'solo' && this.state.d.r[this.state.s]?.lk[0] === null ? 0 : 1, v: +e.key - 1 });
-    if (screen === 'race' && this.state.race && !this.state.race.end && +e.key >= 1 && +e.key <= 3) {
-      return this.act({ type: 'answer', i: this.state.race.i, c: 3 - +e.key });
-    }
     if (this.filming && e.key === 'Escape') return this.act({ type: 't.stop' });
     if (!typing && e.code === 'KeyF') this.fullscreen();
     if (!typing && e.code === 'KeyM') this.sound.on = !this.sound.on;
@@ -406,6 +337,143 @@ export class Show {
     addEventListener('pointerup', () => (last = -1));
   }
 
+  // ---- the computer he builds: carrying parts, drawing dots, playing ----
+
+  /** A part follows the finger and goes in where it is let go over the case. */
+  parts() {
+    const at = (e) => {
+      const box = this.root.getBoundingClientRect();
+      return [e.clientX - box.left, e.clientY - box.top];
+    };
+    let from = null;
+    this.root.addEventListener('pointerdown', (e) => {
+      this.dragged = false;
+      if (this.lesson !== 'box' || this.screen !== 'build' || !this.stage || !this.allowed() || e.button > 0) return;
+      const [x, y] = at(e);
+      const id = e.target.closest('.tag')?.dataset.id ?? (e.target.tagName === 'CANVAS' ? this.stage.partAt(x, y) : null);
+      from = id ? { id, x, y } : null;
+    });
+    addEventListener('pointermove', (e) => {
+      if (!from) return;
+      const [x, y] = at(e);
+      if (!this.dragging && Math.hypot(x - from.x, y - from.y) < 9) return;
+      this.dragging = from.id;
+      this.stage?.carry(from.id, this.stage.planeAt(x, y));
+    });
+    const end = (e) => {
+      if (!from) return;
+      const { id } = from;
+      from = null;
+      if (!this.dragging) return; // only a press, see click()
+      const [x, y] = at(e);
+      this.dragging = null;
+      this.dragged = e.type === 'pointerup';
+      setTimeout(() => (this.dragged = false), 60);
+      this.stage?.carry(null);
+      if (e.type === 'pointerup' && this.stage?.overCase(x, y)) this.act({ type: 'c.put', id });
+      this.link.sendPoint({ w: this.stage?.planeAt(x, y) ?? [0, 0, 0], d: 0 });
+    };
+    addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
+  }
+
+  /** The hero is drawn dot by dot: seen here at once, sent on in small bundles. */
+  pixels() {
+    let last = -1;
+    let dots = [];
+    let timer = null;
+    const send = () => {
+      timer = null;
+      if (dots.length) this.act({ type: 'c.ink', v: this.state.c.pen, d: dots });
+      dots = [];
+    };
+    const stroke = (e) => {
+      const i = this.lesson === 'box' && this.screen === 'make' && this.stage && e.target.tagName === 'CANVAS' && this.allowed() ? this.stage.dotAt(e.offsetX, e.offsetY) : -1;
+      if (i < 0) return (last = -1);
+      const a = last < 0 ? i : last;
+      const [x0, y0, x1, y1] = [a % 16, a >> 4, i % 16, i >> 4];
+      const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+      const fresh = Array.from({ length: steps + 1 }, (_, k) => Math.round(y0 + ((y1 - y0) * k) / steps) * 16 + Math.round(x0 + ((x1 - x0) * k) / steps));
+      last = i;
+      this.stage.wetInk(fresh, this.state.c.pen);
+      dots = [...new Set([...dots, ...fresh])];
+      timer ??= setTimeout(send, 90);
+    };
+    this.root.addEventListener('pointerdown', (e) => ((last = -1), stroke(e)));
+    this.root.addEventListener('pointermove', (e) => e.buttons && stroke(e));
+    addEventListener('pointerup', () => (last = -1));
+  }
+
+  /** Whoever touches the field first, plays; that device counts and tells the others. */
+  player() {
+    this.me = Math.random().toString(36).slice(2, 10);
+    const steer = (e) => {
+      const run = this.lesson === 'box' && this.state?.c.run;
+      if (!run || !this.stage || e.target.tagName !== 'CANVAS') return;
+      if (run.by && run.by !== this.me) return;
+      const f = this.stage.fieldAt(e.offsetX, e.offsetY);
+      if (!f) return;
+      this.want = f.x;
+      if (this.game) this.game.want = f.x;
+      if (!run.by && e.type === 'pointerdown') this.claim();
+    };
+    this.root.addEventListener('pointerdown', steer);
+    this.root.addEventListener('pointermove', steer);
+  }
+  claim() {
+    this.act({ type: 'c.claim', by: this.me, w: this.role === 'phone' || this.role === 'solo' ? 0 : 1 });
+  }
+  steer(key) {
+    if (!this.state.c.run.by) return this.claim();
+    if (this.game) this.game.want = Math.min(0.94, Math.max(0.06, this.game.x + (key === 'ArrowLeft' ? -0.24 : 0.24)));
+  }
+  play(dt) {
+    const { game, stage } = this;
+    if (!stage || this.lesson !== 'box') return;
+    if (game) {
+      const [score, lives] = [game.score, game.lives];
+      for (let left = Math.min(dt, 0.25); left > 0; left -= 1 / 60) game.step(Math.min(left, 1 / 60));
+      if (game.score > score) this.sound.play('hop');
+      if (game.lives < lives) this.sound.play('bad');
+      stage.view = game;
+      const now = performance.now();
+      if (now - (this.told ?? 0) > 90 || game.over) {
+        this.told = now;
+        this.link.sendPoint({ g: [game.id, ...game.snap()] });
+      }
+      if (game.over && !game.sent) {
+        game.sent = true;
+        this.act({ type: 'c.done', id: game.id, score: game.score });
+      }
+    } else if (this.seen && this.state.c.run?.id === this.seen.id) {
+      // between two messages everything moves on evenly
+      const { a, b, at } = this.seen;
+      const k = Math.min(1.5, (performance.now() - at) / 95);
+      const mix = (u, v) => (u === undefined ? v : u + (v - u) * k);
+      stage.view = { ...b, x: mix(a?.x, b.x), things: b.things.map((x) => ({ ...x, y: mix(a?.things.find((o) => o.n === x.n)?.y, x.y) })) };
+    }
+  }
+  /** The game of somebody else, a few times a second. */
+  watch([id, ...rest]) {
+    const b = readSnap(rest);
+    if (!b || this.state?.c?.run?.id !== id || this.game) return;
+    const a = this.seen?.id === id ? this.seen.b : null;
+    if (a && b.score > a.score) this.sound.play('hop');
+    if (a && b.lives < a.lives) this.sound.play('bad');
+    this.seen = { id, a, b, at: performance.now() };
+  }
+  /** His game as a link: the phone's own window for sending, or the clipboard. */
+  async gift(button) {
+    const url = giftLink(this.state.c);
+    try {
+      if (navigator.share && this.role !== 'show' && this.role !== 'preview') return await navigator.share({ title: this.state.c.name, text: `${this.state.c.name} رو خودم ساختم! رکوردت چند می‌شه؟`, url });
+      await navigator.clipboard.writeText(url);
+      button.textContent = 'کپی شد!';
+    } catch (error) {
+      if (error?.name !== 'AbortError') prompt('این لینکِ بازیته:', url);
+    }
+  }
+
   fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.().catch(() => {});
@@ -424,16 +492,14 @@ export class Show {
     score.innerHTML = `<span>یاسین <b>${fa(state.score[0])}</b></span><span>داداش <b>${fa(state.score[1])}</b></span>`;
     this.tell();
     this.root.dataset.screen = this.screen;
-    this.root.classList.toggle('dark', !state.power);
+    this.root.classList.toggle('dark', state.lesson === 'box' && this.screen === 'power' && !state.c.on);
     this.root.classList.toggle('mine', !!state.turn);
     this.$('.page b').textContent = `${fa(state.s + 1)} از ${fa(screensOf(state).length)}`;
-    for (const tag of this.tagList) {
-      const id = tag.dataset.id;
-      tag.classList.toggle('known', state.known.includes(id));
-      tag.classList.toggle('wrong', state.miss?.id === id);
-    }
-    this.tags.hidden = this.screen !== 'parts' || !!state.sel;
-    if (state.race && !state.race.end && state.race.id !== old?.race?.id) this.raceAt = performance.now();
+    const pc = state.lesson === 'box' ? state.c : null;
+    for (const tag of this.tagList) tag.hidden = !pc || pc.in.includes(tag.dataset.id);
+    this.tags.hidden = this.screen !== 'build';
+    if (!pc?.run || pc.run.id !== this.game?.id) this.game = null;
+    if (pc?.run?.by === this.me && !this.game) this.game = Object.assign(new Game(pc.game), { id: pc.run.id, want: this.want ?? 0.5 });
     if (old) this.hear(old, state);
   }
 
@@ -513,33 +579,26 @@ export class Show {
       else p(y && y.lk.some((v, i) => v !== x.lk[i]) ? 'thud' : 'click');
       return;
     }
-    if (old.open !== now.open) p('open');
-    if (now.sel && !old.sel) p('good');
-    if (now.miss && now.miss.n !== old.miss?.n) p('bad');
-    if (old.power && !now.power) p('off');
-    if (!old.power && now.power) p('on');
-    if (now.disk !== old.disk) p('good');
-    if (now.race?.ok > (old.race?.ok ?? 0) && now.race.id === old.race?.id) p('hop');
-    if (now.race?.no > (old.race?.no ?? 0)) p('bad');
-    if (now.race?.end && !old.race?.end) p('good');
-    if (now.text.length > old.text.length) p('click');
+    const [a, b] = [old.c, now.c];
+    if (old.s !== now.s || a === b || b.game?.h !== a.game?.h) return;
+    if (b.no && b.no.n !== a.no?.n) p('bad');
+    else if (b.in.length !== a.in.length) p('thud');
+    else if (now.s === 0 && b.on !== a.on) p(!b.on ? 'off' : b.in.length === 7 ? 'good' : b.in.includes('psu') && b.in.includes('board') ? 'on' : 'click');
+    else if (now.s === 3 && b.on !== a.on) p(b.on ? 'on' : 'off');
+    else if (b.disk !== a.disk || (a.run && !b.run && b.end.score !== null) || (b.game?.r ?? 0) > (a.game?.r ?? 0)) p('good');
+    else p('click');
   }
 
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : panel(state);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
     if (html === this.html) return;
-    // the racing bar must not start again with every answer
-    const running = state.race && !state.race.end && this.panel.querySelector('.time');
     this.html = html;
-    if (running) {
-      const next = document.createElement('div');
-      next.innerHTML = html;
-      for (const part of ['.sum', '.tiles', '.score span:first-child']) this.panel.querySelector(part).replaceWith(next.querySelector(part));
-      return;
-    }
+    const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;
     this.panel.innerHTML = html;
+    const field = typed !== null && this.panel.querySelector('[name=q]');
+    if (field) (field.value = typed), field.focus();
     this.panel.classList.remove('in');
     void this.panel.offsetWidth;
     this.panel.classList.add('in');
@@ -552,7 +611,9 @@ export class Show {
     let last = 0;
     let trail = null;
     const send = (e, down) => {
+      if (this.game) return; // the game itself is on the line
       const box = this.root.getBoundingClientRect();
+      if (this.dragging && this.stage?.planeAt) return this.link.sendPoint({ w: this.stage.planeAt(e.clientX - box.left, e.clientY - box.top), c: this.dragging, d: down });
       const el = e.target.closest?.('[data-p]');
       if (el) {
         const r = el.getBoundingClientRect();
@@ -575,6 +636,8 @@ export class Show {
   }
 
   point(m) {
+    if (m.g) return this.watch(m.g);
+    if (this.lesson === 'box' && !this.dragging) this.stage?.carry(m.c ?? null, m.w);
     this.pointing = m;
     this.hand.hidden = false;
     this.hand.classList.toggle('guest', m.who === 'guest');
@@ -584,6 +647,7 @@ export class Show {
       this.hand.hidden = true;
       this.pointing = null;
       this.at = null;
+      if (!this.dragging && this.lesson === 'box') this.stage?.carry(null);
     }, 4500);
   }
 
@@ -621,14 +685,18 @@ export class Show {
       this.keepQuick(dt);
       if (!this.tags.hidden) {
         for (const tag of this.tagList) {
-          const { x, y } = this.stage.labelAt(tag.dataset.id);
+          if (tag.hidden) continue;
+          const { x: mid, y } = this.stage.labelAt(tag.dataset.id);
+          const half = (tag.wide ??= tag.offsetWidth) / 2;
+          const x = Math.min(this.stage.region.w - half, Math.max(half, mid)); // names stay in the picture
           tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
         }
       }
     }
     this.placeHand(dt);
-    const count = this.state.race && !this.state.race.end && this.panel.querySelector('[data-count]');
-    if (count) count.textContent = big(this.state.race.rate * Math.min(RACE_SECONDS, (now - this.raceAt) / 1000));
+    this.play(dt);
+    const heat = this.stage?.heat && this.panel.querySelector('[data-heat]');
+    if (heat) heat.textContent = fa(Math.round(this.stage.heat));
   }
 
   /** A weak device gets a softer picture instead of a jerky one. */

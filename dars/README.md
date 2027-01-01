@@ -1,4 +1,4 @@
-# dars: the light, combined course (part 1)
+# dars: the light, combined course
 
 One file, `index.html`, five faces (the part after `#`):
 
@@ -11,17 +11,17 @@ One file, `index.html`, five faces (the part after `#`):
 | `#solo` | anybody | the lesson alone |
 
 - `src/state.js` is the whole lesson as one object and actions. Every device draws the same state, so a new screen starts there.
-- `src/content.js` holds every word (show and teacher notes). `src/stage/` is the 3D computer. `src/link.js` connects windows and devices.
-- `src/script.js`: the exact words for the call, one "beat" per state (say, hear, next). Lines starting with `>` are stage directions. `src/stops.js`: the six stations of a key press; a slow trip waits at each one until `hop`.
+- `src/script.js`, `src/content.js`: words that belong to every lesson (hello, help, before the call). Each lesson folder holds its own `state.js`, `panel.js` (show), `teach.js` (buttons), `script.js` (exact words: one "beat" per state with say, hear, next; lines starting with `>` are stage directions). `src/stage/` builds the 3D computer and room. `src/link.js` connects windows and devices; phones only get the part of the state that belongs to the lesson (`forPhones`).
 - `relay/` is the small Cloudflare Worker `yasin-dars` on dars.ahmadreza.de. It forwards tiny messages; the room name is the hash of the teacher's key. The page is read from this repository at `PAGE_REF`.
 
 ```sh
 npm ci && npm run build            # writes index.html
-node --test test/state.test.mjs test/time.test.mjs
+node --test test/*.test.mjs
 npx wrangler dev -c relay/wrangler.jsonc --port 8787   # local relay, then:
 node relay/relay.test.mjs && node test/browser.mjs     # three windows at once
 node test/follow.mjs                                   # does the phone always follow?
-node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments
+node test/pc.mjs                                       # builds the computer and the game with real hands, with 3D (about 2 min)
+node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments of the computer lesson
 node test/film.mjs /tmp/pic [pictures for the painter]  # the time machine film: three windows, made-up painter and microphone
 ```
 
@@ -37,6 +37,16 @@ The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`,
 - The hero is always a drawn figure made from Yasin's words, never from a photo of him.
 - In this lesson the phone may press from the start (`turn`), when it is left that is switched off again.
 - Tests: `test/time.test.mjs`, `test/film.mjs`.
+
+## His own computer and game (`src/pc/`)
+
+The second lesson, `state.lesson === 'box'`; its state is `state.c`, its actions start with `c.`. Yasin builds a computer by hand, then a game for it, and leaves with a link to that game. Five screens: `build` (switch on, see what is wrong, find the missing part), `make` (draw the hero, 16 x 16 dots), `rules` (six when-then rules; a missing one is simply not done), `power` (RAM forgets the game, SSD does not), `gift` (name, match, link).
+
+- `state.js` reducers, `missing(c)` = the trouble of the machine · `sprites.js` pictures as 128 letters · `game.js` the game itself, its picture, and the code in the link · `words.js` parts and rules · `stage.js` 3D, carrying, monitor · `gift.js` the page behind `#bazi=…`: only the game, no 3D.
+- Whoever touches the field first plays (`c.claim`). Only that device counts; the others get `point` messages with `g` about eleven times a second. A carried part is a `point` with `c`.
+- The link holds the whole game (`1.<hero>.<choices and rules>.<name>`). Links that are out there must keep working: a new format gets a new first number in `readGift`.
+- In this lesson the phone may press from the start; when it is left that is switched off again. The teacher window keeps the last game in `localStorage` (`dars-pc`).
+- Tests: `test/pc.test.mjs`, `test/pc.mjs`, pictures: `test/pictures.mjs`.
 
 ## Zero and one (`src/bits/`)
 

@@ -2,7 +2,8 @@
 //   teacher (hub)  -> big monitor, preview  : window messages, no internet needed
 //   teacher (hub)  -> Yasin's phone         : the small relay on the internet
 // Only the hub changes the state. Everyone else asks for an action.
-import { initial, reduce, GUEST_ACTIONS, RACE_SECONDS } from './state.js';
+import { initial, reduce, forPhones, GUEST_ACTIONS } from './state.js';
+import { initialPc } from './pc/state.js';
 import { initialBits } from './bits/state.js';
 import { initialAi } from './ai/state.js';
 import { initialTalk } from './talk/state.js';
@@ -137,7 +138,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, trip: null, race: null, notice: '', t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w }, p: { ...initialPaint(), ...saved.p }, d: { ...initialDuel(), ...saved.d } };
+      if (saved) return { ...initial(), ...saved, notice: '', c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w }, p: { ...initialPaint(), ...saved.p }, d: { ...initialDuel(), ...saved.d } };
     } catch {}
     return initial();
   }
@@ -162,7 +163,7 @@ export class Hub extends Emitter {
       else if (m?.k === 'point' && m.want) this.serve(m.want);
       else if (m?.k === 'point' && m.md) this.receive(m);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
-      else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(m.a.type.startsWith('d.') ? { ...m.a, w: 0 } : m.a); // in the duel the phone is always Yasin
+      else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(/^d\.|^c\.claim/.test(m.a.type) ? { ...m.a, w: 0 } : m.a); // in the duel and in the game the phone is always Yasin
     });
   }
 
@@ -246,10 +247,6 @@ export class Hub extends Emitter {
     try {
       sessionStorage.setItem('dars-state', JSON.stringify(next));
     } catch {}
-    if (action.type === 'raceStart') {
-      const { id } = next.race;
-      setTimeout(() => this.dispatch({ type: 'raceEnd', id }), RACE_SECONDS * 1000);
-    }
     this.share();
     this.emit('state', next);
   }
@@ -265,7 +262,7 @@ export class Hub extends Emitter {
     this.v += 1;
     this.sent.set(this.v, performance.now());
     if (this.sent.size > 40) this.sent.delete(this.sent.keys().next().value);
-    this.line.send({ k: 'state', v: this.v, ver: MINE, state: this.state });
+    this.line.send({ k: 'state', v: this.v, ver: MINE, state: forPhones(this.state) });
   }
 
   point(m, from) {

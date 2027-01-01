@@ -1,10 +1,13 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
 import { renew } from './link.js';
-import { SCREENS, LESSONS, PART_IDS, screensOf, scoreOf } from './state.js';
-import { NOTES, PARTS, BEFORE_CALL, BUTTONS as B } from './content.js';
-import { beat, NOTICES, RESCUE } from './script.js';
-import { fa, esc, measureRate } from './util.js';
+import { LESSONS, screensOf, scoreOf } from './state.js';
+import { BEFORE_CALL } from './content.js';
+import { pcBeat, PC_NOTES } from './pc/script.js';
+import { pcControls } from './pc/teach.js';
+import { giftLink } from './pc/game.js';
+import { NOTICES, RESCUE } from './script.js';
+import { fa, esc } from './util.js';
 import { timeBeat, copies, TIME_BEFORE, TIME_NOTES } from './time/script.js';
 import { Studio, DAY_PICTURES, painted } from './studio.js';
 import { Voice } from './time/voice.js';
@@ -25,7 +28,7 @@ import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'توی کامپیوتر', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
+const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 /** The buttons that make sense right now. */
@@ -36,27 +39,7 @@ function controls(state, more) {
   if (state.lesson === 'talk') return talkControls(state);
   if (state.lesson === 'paint') return paintControls(state);
   if (state.lesson === 'duel') return duelControls(state);
-  switch (SCREENS[state.s]) {
-    case 'box':
-      return act({ type: 'open' }, state.open ? 'در رو ببند' : B.open, state.open ? '' : 'main');
-    case 'parts': {
-      if (state.sel) return act({ type: 'back' }, state.known.length < PART_IDS.length ? B.nextRiddle : B.backAll, 'main');
-      const answer = state.riddle
-        ? `<p class="answer">جواب این معما: <b>شماره‌ی ${fa(PARTS[state.riddle].n)}</b>، ${PARTS[state.riddle].fa}</p>`
-        : '<p class="answer">همه پیدا شدن. حالا آزادید.</p>';
-      return answer + `<div class="numbers">${[...PART_IDS].sort((a, b) => PARTS[a].n - PARTS[b].n).map((id) => act({ type: 'pick', id }, `<b>${fa(PARTS[id].n)}</b>${PARTS[id].fa}`, state.known.includes(id) ? 'known' : '')).join('')}</div>`;
-    }
-    case 'trip':
-      return act({ type: 'key', ch: 'ی', slow: true }, 'یه «ی» بزن، آروم', state.trip ? '' : 'main') + act({ type: 'erase', all: true }, B.erase);
-    case 'power':
-      if (!state.power) return act({ type: 'on' }, B.on, 'main');
-      return act({ type: 'write', text: 'یاسین' }, 'بنویس «یاسین»', state.text ? '' : 'main') + act({ type: 'save' }, B.save) + act({ type: 'cut' }, B.cut, 'danger');
-    case 'race':
-      if (!state.race) return act({ type: 'raceStart' }, B.start, 'main');
-      if (!state.race.end) return '<p class="answer">جواب یاسین رو روی خودِ نمایش بزن، یا با کلیدهای ۱ و ۲ و ۳، از چپ.</p>';
-      return (state.race.twist ? '' : act({ type: 'twist' }, B.twist, 'main')) + act({ type: 'raceStart' }, B.again);
-  }
-  return '';
+  return pcControls(state, more);
 }
 
 export function teacher(root, hub) {
@@ -83,7 +66,7 @@ export function teacher(root, hub) {
       </section>
       <section class="notes"><div class="speech"></div><div class="extra"></div></section>
     </main>
-    <nav class="tabs">${NOTES.map((_, i) => `<button data-s="${i}"></button>`).join('')}</nav>`;
+    <nav class="tabs">${PC_NOTES.map((_, i) => `<button data-s="${i}"></button>`).join('')}</nav>`;
   const $ = (q) => root.querySelector(q);
   const base = location.href.split('#')[0];
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
@@ -169,6 +152,13 @@ export function teacher(root, hub) {
       return null;
     }
   };
+  const olderPc = () => {
+    try {
+      return JSON.parse(localStorage.getItem('dars-pc'));
+    } catch {
+      return null;
+    }
+  };
   async function take(file) {
     const { state } = hub;
     const screen = state.lesson === 'time' ? TIME_SCREENS[state.s] : '';
@@ -212,7 +202,7 @@ export function teacher(root, hub) {
   let page = '';
   let buttons = '';
   function draw(state) {
-    const html = controls(state, { mic, used: painted(), day: DAY_PICTURES, old: !!older() });
+    const html = controls(state, { mic, used: painted(), day: DAY_PICTURES, old: !!older(), oldPc: !!olderPc() });
     if (html !== buttons) {
       // somebody may be writing in one field while another part changes
       const typing = $('.do').contains(document.activeElement) && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
@@ -230,7 +220,7 @@ export function teacher(root, hub) {
     const now = `${state.lesson} ${state.s} ${time ? copies(state).map((x) => x[2]).join() : ''}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? NOTES;
+    const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
     $('.which').value = state.lesson;
     root.querySelectorAll('[data-s]').forEach((b, i) => {
       b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
@@ -252,7 +242,7 @@ export function teacher(root, hub) {
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : beat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
     nextAction = b.next?.quiet ? undefined : b.next?.action; // quiet: a click, never just Enter
     const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
@@ -277,9 +267,9 @@ export function teacher(root, hub) {
   let sure = 0;
   function restart() {
     const b = $('[data-restart]');
-    if (filled(hub.state.t) && Date.now() - sure > 6000) { // a film is not thrown away by one click
+    if ((filled(hub.state.t) || hub.state.c.in.length) && Date.now() - sure > 6000) { // a film is not thrown away by one click
       sure = Date.now();
-      b.textContent = 'فیلم هم پاک می‌شه. مطمئنی؟';
+      b.textContent = 'هر چی ساختید پاک می‌شه. مطمئنی؟';
       return void setTimeout(() => (b.textContent = 'درس از اول'), 6000);
     }
     sure = 0;
@@ -297,6 +287,7 @@ export function teacher(root, hub) {
 
   const render = (state) => {
     if (filled(state.t) || state.t.mach) localStorage.setItem('dars-film', JSON.stringify(state.t));
+    if (state.lesson === 'box' && state.c.game?.r) localStorage.setItem('dars-pc', JSON.stringify({ game: state.c.game, disk: state.c.disk, name: state.c.name, led: state.c.led }));
     draw(state);
     speak(state);
     root.querySelectorAll('[data-score]').forEach((o) => (o.textContent = fa(scoreOf(state)[+o.dataset.score])));
@@ -319,7 +310,7 @@ export function teacher(root, hub) {
     if (!greeted) sessionStorage.removeItem('dars-greeted');
     hub.dispatch({ type: 'lesson', id });
   }
-  const dispatch = (a) => a.type === 'lesson' ? lesson(a.id) : hub.dispatch(a.type === 'raceStart' ? { ...a, seed: (Math.random() * 2 ** 32) >>> 0, rate: measureRate() } : a);
+  const dispatch = (a) => a.type === 'lesson' ? lesson(a.id) : hub.dispatch(a.type === 'c.load' ? { ...a, c: olderPc() } : a);
   if (!sessionStorage.getItem('dars-state')) hub.dispatch({ type: 'lesson', id: 'time' });
   hub.on('state', render);
   render(hub.state);
@@ -355,6 +346,10 @@ export function teacher(root, hub) {
     if ('mic' in b.dataset) record();
     if ('sheet' in b.dataset) saveSheet(hub.state.t, pictures);
     if ('old' in b.dataset) dispatch({ type: 't.load', t: older() });
+    if ('gift' in b.dataset) {
+      const url = giftLink(hub.state.c);
+      await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک بازی:', url));
+    }
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));
     if (b.dataset.s) dispatch({ type: 'go', s: +b.dataset.s });
@@ -375,8 +370,9 @@ export function teacher(root, hub) {
       return forward();
     }
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
+    if (step && state.lesson === 'box' && state.c.run) return; // somebody steers the hero
     if (step) return dispatch({ type: 'go', s: state.s + step });
-    if (['time', 'ai', 'talk', 'paint'].includes(state.lesson)) return;
+    if (['time', 'box', 'ai', 'talk', 'paint'].includes(state.lesson)) return;
     if (state.lesson === 'duel') return void (+e.key >= 1 && +e.key <= 3 && dispatch({ type: 'd.lock', w: 1, v: +e.key - 1 }));
     if (state.lesson === 'bits') {
       if (screensOf(state)[state.s] !== 'char') return;
@@ -384,11 +380,6 @@ export function teacher(root, hub) {
       else if ([...e.key].length === 1 && e.key !== ' ') dispatch({ type: 'b.key', ch: e.key });
       return;
     }
-    if (['trip', 'power'].includes(SCREENS[state.s])) {
-      if (e.key === 'Backspace') dispatch({ type: 'erase' });
-      else if ([...e.key].length === 1 && !(e.key === ' ' && e.target.tagName === 'BUTTON')) dispatch({ type: 'key', ch: e.key, slow: SCREENS[state.s] === 'trip' && !state.trip });
-    }
-    if (SCREENS[state.s] === 'race' && state.race && !state.race.end && +e.key >= 1 && +e.key <= 3) dispatch({ type: 'answer', i: state.race.i, c: 3 - +e.key });
   });
   addEventListener('beforeunload', () => show?.close());
 }

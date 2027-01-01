@@ -2,6 +2,8 @@
 import { Hub, Solo, WindowFollower, PhoneFollower } from './link.js';
 import { Show } from './show.js';
 import { teacher } from './teacher.js';
+import { readGift } from './pc/game.js';
+import { giftPage } from './pc/gift.js';
 
 const root = document.getElementById('app');
 const hash = new URLSearchParams(location.hash.slice(1));
@@ -44,6 +46,8 @@ function phone(room) {
 }
 
 async function start() {
+  const present = hash.has('bazi') && readGift(hash.get('bazi'));
+  if (present) return giftPage(root, present);
   const room = hash.get('y');
   if (room && /^[0-9a-f]{16}$/.test(room)) {
     if (sessionStorage.getItem('dars-in') !== '1') await door('سلام یاسین!', 'بزن تا وصل شی. بعدش هر کاری احمدرضا بکنه، همین‌جا می‌بینی.', [['go', 'بزن بریم!']]);
@@ -65,7 +69,7 @@ async function start() {
     : await door('سلام! کجا بریم؟', handheld ? 'یاسین، برای دنبال کردن درس از لینکی که احمدرضا فرستاده بیا تو.' : 'درس کامپیوتر و هوش مصنوعیِ یاسین', [
         ['teacher', 'من احمدرضام', 'صفحه‌ی معلم، برای لپ‌تاپ'],
         ['time', 'فیلمِ ماشین زمان', 'فقط خودِ درس، بدون یادداشت'],
-        ['box', 'توی کامپیوتر', 'فقط خودِ درس، بدون یادداشت'],
+        ['box', 'کامپیوترِ خودم', 'فقط خودِ درس، بدون یادداشت'],
         ['bits', 'صفر و یک', 'فقط خودِ درس، بدون یادداشت'],
         ['ai', 'هوش مصنوعی', 'فقط خودِ درس، بدون یادداشت'],
         ['talk', 'چطور حرف می‌زنه', 'فقط خودِ درس، بدون یادداشت'],
