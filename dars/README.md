@@ -81,6 +81,12 @@ The third lesson, `state.lesson === 'bits'`; its state is `state.b`, its actions
 - Examples are only things everybody knows (paper, clock, phone), seen from a surprising side. No games or brands he may not know.
 - Tests: `test/num.test.mjs`, `test/num.mjs` (three windows, a real finger, the card; about 1 min), pictures: `test/num-pictures.mjs`.
 
+## The studios (`src/lab/`, `src/lab2/`)
+
+`#lab` is the shelf, `#lab=<id>` one studio. For Yasin alone, between the calls: not mirrored, no state in the lesson, nothing asks the net. `frame.js` is the shared frame (shape of a studio at its top; stars and own work stay in `localStorage`, `labStars()` reads them), `studios.js` the list. Here: `gates` (seven tasks up to an adder and an own alarm), `cpu` (fetch, understand, do; ten boxes he can rewrite), `net` (real backpropagation on taste), `maze` (real Q-learning). `logic.js` and `mind.js` hold what is computed, without drawing.
+
+- Tests: `test/lab.test.mjs`, `test/lab.mjs` (solves every task by hand on phone and laptop, about 40 s), pictures: `test/lab-pictures.mjs`.
+
 ## His own AI (`src/ai/`)
 
 The fourth lesson, `state.lesson === 'ai'`; its state is `state.a`, its actions start with `a.`. He invents three secret signs and teaches a robot to read them; at the end the robot guards a castle with them, and he can send it as a link. Five screens: `sign` (pick powers, draw the signs, an untaught brain only guesses) · `teach` (learn from three examples, test, tell the truth; every test becomes an example) · `fool` (a turned sign, a stranger, the fourth answer "none of them", a box with drawings of other people) · `game` (six monsters, draw what they fear, the robot fires when the hand rests) · `gift` (the link, and the three ways of learning).
