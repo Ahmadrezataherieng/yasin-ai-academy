@@ -19,7 +19,7 @@ export const COACH = { time, box, bits, num, ai, talk, paint, safe, duel };
 const FIELDS = ['like', 'do', 'ok', 'no', 'mute', 'then'];
 
 export function coachOf(state, screen, beat) {
-  const page = COACH[state.lesson]?.[screen];
+  const page = beat.next?.action === null ? null : COACH[state.lesson]?.[screen]; // null: he is still saying hello
   const row = { ...(typeof page === 'function' ? page(state) : page) };
   for (const key of FIELDS) if (beat[key] !== undefined) row[key] = beat[key];
   if ((row.ok || row.no) && row.mute === undefined) row.mute = HINTS[state.lesson]?.[screen];

@@ -17,5 +17,5 @@ test('every page of a lesson with a script has all parts to read aloud', () => {
 });
 
 test('the words of the moment win over the row of the page', () => {
-  assert.equal(coachOf({ lesson: 'time' }, 'cast', { ok: 'آفرین!' }).ok, 'آفرین!');
+  assert.equal(coachOf(reduce(initial(), { type: 'lesson', id: 'time' }), 'cast', { ok: 'آفرین!' }).ok, 'آفرین!');
 });

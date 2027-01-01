@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { initial, reduce, forPhones, screensOf, GUEST_ACTIONS } from '../src/state.js';
 import { TIME_SCREENS, READY, MAX_WORDS, planOf, lengthOf } from '../src/time/state.js';
 import { timeBeat, copies, TIME_NOTES } from '../src/time/script.js';
+import { coachOf } from '../src/panel/coach/index.js';
 import { timePanel } from '../src/time/panel.js';
 import { timeControls } from '../src/time/teach.js';
 import { wishOf, orderOf, brainOrder, SCENE, CAST, RULE_IDEAS, ASK_IDEAS } from '../src/time/words.js';
@@ -14,7 +15,7 @@ const play = (s, ...actions) => actions.reduce(reduce, s);
 function check(s, mic) {
   const b = timeBeat(s, { greeted: true });
   assert.ok(b.title && b.say.length, JSON.stringify(b));
-  for (const text of [timePanel(s, null, mic), timeControls(s, { mic }), ...b.say, ...(b.hear ?? []).flat(), b.next?.label ?? '', ...copies(s).flat()]) assert.ok(typeof text === 'string' && !/undefined|NaN|\[object|null/.test(text), text);
+  for (const text of [...Object.values(coachOf(s, screensOf(s)[s.s], b)).filter((x) => x !== undefined), timePanel(s, null, mic), timeControls(s, { mic }), ...b.say, ...(b.hear ?? []).flat(), b.next?.label ?? '', ...copies(s).flat()]) assert.ok(typeof text === 'string' && !/undefined|NaN|\[object|null/.test(text), text);
   return b;
 }
 
