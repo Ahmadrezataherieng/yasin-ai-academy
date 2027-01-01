@@ -15,6 +15,10 @@ import { saveSheet } from './time/sheet.js';
 import { readFile, ear } from './media.js';
 import { BitsStage } from './bits/stage.js';
 import { over } from './bits/state.js';
+import { NumStage } from './num/stage.js';
+import { numPanel } from './num/panel.js';
+import { solved as numSolved, caught } from './num/state.js';
+import { saveCard } from './num/card.js';
 import { letterLink } from './bits/letters.js';
 import { bitsPanel } from './bits/panel.js';
 import { AiStage } from './ai/stage.js';
@@ -112,6 +116,7 @@ export class Show {
       this.stage = lesson === 'time'
         ? new FilmStage(canvas, { small, calm, pictures: this.pictures, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
+        : lesson === 'num' ? new NumStage(canvas, { small, calm })
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name), onMiss: (x) => this.act({ type: 'a.miss', ...x }) })
         : lesson === 'talk' ? new TalkStage(canvas, { small, calm, mouth: this.mouth, onChange: () => this.write(), onSay: (list) => this.say(list), onAir: (on, id) => this.onair(on, id) })
         : lesson === 'paint' ? new PaintStage(canvas, { small, calm, mine: this.role === 'phone' || this.role === 'solo', pictures: this.pictures, onChange: () => this.write(), onSound: (name) => this.sound.play(name) })
@@ -218,7 +223,7 @@ export class Show {
     for (const tag of this.tagList) tag.wide = undefined;
     this.root.classList.toggle('wide', wide);
     this.root.style.setProperty('--u', `${wide ? Math.min(w / 100, h / 56) : Math.min(w / 46, h / 88)}px`);
-    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : this.root.dataset.lesson === 'box' ? 0.5 : this.root.dataset.lesson === 'bits' ? 0.46 : 0.55) });
+    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : this.root.dataset.lesson === 'box' ? 0.5 : ['bits', 'num'].includes(this.root.dataset.lesson) ? 0.46 : 0.55) });
   }
 
   allowed() {
@@ -256,11 +261,12 @@ export class Show {
     if (e.target.closest('[data-quiz]')) return void this.quiz(e.target.closest('[data-quiz]'));
     if (e.target.closest('[data-letter]')) return void this.letter(e.target.closest('[data-letter]'));
     if (e.target.closest('[data-news]')) return void this.newspaper(e.target.closest('[data-news]'));
+    if (e.target.closest('[data-numcard]')) return void saveCard(this.state.n, this.role === 'phone' || this.role === 'solo');
     const paper = e.target.closest('[data-paper]');
     if (paper) return void savePaper(paper.dataset.paper, this.state);
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
-    if (e.target.tagName !== 'CANVAS' || !this.stage || this.lesson === 'bits' || this.lesson === 'ai') return; // see lamps() and paper()
+    if (e.target.tagName !== 'CANVAS' || !this.stage || ['bits', 'num', 'ai'].includes(this.lesson)) return; // see lamps() and paper()
     if (this.lesson === 'talk') {
       if (this.state.w.film) return;
       const i = this.screen === 'talk' && this.stage.told >= this.state.w.say.length ? this.stage.pieceAt(e.offsetX, e.offsetY) : -1;
@@ -303,6 +309,10 @@ export class Show {
     let brush = null;
     const hit = (e) => (this.lesson === 'bits' && this.stage && e.target.tagName === 'CANVAS' ? this.stage.lampAt(e.offsetX, e.offsetY) : -1);
     this.root.addEventListener('pointerdown', (e) => {
+      if (this.lesson === 'num' && this.stage && e.target.tagName === 'CANVAS') {
+        const action = this.stage.pick(e.offsetX, e.offsetY);
+        return void (action && this.act(action));
+      }
       const i = hit(e);
       if (i < 0) return;
       if (this.screen !== 'stamp') return this.act({ type: 'b.flip', i });
@@ -782,6 +792,17 @@ export class Show {
       else p('click');
       return;
     }
+    if (now.lesson === 'num') {
+      const [a, b] = [old.n, now.n];
+      if (old.s !== now.s || a === b) return;
+      const right = (n) => numSolved(n, this.screen) || (this.screen === 'phone' && caught(n)) || n.id !== null;
+      if (b.no > a.no || (b.boom && !a.boom)) p('bad');
+      else if ((right(b) && !right(a)) || b.w.length > a.w.length) p('good');
+      else if (b.u > a.u) p('open');
+      else if (b.x > a.x || b.h > a.h || (b.t && b.t !== a.t)) p('hop');
+      else p(this.screen === 'scale' ? 'thud' : 'click');
+      return;
+    }
     if (now.lesson === 'ai') {
       const [a, b] = [old.a, now.a];
       if (old.s !== now.s || a === b) return;
@@ -837,7 +858,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
     if (html === this.html) return;
     this.html = html;
     const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;

@@ -5,18 +5,20 @@
 
 import { PC_SCREENS, PC_GUEST, initialPc, enterPc, reducePc } from './pc/state.js';
 import { BITS_SCREENS, BITS_GUEST, initialBits, enterBits, reduceBits } from './bits/state.js';
+import { NUM_SCREENS, NUM_GUEST, initialNum, enterNum, reduceNum } from './num/state.js';
 import { AI_SCREENS, AI_GUEST, initialAi, enterAi, reduceAi } from './ai/state.js';
 import { TALK_SCREENS, TALK_GUEST, initialTalk, enterTalk, keepTalk, reduceTalk } from './talk/state.js';
 import { PAINT_SCREENS, PAINT_GUEST, initialPaint, enterPaint, keepPaint, reducePaint } from './paint/state.js';
 import { DUEL_SCREENS, DUEL_GUEST, initialDuel, enterDuel, reduceDuel, judged } from './duel/state.js';
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
-export const LESSONS = ['time', 'box', 'bits', 'ai', 'talk', 'paint', 'duel']; // in the order of the call
-const HANDS_ON = ['time', 'box', 'bits', 'ai', 'talk', 'paint']; // lessons in which he makes something with his own hands
+export const LESSONS = ['time', 'box', 'bits', 'num', 'ai', 'talk', 'paint', 'duel']; // in the order of the call
+const HANDS_ON = ['time', 'box', 'bits', 'num', 'ai', 'talk', 'paint']; // lessons in which he makes something with his own hands
 export const initial = () => ({
-  lesson: 'box', // 'box' = build a computer and a game for it, 'time' = the time machine, 'bits' = zero and one, 'ai' = his own AI, 'talk' = the robot that talks, 'paint' = the strange newspaper, 'duel' = the duel with school questions
+  lesson: 'box', // 'box' = build a computer and a game for it, 'time' = the time machine, 'bits' = zero and one, 'num' = the numbers of the computer, 'ai' = his own AI, 'talk' = the robot that talks, 'paint' = the strange newspaper, 'duel' = the duel with school questions
   t: initialTime(), // everything of the time machine
   b: initialBits(), // everything of zero and one
+  n: initialNum(), // everything of the numbers of the computer
   a: initialAi(), // everything of his own AI; a.name is the robot's name in every lesson
   w: initialTalk(), // everything of the robot that talks
   p: initialPaint(), // everything of the strange newspaper
@@ -30,7 +32,7 @@ export const initial = () => ({
 
 const clean = (value) => String(value ?? '').replace(/[\u0000-\u001f]/g, '');
 
-export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, ai: AI_SCREENS, talk: TALK_SCREENS, paint: PAINT_SCREENS, duel: DUEL_SCREENS })[state.lesson] ?? PC_SCREENS;
+export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, num: NUM_SCREENS, ai: AI_SCREENS, talk: TALK_SCREENS, paint: PAINT_SCREENS, duel: DUEL_SCREENS })[state.lesson] ?? PC_SCREENS;
 
 function goTime(state, index) {
   const s = Math.max(0, Math.min(TIME_SCREENS.length - 1, index | 0));
@@ -40,6 +42,11 @@ function goTime(state, index) {
 function goBits(state, index) {
   const s = Math.max(0, Math.min(BITS_SCREENS.length - 1, index | 0));
   return s === state.s ? state : { ...state, s, b: enterBits(state.b, BITS_SCREENS[s]) };
+}
+
+function goNum(state, index) {
+  const s = Math.max(0, Math.min(NUM_SCREENS.length - 1, index | 0));
+  return s === state.s ? state : { ...state, s, n: enterNum(state.n, NUM_SCREENS[s]) };
 }
 
 function goAi(state, index) {
@@ -68,6 +75,7 @@ function goTo(state, index) {
   if (state.lesson === 'talk') return goTalk(state, index);
   if (state.lesson === 'ai') return goAi(state, index);
   if (state.lesson === 'bits') return goBits(state, index);
+  if (state.lesson === 'num') return goNum(state, index);
   if (state.lesson === 'time') return goTime(state, index);
   const s = Math.max(0, Math.min(PC_SCREENS.length - 1, index | 0));
   return s === state.s ? state : { ...state, s, c: enterPc(state.c, PC_SCREENS[s]) };
@@ -90,6 +98,10 @@ export function reduce(state, action) {
   if (state.lesson === 'bits' && String(action?.type).startsWith('b.')) {
     const b = reduceBits(state.b, BITS_SCREENS[state.s], action);
     return b === state.b ? state : { ...state, b };
+  }
+  if (state.lesson === 'num' && String(action?.type).startsWith('n.')) {
+    const n = reduceNum(state.n, NUM_SCREENS[state.s], action);
+    return n === state.n ? state : { ...state, n };
   }
   if (state.lesson === 'ai' && String(action?.type).startsWith('a.')) {
     const a = reduceAi(state.a, AI_SCREENS[state.s], action);
@@ -137,14 +149,14 @@ export function reduce(state, action) {
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
-export const GUEST_ACTIONS = new Set([...PC_GUEST, ...TIME_GUEST, ...BITS_GUEST, ...AI_GUEST, ...TALK_GUEST, ...PAINT_GUEST, ...DUEL_GUEST]);
+export const GUEST_ACTIONS = new Set([...PC_GUEST, ...TIME_GUEST, ...BITS_GUEST, ...NUM_GUEST, ...AI_GUEST, ...TALK_GUEST, ...PAINT_GUEST, ...DUEL_GUEST]);
 
 /** The points that count right now: the duel has its own. */
 export const scoreOf = (state) => (state.lesson === 'duel' ? state.d.pts : state.score);
 
 /** What a phone needs to know: only the lesson that is on. The relay closes on long messages. */
 export const forPhones = (state) => {
-  const { t, b, a, w, p, d, c, ...rest } = state;
-  const own = { time: { t }, bits: { b }, ai: { a }, talk: { w }, paint: { p }, duel: { d }, box: { c } }[state.lesson];
+  const { t, b, n, a, w, p, d, c, ...rest } = state;
+  const own = { time: { t }, bits: { b }, num: { n }, ai: { a }, talk: { w }, paint: { p }, duel: { d }, box: { c } }[state.lesson];
   return { ...rest, a: { name: a.name }, ...own };
 };

@@ -72,7 +72,8 @@ export function plan(state) {
 }
 
 export class BitsStage {
-  constructor(canvas, { small = false, calm = false } = {}) {
+  constructor(canvas, { small = false, calm = false, planOf = plan } = {}) {
+    this.planOf = planOf; // the numbers lesson has its own plans for the same bulbs
     this.canvas = canvas;
     this.calm = calm;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -156,7 +157,7 @@ export class BitsStage {
 
   show(state) {
     const first = !this.plan;
-    this.plan = plan(state);
+    this.plan = this.planOf(state);
     this.plan.lamps.forEach((goal, i) => {
       const lamp = this.lamps[i];
       if (first || lamp.s < 0.01) Object.assign(lamp, { x: goal.x, y: goal.y });
@@ -218,7 +219,7 @@ export class BitsStage {
     this.time += dt;
     const k = this.calm ? 1 : 1 - Math.exp(-7 * dt);
     const heat = this.calm ? 1 : 1 - Math.exp(-13 * dt);
-    const color = p.rgb === null ? WARM : new THREE.Color(p.rgb & 1 ? 1 : 0.03, p.rgb & 2 ? (p.rgb & 1 ? 0.62 : 0.85) : 0.03, p.rgb & 4 ? 1 : 0.03);
+    const color = p.tint ? p.tint : p.rgb === null ? WARM : new THREE.Color(p.rgb & 1 ? 1 : 0.03, p.rgb & 2 ? (p.rgb & 1 ? 0.62 : 0.85) : 0.03, p.rgb & 4 ? 1 : 0.03);
     this.tint.lerp(color, k);
     const o = new THREE.Object3D();
     const c = new THREE.Color();
@@ -250,9 +251,9 @@ export class BitsStage {
       put(this.base, -1.62, -0.6, lever);
       put(this.lever, -1.62, -0.52, lever, () => o.rotation.set(1.05 - lamp.on * 1.9, 0, 0));
       this.wire.setColorAt(i, c.setRGB(0.16, 0.11, 0.08).lerp(new THREE.Color(9, 6.5, 4), h));
-      this.fill.setColorAt(i, c.copy(this.tint).multiplyScalar(h * 0.8));
-      this.halo.setColorAt(i, c.copy(this.tint).multiplyScalar(h * (p.levers ? 0.42 : 0.4)));
-      this.spill.setColorAt(i, c.copy(this.tint).multiplyScalar(h * (p.levers ? 0.2 : 0.1)));
+      this.fill.setColorAt(i, c.copy(goal.c ?? this.tint).multiplyScalar(h * 0.8));
+      this.halo.setColorAt(i, c.copy(goal.c ?? this.tint).multiplyScalar(h * (p.levers ? 0.42 : 0.4)));
+      this.spill.setColorAt(i, c.copy(goal.c ?? this.tint).multiplyScalar(h * (p.levers ? 0.2 : 0.1)));
     });
     for (const m of [this.glass, this.fill, this.socket, this.wire, this.halo, this.spill, this.base, this.lever]) {
       m.instanceMatrix.needsUpdate = true;
@@ -266,6 +267,7 @@ export class BitsStage {
     this.plate.scale.set(sheet.w, sheet.h, 1);
     this.frameBox.scale.set(sheet.w + 0.22, sheet.h + 0.22, 1);
     this.plate.position.y = this.frameBox.position.y = sheet.cy;
+    for (const m of [this.plate, this.frameBox, ...this.screws]) m.visible = sheet.w > 0.4;
     this.screws.forEach((m, i) => m.position.set((i & 1 ? 1 : -1) * (sheet.w / 2 - 0.15), sheet.cy + (i & 2 ? 1 : -1) * (sheet.h / 2 - 0.15), -0.63));
 
     const [w, h, cy] = p.view;
@@ -292,8 +294,8 @@ export class BitsStage {
   /** The bulb (or its switch) under a pixel, or -1. */
   lampAt(x, y) {
     const p = this.at(x, y);
-    const { plan: { lamps, levers } } = this;
-    return lamps.findIndex((l) => l.s && Math.abs(p.x - l.x) < (levers ? STEP / 2 : 0.56) && (levers ? p.y - l.y < 0.8 && p.y - l.y > -2.6 : Math.abs(p.y - l.y + 0.1) < 0.56));
+    const { plan: { lamps, levers, step = STEP } } = this;
+    return lamps.findIndex((l) => l.s && Math.abs(p.x - l.x) < (levers ? step / 2 : 0.56) && (levers ? p.y - l.y < 0.8 && p.y - l.y > -2.6 : Math.abs(p.y - l.y + 0.1) < 0.56));
   }
 
   worldAt(x, y) {

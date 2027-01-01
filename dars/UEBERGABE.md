@@ -42,7 +42,7 @@ Roll back: the same PATCH with `PAGE_REF` = `eef00b6c024f5b0964c7b8bb6052680412f
 
 ## Stages left (no code for any of them yet)
 1. `src/lab/`, `labPage(root, which)`: AND/OR/NOT/XOR/half adder with moving current and a step-by-step CPU; small neural network learning live with an error curve; Q-learning maze with own walls and traps; drawing model with percentages; chatbot with own knowledge that shows which rule answered; 3x3 filter; game maker with live code. Logic to take over: `js/studio.js` on main.
-2. `src/num/`, `numPage(root)`, about ten slides, one idea each: 1, 2, 3 lamps; why 1 2 4 8 next to 1 10 100 and the balance with weights; practice with 3, 4, 8 lamps and a live sum; byte 0 to 255; colours; stack of 64; RAM and storage sizes; Bit to TB.
+2. Done: `src/num/`, see README. Not published yet, waits for the owner's word.
 3. What 1, 2, 3, an apple, a cat are for a computer (pixel table, features); supervised, unsupervised, reinforcement; bias; overfitting; network and weights; convolution; tokens and word map; temperature and hallucination; diffusion; finding bugs; agents and tools; kinds of models 2026; safety and deepfakes. Very uncluttered, slide by slide. Texts to start from: `js/chapters/` on main.
 4. Wire new parts into `src/main.js`, the first page and the teacher window, state in one plain object with actions so the phone can follow.
 Tone: two cool brothers in one team, not childish. No button without a reaction.

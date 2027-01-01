@@ -18,6 +18,9 @@ import { TIME_SCREENS, filled } from './time/state.js';
 import { readFile } from './media.js';
 import { bitsBeat, BITS_NOTES } from './bits/script.js';
 import { bitsControls } from './bits/teach.js';
+import { numBeat, NUM_NOTES } from './num/script.js';
+import { numControls } from './num/teach.js';
+import { saveCard } from './num/card.js';
 import { letterLink } from './bits/letters.js';
 import { aiBeat, AI_NOTES } from './ai/script.js';
 import { aiControls } from './ai/teach.js';
@@ -35,7 +38,7 @@ import { savePaper } from './duel/paper.js';
 import { quizLink } from './duel/state.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
+const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', num: 'عددهای کامپیوتر', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 const orders = (state) => (state.lesson === 'time' ? copies(state) : state.lesson === 'paint' ? paintCopies(state) : []);
@@ -44,6 +47,7 @@ const orders = (state) => (state.lesson === 'time' ? copies(state) : state.lesso
 function controls(state, more) {
   if (state.lesson === 'time') return timeControls(state, more);
   if (state.lesson === 'bits') return bitsControls(state);
+  if (state.lesson === 'num') return numControls(state);
   if (state.lesson === 'ai') return aiControls(state, more);
   if (state.lesson === 'talk') return talkControls(state);
   if (state.lesson === 'paint') return paintControls(state, more);
@@ -75,7 +79,7 @@ export function teacher(root, hub) {
       </section>
       <section class="notes"><div class="speech"></div><div class="extra"></div></section>
     </main>
-    <nav class="tabs">${Array.from({ length: 6 }, (_, i) => `<button data-s="${i}"></button>`).join('')}</nav>`;
+    <nav class="tabs">${Array.from({ length: Math.max(...LESSONS.map((lesson) => screensOf({ lesson }).length)) }, (_, i) => `<button data-s="${i}"></button>`).join('')}</nav>`;
   const $ = (q) => root.querySelector(q);
   const base = location.href.split('#')[0];
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
@@ -234,7 +238,7 @@ export function teacher(root, hub) {
     const now = `${state.lesson} ${state.s} ${orders(state).map((x) => x[2]).join()}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
+    const notes = { time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
     $('.which').value = state.lesson;
     root.querySelectorAll('[data-s]').forEach((b, i) => {
       b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
@@ -257,7 +261,7 @@ export function teacher(root, hub) {
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
     nextAction = b.next?.quiet ? undefined : b.next?.action; // quiet: a click, never just Enter
     const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
@@ -388,6 +392,7 @@ export function teacher(root, hub) {
       await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک مسابقه:', url));
     }
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
+    if ('numcard' in b.dataset) saveCard(hub.state.n);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));
     if (b.dataset.s) dispatch({ type: 'go', s: +b.dataset.s });
     if (b.dataset.step) dispatch({ type: 'go', s: hub.state.s + +b.dataset.step });

@@ -62,6 +62,14 @@ The third lesson, `state.lesson === 'bits'`; its state is `state.b`, its actions
 - In this lesson the phone may press from the start.
 - Tests: `test/bits.test.mjs`, `test/bits.mjs` (three windows and the link, about 4 min), pictures: `test/bits-pictures.mjs`.
 
+## The numbers of the computer (`src/num/`)
+
+`state.lesson === 'num'`, after "zero and one"; its state is `state.n`, its actions start with `n.`. Ten screens, one idea each: `grow` (what must the next lamp be worth? 3 leaves a hole, 1 makes a number twice, only the double is right) · `ten` (we open a new place at 10, the computer at 2) · `scale` (weights 1, 2, 4, 8) · `make` (3, 4, 8 lamps, then his own number) · `byte` (255, and one more is zero) · `color` (three bytes) · `fold` (paper folded 42 times is higher than the moon) · `phone` (which storage size is a fake?) · `units` (bit to terabyte, 1000 cubes are one cube) · `badge` (his card as a picture, without the answer).
+
+- `stage.js` extends the board of bulbs of `src/bits/stage.js` with its own plans (`planOf`) and adds scale, paper, phones, cubes. `pick()` says what a press on the picture does. `card.js` draws the card; the phone shares it, the laptop downloads it.
+- Examples are only things everybody knows (paper, clock, phone), seen from a surprising side. No games or brands he may not know.
+- Tests: `test/num.test.mjs`, `test/num.mjs` (three windows, a real finger, the card; about 1 min), pictures: `test/num-pictures.mjs`.
+
 ## His own AI (`src/ai/`)
 
 The fourth lesson, `state.lesson === 'ai'`; its state is `state.a`, its actions start with `a.`. He invents three secret signs and teaches a robot to read them; at the end the robot guards a castle with them, and he can send it as a link. Five screens: `sign` (pick powers, draw the signs, an untaught brain only guesses) · `teach` (learn from three examples, test, tell the truth; every test becomes an example) · `fool` (a turned sign, a stranger, the fourth answer "none of them", a box with drawings of other people) · `game` (six monsters, draw what they fear, the robot fires when the hand rests) · `gift` (the link, and the three ways of learning).
