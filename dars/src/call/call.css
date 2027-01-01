@@ -12,10 +12,16 @@
 .sos .ways .no { min-height: 46px; background: #e4ecf7; color: #17233f; font-size: 17px; }
 @media (max-height: 480px) { .sos .ways { width: min(94vw, 640px); grid-template-columns: 1fr 1fr; } .sos .ways b { grid-column: 1 / -1; } }
 
-/* The teacher window: a row of its own, so that it covers nothing. */
-.teacher.called { grid-template-rows: auto auto 1fr auto; }
-.calls { display: flex; align-items: center; gap: 12px; padding: 9px 20px; background: #a3260f; color: #fff; }
+/* The teacher window: a row of its own, so that it covers nothing. It is empty most of the time. */
+.calls, .lost { display: flex; align-items: center; gap: 12px; padding: 9px 20px; background: #a3260f; color: #fff; }
 .calls ul { flex: 1; list-style: none; padding: 0; margin: 0; } .calls li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
-.calls b { font-size: 21px; } .calls em { font-style: normal; font-weight: 700; } .calls button { background: #fff; color: #8f2408; font-weight: 750; padding: 8px 18px; white-space: nowrap; } .calls .main { background: #ffc04d; color: #2a1703; }
-.teacher.called .drawer { top: 150px; }
-@media (max-width: 900px) { .teacher.called { grid-template-rows: auto auto auto auto; } .calls { position: sticky; top: 0; z-index: 7; flex-wrap: wrap; } .calls ul { flex-basis: 100%; } }
+.alarms b { font-size: 21px; } .alarms em { font-style: normal; font-weight: 700; } .alarms button { background: #fff; color: #8f2408; font-weight: 750; padding: 8px 18px; white-space: nowrap; } .calls .main { background: #ffc04d; color: #2a1703; }
+.calls:not([hidden]) { border-top: 2px solid #fff; } .lost span { flex: 1; } .lost b, .lost em { white-space: nowrap; }
+.lost[data-kind="late"] { background: #ffc04d; color: #2a1703; } .lost[data-kind="back"] { background: #1f6f3e; }
+.teacher:has(.alarms > :not([hidden])) .drawer { top: 150px; }
+@media (max-width: 900px) { .alarms { position: sticky; top: 0; z-index: 7; } .calls, .lost { flex-wrap: wrap; } .calls ul { flex-basis: 100%; } }
+
+/* The sign that both see, see sign.js. */
+.phone .page b { white-space: nowrap; } .page .sign { font-style: normal; margin-inline-end: .35em; } .cut .sign { visibility: hidden; }
+.gate .sign { display: grid; place-items: center; align-content: center; min-width: 92px; padding: 0 8px; white-space: nowrap; line-height: 1.35; text-align: center; background: #fff; border: 2px solid var(--line); border-radius: 12px; }
+.gate .sign b { font-size: 24px; line-height: 1.2; } .gate .sign span { font-size: 12px; font-weight: 700; }

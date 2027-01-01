@@ -31,6 +31,7 @@ for (const [lesson, moments] of Object.entries(MOMENTS)) {
       for (let t = 0; t < 2.5; t += 0.05) stage.frame(0.05);
       stage.renderer.render = render;
       stage.frame(0.001);
+      panel.getAnimations({ subtree: true }).forEach((x) => x.finish()); // measure where the words come to rest
       const out = [...panel.querySelectorAll('*')].some((x) => x.getBoundingClientRect().bottom > innerHeight - 50 * (innerWidth < 500));
       return panel.scrollHeight > panel.clientHeight + 2 || panel.scrollWidth > panel.clientWidth + 2 ? `TOO MUCH TEXT ${panel.scrollHeight} > ${panel.clientHeight}` : out ? 'TOO LOW' : 'ok';
     }, moments[name]);

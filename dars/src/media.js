@@ -25,6 +25,7 @@ async function store(mode, work) {
   } catch {} // private window: then it only lives as long as the page
 }
 export const saveBlob = (id, blob) => store('readwrite', (s) => s.put(blob, id));
+export const dropBlob = (id) => store('readwrite', (s) => s.delete(id));
 export const loadBlob = (id) => store('readonly', (s) => s.get(id));
 
 const toText = (blob) => new Promise((done) => {
