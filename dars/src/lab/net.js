@@ -28,8 +28,10 @@ function mount(ctx) {
   let W = 1, H = 1, t, net, points, curve, steps, run, kind, fresh, known, hidden;
   const box = () => {
     const wide = W > H * 1.1;
-    const s = wide ? Math.min(H - 190, W * 0.52) : Math.min(W * 0.58, H - 118);
-    return { wide, s, x: wide ? 44 : 30, y: 14, net: { x: (wide ? 44 : 30) + s + 14, w: W - s - (wide ? 76 : 52) }, curve: { x: wide ? 44 : 14, y: s + (wide ? 76 : 64), w: W - (wide ? 76 : 28), h: H - s - (wide ? 92 : 74) } };
+    // a small phone: the two pictures are what counts, the error gets only its line of text
+    const bare = H < 330;
+    const s = bare ? Math.min(W * 0.58, H - 50) : wide ? Math.min(H - 190, W * 0.52) : Math.min(W * 0.58, H - 118);
+    return { wide, s, x: wide ? 44 : 30, y: 14, net: { x: (wide ? 44 : 30) + s + 14, w: W - s - (wide ? 76 : 52) }, curve: { x: wide ? 44 : 14, y: s + (wide ? 76 : 64), w: W - (wide ? 76 : 28), h: bare ? 0 : H - s - (wide ? 92 : 74) } };
   };
   const face = (x, y, r, like, wrong) => {
     g.beginPath();
@@ -120,8 +122,8 @@ function mount(ctx) {
     const c = b.curve;
     g.fillStyle = '#e3ecf8';
     g.fillRect(c.x, c.y, c.w, c.h);
-    label(steps ? `خطا بعد از ${fa(steps)} بار تمرین` : 'خطا', c.x + c.w, c.y - 6, big, 'right');
-    if (curve.length > 1) {
+    if (c.h > 0 || c.y < H) label(steps ? `خطا بعد از ${fa(steps)} بار تمرین` : 'خطا', c.x + c.w, c.y - 6, big, 'right');
+    if (curve.length > 1 && c.h > 0) {
       const top = Math.max(0.8, ...curve);
       g.beginPath();
       curve.forEach((e, i) => g.lineTo(c.x + (i / Math.max(60, curve.length - 1)) * c.w, c.y + c.h - 3 - (Math.min(e, top) / top) * (c.h - 8)));
@@ -280,6 +282,6 @@ function mount(ctx) {
 }
 
 export const net = {
-  id: 'net', title: 'شبکه‌ی عصبی', text: 'یه مغزِ کوچیک که جلوی چشمت مزه‌ها رو یاد می‌گیره.', tasks, mount,
+  id: 'net', title: 'شبکه‌ی یادگیر', text: 'یه مغزِ کوچیک که جلوی چشمت مزه‌ها رو یاد می‌گیره.', tasks, mount,
   icon: '<path d="M9 14 24 9l15 15M9 34l15 5 15-15M9 14l15 30M9 34 24 9M9 14l15 10 15 0M9 34l15-10" stroke="#8a9bb8" stroke-width="2.5" fill="none"/><g stroke="#17233f" stroke-width="2"><circle cx="9" cy="14" r="5" fill="#fff"/><circle cx="9" cy="34" r="5" fill="#fff"/><circle cx="24" cy="9" r="5" fill="#ffc22e"/><circle cx="24" cy="24" r="5" fill="#a9c8f5"/><circle cx="24" cy="39" r="5" fill="#ffc22e"/><circle cx="39" cy="24" r="6" fill="#12b5a5"/></g>',
 };

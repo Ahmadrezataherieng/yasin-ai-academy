@@ -55,6 +55,7 @@ await teacher.goto(`${base}#teacher&relay=${relay}`);
 const [show] = await Promise.all([teacher.waitForEvent('popup'), teacher.click('[data-open]')]);
 watch(show, 'show');
 await show.setViewportSize({ width: 1280, height: 720 });
+await teacher.selectOption('.which', 'time'); // the call starts on the map; the painter says hello in the film
 await teacher.waitForFunction(() => window.dars.hub.link && window.dars.hub.line?.ws.readyState === 1 && window.dars.hub.state.t.ai);
 const phone = await mobile.newPage();
 watch(phone, 'phone');

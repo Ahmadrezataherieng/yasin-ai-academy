@@ -260,7 +260,7 @@ export class Show {
   click(e) {
     if (this.dragged) return void (this.dragged = false); // a part was carried, this is not a press
     const lab = e.target.closest('[data-lab]');
-    if (lab) return void (this.allowed() && this.role !== 'preview' && (this.role === 'solo' ? (location.hash = `#${lab.dataset.lab}`) : open(`${location.href.split('#')[0]}#${lab.dataset.lab}`)));
+    if (lab) return void (this.allowed() && (this.role === 'solo' ? (location.hash = `#${lab.dataset.lab}`) : open(`${location.href.split('#')[0]}#${lab.dataset.lab}`)));
     const go = e.target.closest('[data-go]');
     if (go) return this.link.dispatch({ type: 'go', s: this.state.s + +go.dataset.go });
     if (e.target.closest('[data-save]') && this.lesson === 'talk') {

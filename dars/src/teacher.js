@@ -323,7 +323,7 @@ export function teacher(root, hub) {
     $('.leave').classList.toggle('ready', over);
     const line = (x) => (x.startsWith('>') ? `<p class="way"><b>حواست باشه:</b> ${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2><p class="label">این رو بگو</p>${b.say.map(line).join('')}
-      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : 'یه کم صبر کن. قدمِ بعدی که آماده شد، همین‌جا میاد.'}</p>`}
+      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : state.s === screensOf(state).length - 1 ? 'این صفحه‌ی آخرِ این درسه. کارش که تموم شد، پایینِ صفحه «درسِ بعدی» رو بزن.' : 'صبر کن تا یاسین کارِ این صفحه رو بکنه. اگه خواستی ازش بگذری، «صفحه‌ی بعدی» رو بزن.'}</p>`}
       ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}`;
     if (html === shown) return;
     shown = html;
@@ -427,8 +427,9 @@ export function teacher(root, hub) {
   function lesson(id) {
     if (id === hub.state.lesson) return;
     if (id === 'box' && filled(hub.state.t)) sessionStorage.setItem('dars-travelled', '1');
-    greeted = id === 'time' && greeted;
-    if (!greeted) sessionStorage.removeItem('dars-greeted');
+    const home = id === 'box' && sessionStorage.getItem('dars-travelled') === '1'; // back from the film: that lesson begins with its own first words
+    greeted = !home && (greeted || hub.state.lesson !== 'way'); // hello is said once in a call
+    sessionStorage.setItem('dars-greeted', greeted ? '1' : '');
     hub.dispatch({ type: 'lesson', id });
   }
   const dispatch = (a) => a.type === 'lesson' ? lesson(a.id) : hub.dispatch(a.type === 'c.load' ? { ...a, c: olderPc() } : a.type === 'a.load' ? { ...a, code: localStorage.getItem('dars-ai') } : a);
