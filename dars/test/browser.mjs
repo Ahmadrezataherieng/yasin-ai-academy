@@ -96,7 +96,7 @@ await press(teacher, { type: 'c.stop' });
 await teacher.evaluate(() => window.dars.hub.dispatch({ type: 'c.play' }));
 await teacher.evaluate(() => { const { hub } = window.dars; hub.dispatch({ type: 'c.claim', by: 'x', w: 0 }); hub.dispatch({ type: 'c.done', id: hub.state.c.run.id, score: 5 }); });
 // the green button goes on to the third lesson; lamps can be painted from the phone
-await teacher.keyboard.press('Enter');
+await teacher.click('[data-leave]');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'bits');
 assert.equal(await teacher.evaluate(() => window.dars.hub.state.turn), true); // here he builds, too
 await same('6-lamp');

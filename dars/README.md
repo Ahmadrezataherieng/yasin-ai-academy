@@ -31,6 +31,17 @@ node test/news.mjs                                     # the strange newspaper: 
 
 Every build carries its time as a version (`build.mjs`). A phone or show window that is older than the teacher window renews itself; an older teacher window gets a button. If two teacher windows are open, the one that is used leads.
 
+## The teacher window (`src/teacher.js`, `src/panel/`)
+
+One thing, one place. Right: what to say, what to watch for, the green button (the next step inside the lesson, also Enter), what to know. Left: the curtain, the turn, the small copy, and below it only what the copy does not have. Bottom: one page back, the dots of the lesson, and the only way to the next lesson (`[data-leave]`; in the middle of a lesson it asks once).
+
+- **Curtain**: `state.hold`, action `{type:'hold'}`. The phone and the big monitor show a curtain and no sound, the phone's actions are refused; the lesson goes on behind it. It stays down from lesson to lesson and is up after a reload.
+- **Nothing twice**: the small copy reports its visible buttons (`Show.report`, message `has`); `unique()` hides the same `data-act` / `data-send` in `.do`, and what the green button does. So a lesson may keep its full `teach.js`.
+- A beat whose `next` is an action `lesson` shows «this lesson is over» and lights the button at the bottom; Enter never changes the lesson.
+- **A new lesson** needs: its id in `LESSONS` and `screensOf` (`state.js`), its name in `LESSON_NAMES`, its beat, notes and controls in `teacher.js`. The family line is taken from the last page only, `site` of a note goes to the guide.
+- **Places for other parts**: `[data-slot="share"]` in the header for the screen button; `GUIDE` in `src/panel/guide.js` for the guide, which opens from «راهنما» above the texts to copy and the outside links.
+- Test: `test/panel.mjs` (with the local relay).
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).
