@@ -110,7 +110,7 @@ test('Yasin picks a question, the app knows the answer and counts', () => {
   assert.deepEqual(play(s, d('guess', { i: BANK[i].ok })).d.pts, [0, 1]);
   s = play(s, d('guess', { i: (BANK[i].ok + 1) % 3 }));
   assert.deepEqual(s.d.pts, [2, 0]);
-  assert.ok(!offers(s.d).includes(i) && duelPanel(s, 'phone').includes(BANK[i].w));
+  assert.ok(!offers(s.d).includes(i) && duelPanel(s, 'show').includes(BANK[i].w) && duelPanel(s, 'phone').includes(BANK[i].a[BANK[i].ok]));
   assert.ok(!GUEST_ACTIONS.has('d.guess') && !GUEST_ACTIONS.has('d.start') && !GUEST_ACTIONS.has('d.warm') && GUEST_ACTIONS.has('d.ask') && GUEST_ACTIONS.has('d.reply'));
 });
 

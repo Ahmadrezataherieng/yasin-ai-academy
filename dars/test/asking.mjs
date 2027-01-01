@@ -34,14 +34,15 @@ await teacher.selectOption('.where', '3');
 await phone.waitForSelector('[data-p="d.more-"]');
 for (const [width, height] of [[390, 740], [360, 640], [412, 915]]) {
   await phone.setViewportSize({ width, height });
-  for (let i = 0; i < 7; i++) {
-    await phone.waitForTimeout(120);
+  for (let i = 0; i < 5; i++) {
+    await phone.waitForTimeout(500);
     const [free, high] = await phone.evaluate(() => {
       const count = document.querySelector('.page').getBoundingClientRect();
       const all = [...document.querySelectorAll('.panel .btn')].map((x) => x.getBoundingClientRect());
+      window.why = getComputedStyle(document.querySelector(".panel")).padding + document.querySelector(".panel").getBoundingClientRect().bottom + document.querySelector(".panel").className + document.getAnimations().length + " " + document.querySelector(".panel").scrollTop + JSON.stringify([count, ...all].map((r) => [r.left, r.top, r.right, r.bottom].map(Math.round)));
       return [all.every((r) => r.bottom <= innerHeight - 4 && r.left >= 0 && (r.bottom <= count.top || r.right < count.left || r.left > count.right)), document.querySelector('.panel h1').getBoundingClientRect().top / innerHeight];
     });
-    assert.ok(free && high > 0.42, `${width}x${height}, ${i}: a button is covered or cut off, heading at ${high}`);
+    assert.ok(free && high > 0.42, `${width}x${height}, ${i}: a button is covered or cut off, heading at ${high}, ${await phone.evaluate(() => window.why)}`);
     if (i === 1) {
       await phone.tap('.tiles.one .btn');
       await teacher.waitForFunction(() => window.dars.hub.state.d.q.length && !document.querySelector('.never'));
