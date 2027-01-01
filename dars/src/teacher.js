@@ -3,6 +3,8 @@
 import { renew, teacherKey } from './link.js';
 import { talkButton } from './voice/button.js';
 import { helpAlert } from './call/alert.js';
+import { signOf } from './call/sign.js';
+import { lostAlert } from './call/lost.js';
 import { shareButton } from './share/button.js';
 import { keepFile } from './show.js';
 import { LESSONS, screensOf, scoreOf } from './state.js';
@@ -91,12 +93,13 @@ export function teacher(root, hub) {
         <button class="chip help" data-drawer="help" aria-expanded="false">کمک</button>
       </div>
     </header>
-    <div class="calls" role="alert" hidden></div>
+    <div class="alarms"><div class="lost" role="alert" hidden></div><div class="calls" role="alert" hidden></div></div>
     <main>
       <section class="live">
         <div class="gate">
           <button data-act='{"type":"hold"}' data-hold aria-pressed="false"></button>
           <button data-act='{"type":"turn"}' data-turn aria-pressed="false"></button>
+          <p class="mark" title="پایینِ گوشیِ یاسین، کنارِ شماره‌ی صفحه، همین شکل هست. بپرس «چه شکلی می‌بینی؟»: اگه همین بود، هر دوتون روی یه صفحه‌اید."></p>
         </div>
         <iframe title="نمایش کوچک"></iframe>
         <div class="do"></div>
@@ -159,6 +162,7 @@ export function teacher(root, hub) {
     else note(copy, 'یاسین وصل نیست: کپی لینک');
   }
 
+  hub.on('link', () => draw(hub.state));
   hub.on('windows', (n) => note($('[data-open]'), n ? 'مانیتور بزرگ وصله' : 'مانیتور بزرگ رو باز کن', n ? 'good' : ''));
   setInterval(() => hub.emit('windows', hub.count('show')), 2000);
   hub.on('line', (on) => ((line = on), devices()));
@@ -275,6 +279,8 @@ export function teacher(root, hub) {
     const time = state.lesson === 'time';
     const gate = (q, on, text) => ($(q).setAttribute('aria-pressed', on), ($(q).innerHTML = text));
     gate('[data-hold]', state.hold, state.hold ? '<b>پرده کشیده‌ست: یاسین نمی‌بینه</b><span>بزن تا نشونش بدی</span>' : '<b>یاسین همین رو می‌بینه</b><span>بزن تا پرده کشیده بشه</span>');
+    const [shape, name] = signOf(hub.room, state);
+    $('.mark').innerHTML = hub.room ? `<b>${shape}</b><span>نشونه: ${name}</span>` : '';
     gate('[data-turn]', state.turn, state.turn ? '<b>یاسین می‌تونه دست بزنه</b><span>بزن تا فقط نگاه کنه</span>' : '<b>یاسین فقط نگاه می‌کنه</b><span>بزن تا خودش هم دست بزنه</span>');
     $('.live').classList.toggle('held', state.hold);
     $('.judge').hidden = state.lesson !== 'duel';
@@ -372,6 +378,7 @@ export function teacher(root, hub) {
     if (name === 'guide') (guide ??= mountGuide($('[data-guide]'), () => hub.state))();
   }
   helpAlert(root, hub, () => $('.drawer[data-for="help"]').hidden && drawer('help'));
+  lostAlert(root, hub);
   let sure = 0;
   const calm = () => {
     const b = $('[data-restart]');

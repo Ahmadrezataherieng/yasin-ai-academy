@@ -57,6 +57,8 @@ The button «صفحه‌ام رو نشون بده» in the teacher window (`[dat
 Yasin's phone has one button «کمک» at the bottom left, over the curtain and the shared screen, also with «only watch». Five choices in `words.js`. The teacher window shows a red row (and a tone and the tab title) until «دیدم» is pressed.
 - Phone to teacher: `{k:'act', a:{type:'help', id, what, ago}}`, again every 4 seconds until it is answered, for one minute. `inbox.js` keeps one line for each kind and ignores copies and calls older than 3 minutes.
 - Teacher to phone: `help: {got, seen}` beside the lesson in the state message, so it also arrives through `/state`. It is not a part of the lesson state. The relay is unchanged.
+- «Does he still see it?» `watch.js` decides, `lost.js` shows it above the lesson with a tone and in the tab title: his own line gone, Yasin gone, another app or a dark phone, an old page. The phone says every 5 seconds `{k:'seen', v:-1, id, have, page, taps, vis, slow}`. The device that is pressed most counts, so a TV may come and go. Times are at the top of `watch.js`. Tests: `test/watch.test.mjs`, `test/lost.mjs` (40 s).
+- The sign (`sign.js`): a picture beside the page number on the phone and above the small copy in the teacher window. Same call and same page = same picture.
 - Tests: `test/call.test.mjs`, `test/call.mjs` (35 s, local relay); the last part looks for buttons and words under it on every page.
 
 ## Push to talk (`src/voice/`)
