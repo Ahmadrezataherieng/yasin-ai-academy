@@ -15,6 +15,7 @@ import { labPage } from './lab/frame.js';
 import { initial } from './state.js';
 import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
+import { LEARN, LEARN_LESSONS } from './learn/index.js';
 import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
 
 const root = document.getElementById('app');
@@ -133,6 +134,7 @@ async function start() {
         ['bits', 'صفر و یک', 'فقط خودِ درس، بدون یادداشت'],
         ['num', 'عددهای کامپیوتر', 'چرا ۱، ۲، ۴، ۸؟ تا ترابایت'],
         ['ai', 'هوش مصنوعیِ خودم', 'فقط خودِ درس، بدون یادداشت'],
+        ...LEARN_LESSONS.map((id) => [id, LEARN[id].name, LEARN[id].door]),
         ['talk', 'رباتِ سخنگو', 'فقط خودِ درس، بدون یادداشت'],
         ['paint', 'روزنامه‌ی عجیب', 'فقط خودِ درس، بدون یادداشت'],
         ['duel', 'دوئلِ بزرگ', 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],

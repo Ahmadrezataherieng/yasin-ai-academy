@@ -12,6 +12,12 @@
 [data-lesson="box"] { --pane: #e9fbf3; --wall: #bdf0de; --btn: #0b7566; --hot: #c0390f; }
 [data-lesson="bits"] { --pane: #fff8dc; --wall: #ffe9a3; --btn: #1f62c4; --hot: #b02a10; }
 [data-lesson="num"] { --pane: #e9f9ff; --wall: #b5e9fb; --btn: #0a5f86; --hot: #b02a10; }
+[data-lesson="see"] { --pane: #effbf2; --wall: #c5efd0; --btn: #1a6e46; --hot: #b02a10; }
+[data-lesson="ways"] { --pane: #fff4ea; --wall: #ffd9b8; --btn: #a3470b; --hot: #a3260f; }
+[data-lesson="fair"] { --pane: #fff1f0; --wall: #ffd0cb; --btn: #ad2f2b; --hot: #a3260f; }
+[data-lesson="over"] { --pane: #f0fbf9; --wall: #b8ebe2; --btn: #0b6b63; --hot: #b02a10; }
+[data-lesson="net"] { --pane: #f3f2ff; --wall: #d5d1ff; --btn: #5140b8; --hot: #5a2fb0; }
+[data-lesson="eye"] { --pane: #eef7ff; --wall: #bfe0ff; --btn: #1a5fa8; --hot: #b02a10; }
 [data-lesson="ai"] { --pane: #eef3ff; --wall: #cfe0ff; --btn: #3c4fd0; --hot: #b81e5b; }
 [data-lesson="talk"] { --pane: #fff0f6; --wall: #ffd3e4; --btn: #a8246f; --hot: #a01a5f; }
 [data-lesson="paint"] { --pane: #f6f0ff; --wall: #e3d3ff; --btn: #6b3ac4; --hot: #6528bd; }
@@ -393,3 +399,9 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .three { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8) calc(var(--u) * 1.8); font-weight: 750; font-size: calc(var(--u) * 2.1); } .three span { display: inline-flex; align-items: center; gap: .4em; } .three i { width: .9em; height: .9em; border-radius: 50%; background: var(--c); } .three b { color: var(--hot); }
 .show[data-lesson="num"] .btn:not(.main) { background: var(--btn); color: #fff; } .show[data-lesson="num"] .btn[aria-pressed="true"] { background: #ffc04d; color: #2a1703; }
 .show[data-lesson="num"] .panel .total { font-size: calc(var(--u) * 2.2); }
+
+/* ---------- the short lessons on learning and seeing (learn/) ---------- */
+.show:not(.wide):is([data-lesson="see"], [data-lesson="ways"], [data-lesson="fair"], [data-lesson="over"], [data-lesson="net"], [data-lesson="eye"]) .panel { inset: 46% 0 0; gap: calc(var(--u) * .9); background: var(--pane); }
+.show:not(.wide):is([data-lesson="see"], [data-lesson="ways"], [data-lesson="fair"], [data-lesson="over"], [data-lesson="net"], [data-lesson="eye"]) .panel h1 { font-size: calc(var(--u) * 4); line-height: 1.15; } .show:not(.wide):is([data-lesson="see"], [data-lesson="ways"], [data-lesson="fair"], [data-lesson="over"], [data-lesson="net"], [data-lesson="eye"]) .panel p { line-height: 1.55; }
+.wide:is([data-lesson="see"], [data-lesson="ways"], [data-lesson="fair"], [data-lesson="over"], [data-lesson="net"], [data-lesson="eye"]) .panel { gap: calc(var(--u) * 1.4); background: var(--pane); } .wide:is([data-lesson="see"], [data-lesson="ways"], [data-lesson="fair"], [data-lesson="over"], [data-lesson="net"], [data-lesson="eye"]) .panel h1 { font-size: calc(var(--u) * 4.2); line-height: 1.15; }
+.show:is([data-lesson="see"], [data-lesson="ways"], [data-lesson="fair"], [data-lesson="over"], [data-lesson="net"], [data-lesson="eye"]) .btn:not(.main) { background: var(--btn); color: #fff; } .show:is([data-lesson="see"], [data-lesson="ways"], [data-lesson="fair"], [data-lesson="over"], [data-lesson="net"], [data-lesson="eye"]) .btn[aria-pressed="true"] { background: #ffc04d; color: #2a1703; } .show:is([data-lesson="see"], [data-lesson="ways"], [data-lesson="fair"], [data-lesson="over"], [data-lesson="net"], [data-lesson="eye"]) .hot { color: var(--hot); }

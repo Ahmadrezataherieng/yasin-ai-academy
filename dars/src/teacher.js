@@ -22,6 +22,7 @@ import { bitsControls } from './bits/teach.js';
 import { numBeat, NUM_NOTES } from './num/script.js';
 import { numControls } from './num/teach.js';
 import { saveCard } from './num/card.js';
+import { LEARN_LESSONS, LEARN_NAMES, LEARN_NOTES, learnBeat, learnControls } from './learn/index.js';
 import { letterLink } from './bits/letters.js';
 import { aiBeat, AI_NOTES } from './ai/script.js';
 import { aiControls } from './ai/teach.js';
@@ -49,6 +50,7 @@ function controls(state, more) {
   if (state.lesson === 'time') return timeControls(state, more);
   if (state.lesson === 'bits') return bitsControls(state);
   if (state.lesson === 'num') return numControls(state);
+  if (LEARN_LESSONS.includes(state.lesson)) return learnControls(state);
   if (state.lesson === 'ai') return aiControls(state, more);
   if (state.lesson === 'talk') return talkControls(state);
   if (state.lesson === 'paint') return paintControls(state, more);
@@ -258,7 +260,7 @@ export function teacher(root, hub) {
     const now = `${state.lesson} ${state.s}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
+    const notes = { time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ...LEARN_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
     $('.which').value = state.lesson;
     $('.where').innerHTML = notes.map((x, i) => `<option value="${i}">صفحه‌ی ${fa(i + 1)} از ${fa(notes.length)}: ${x.name}</option>`).join('');
     $('.where').value = state.s;
@@ -294,7 +296,7 @@ export function teacher(root, hub) {
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : LEARN_LESSONS.includes(state.lesson) ? learnBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
     const over = b.next?.action?.type === 'lesson'; // to another lesson there is only one way: the button at the bottom
     const next = over ? null : b.next;
     nextAction = next?.quiet ? undefined : next?.action; // quiet: a click, never just Enter
