@@ -148,7 +148,7 @@ export class Hub extends Emitter {
 
   async goOnline() {
     const { key, room } = await teacherKey();
-    this.link = `${HOME}/#y=${room}${local ? `&relay=${local}` : ''}`;
+    this.link = `${HOME}/?v=${MINE.toString(36)}#y=${room}${local ? `&relay=${local}` : ''}`;
     this.emit('link', this.link);
     this.line = new Line(`room=${room}&key=${key}`);
     this.line.on('open', () => {

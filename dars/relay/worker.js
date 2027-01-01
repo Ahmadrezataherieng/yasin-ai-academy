@@ -62,6 +62,9 @@ async function page(env, ctx) {
     });
     ctx.waitUntil(cache.put(source, response.clone()));
   }
+  // Cloudflare makes four hours of the five minutes, and an old copy in a browser shows another lesson than the teacher.
+  response = new Response(response.body, response);
+  response.headers.set('Cache-Control', 'no-store');
   return response;
 }
 

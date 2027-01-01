@@ -115,7 +115,7 @@ export function teacher(root, hub) {
     <aside class="drawer" data-for="guide" hidden><button class="shut" data-shut aria-label="بستن">✕</button><div data-guide></div></aside>`;
   const $ = (q) => root.querySelector(q);
   $('[data-slot="share"]').append(shareButton(hub));
-  const base = location.href.split('#')[0];
+  const base = `${location.href.split(/[?#]/)[0]}?v=${Date.now().toString(36)}`; // the small copy and the big window: never an old page out of the browser's cache
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
   const tail = extra ? `&relay=${extra}` : '';
   $('iframe').src = `${base}#preview${tail}`;
