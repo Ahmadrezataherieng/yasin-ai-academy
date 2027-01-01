@@ -79,6 +79,12 @@ export class Show {
       if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text, ...(this.lesson === 'bits' ? { w: this.role === 'phone' || this.role === 'solo' ? 0 : 1 } : {}) });
       document.activeElement?.blur(); // the keyboard goes away
     });
+    // after a press in the small copy the keyboard is there: Enter still means the green button
+    if (role === 'preview') addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.repeat || e.target.tagName === 'INPUT') return;
+      e.preventDefault();
+      link.post({ k: 'enter' });
+    });
     if (role !== 'phone') addEventListener('keydown', (e) => (role !== 'preview' && ear().resume?.(), this.key(e)));
     this.watchPointer();
     this.lamps();

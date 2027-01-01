@@ -282,6 +282,7 @@ export function teacher(root, hub) {
     for (const b of root.querySelectorAll('.do [data-act], .do [data-send]')) b.hidden = has.includes(key(b)) || b.dataset.act === green;
     for (const set of root.querySelectorAll('.do .set')) set.hidden = ![...set.querySelectorAll('button, form, label')].some((b) => !b.hidden);
   }
+  hub.on('enter', () => forward());
   hub.on('has', (list) => {
     has = list;
     unique();
