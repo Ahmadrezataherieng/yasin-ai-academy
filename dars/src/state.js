@@ -11,10 +11,11 @@ import { AI_SCREENS, AI_GUEST, initialAi, enterAi, reduceAi } from './ai/state.j
 import { TALK_SCREENS, TALK_GUEST, initialTalk, enterTalk, keepTalk, reduceTalk } from './talk/state.js';
 import { PAINT_SCREENS, PAINT_GUEST, initialPaint, enterPaint, keepPaint, reducePaint } from './paint/state.js';
 import { DUEL_SCREENS, DUEL_GUEST, initialDuel, enterDuel, reduceDuel, judged } from './duel/state.js';
+import { LANG_GUEST, LANG_LESSONS, LANG_SCREENS, enterLang, initialLang, isLang, reduceLang } from './lang/index.js';
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
-export const LESSONS = ['time', 'box', 'bits', 'num', 'see', 'ai', 'ways', 'fair', 'over', 'net', 'eye', 'talk', 'paint', 'duel']; // in the order of the call
-const HANDS_ON = ['time', 'box', 'bits', 'num', 'ai', 'talk', 'paint', ...LEARN_LESSONS]; // lessons in which he makes something with his own hands
+export const LESSONS = ['time', 'box', 'bits', 'num', 'see', 'ai', 'ways', 'fair', 'over', 'net', 'eye', 'talk', 'paint', ...LANG_LESSONS, 'duel']; // in the order of the call
+const HANDS_ON = ['time', 'box', 'bits', 'num', 'ai', 'talk', 'paint', ...LEARN_LESSONS, ...LANG_LESSONS]; // lessons in which he makes something with his own hands
 export const initial = () => ({
   lesson: 'box', // 'box' = build a computer and a game for it, 'time' = the time machine, 'bits' = zero and one, 'num' = the numbers of the computer, 'ai' = his own AI, 'talk' = the robot that talks, 'paint' = the strange newspaper, 'duel' = the duel with school questions
   t: initialTime(), // everything of the time machine
@@ -25,6 +26,7 @@ export const initial = () => ({
   w: initialTalk(), // everything of the robot that talks
   p: initialPaint(), // everything of the strange newspaper
   d: initialDuel(), // everything of the duel
+  l: {}, // everything of the short lesson of src/lang/ that is on
   s: 0, // screen index
   c: initialPc(), // everything of the computer he builds
   notice: '', // a line for everybody, for when the voice is gone
@@ -35,7 +37,7 @@ export const initial = () => ({
 
 const clean = (value) => String(value ?? '').replace(/[\u0000-\u001f]/g, '');
 
-export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, num: NUM_SCREENS, ...LEARN_SCREENS, ai: AI_SCREENS, talk: TALK_SCREENS, paint: PAINT_SCREENS, duel: DUEL_SCREENS })[state.lesson] ?? PC_SCREENS;
+export const screensOf = (state) => ({ time: TIME_SCREENS, bits: BITS_SCREENS, num: NUM_SCREENS, ...LEARN_SCREENS, ...LANG_SCREENS, ai: AI_SCREENS, talk: TALK_SCREENS, paint: PAINT_SCREENS, duel: DUEL_SCREENS })[state.lesson] ?? PC_SCREENS;
 
 function goTime(state, index) {
   const s = Math.max(0, Math.min(TIME_SCREENS.length - 1, index | 0));
@@ -72,7 +74,13 @@ function goDuel(state, index) {
   return s === state.s ? state : { ...state, s, d: enterDuel(state.d) };
 }
 
+function goLang(state, index) {
+  const s = Math.max(0, Math.min(LANG_SCREENS[state.lesson].length - 1, index | 0));
+  return s === state.s ? state : { ...state, s, l: enterLang(state.l, state.lesson) };
+}
+
 function goTo(state, index) {
+  if (isLang(state.lesson)) return goLang(state, index);
   if (state.lesson === 'duel') return goDuel(state, index);
   if (state.lesson === 'paint') return goPaint(state, index);
   if (state.lesson === 'talk') return goTalk(state, index);
@@ -92,7 +100,7 @@ export function reduce(state, action) {
     // where he makes things himself Yasin's phone may press from the start; after his own AI
     // it stays that way, because he goes on writing and drawing in the next lessons
     const turn = [...HANDS_ON, 'duel'].includes(action.id) || (state.turn && (['ai', 'talk'].includes(state.lesson) || !HANDS_ON.includes(state.lesson)));
-    return { ...initial(), turn, score, hold: state.hold, lesson: action.id, learn: startLearn(action.id), t: { ...t, busy: null, rec: false, wait: false, film: 0, play: null }, a: { ...initialAi(), name: a.name }, w: keepTalk(state.w), p: keepPaint(state.p) };
+    return { ...initial(), turn, score, hold: state.hold, lesson: action.id, learn: startLearn(action.id), l: initialLang(action.id), t: { ...t, busy: null, rec: false, wait: false, film: 0, play: null }, a: { ...initialAi(), name: a.name }, w: keepTalk(state.w), p: keepPaint(state.p) };
   }
   if (state.lesson === 'time' && String(action?.type).startsWith('t.')) {
     const { to, ...t } = reduceTime(state.t, TIME_SCREENS[state.s], action);
@@ -106,6 +114,10 @@ export function reduce(state, action) {
   if (state.lesson === 'num' && String(action?.type).startsWith('n.')) {
     const n = reduceNum(state.n, NUM_SCREENS[state.s], action);
     return n === state.n ? state : { ...state, n };
+  }
+  if (isLang(state.lesson) && String(action?.type).startsWith('l.')) {
+    const l = reduceLang(state.l, state.lesson, screensOf(state)[state.s], action);
+    return l === state.l ? state : { ...state, l };
   }
   if (LEARN_LESSONS.includes(state.lesson) && String(action?.type).startsWith('learn.')) return reduceLearn(state, action);
   if (state.lesson === 'ai' && String(action?.type).startsWith('a.')) {
@@ -138,7 +150,7 @@ export function reduce(state, action) {
     case 'hold':
       return { ...state, hold: !state.hold };
     case 'reset':
-      return { ...initial(), turn: state.turn || HANDS_ON.includes(state.lesson), lesson: state.lesson, learn: startLearn(state.lesson), t: { ...initialTime(), ai: state.t.ai }, p: { ...initialPaint(), ai: state.p.ai } };
+      return { ...initial(), turn: state.turn || HANDS_ON.includes(state.lesson), lesson: state.lesson, learn: startLearn(state.lesson), l: initialLang(state.lesson), t: { ...initialTime(), ai: state.t.ai }, p: { ...initialPaint(), ai: state.p.ai } };
     case 'score': {
       if (![0, 1].includes(action.i) || ![1, -1].includes(action.d)) return state;
       if (state.lesson === 'duel') return { ...state, d: judged(state.d, action.i, action.d) };
@@ -156,14 +168,14 @@ export function reduce(state, action) {
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */
-export const GUEST_ACTIONS = new Set([...PC_GUEST, ...TIME_GUEST, ...BITS_GUEST, ...NUM_GUEST, ...LEARN_GUEST, ...AI_GUEST, ...TALK_GUEST, ...PAINT_GUEST, ...DUEL_GUEST]);
+export const GUEST_ACTIONS = new Set([...PC_GUEST, ...TIME_GUEST, ...BITS_GUEST, ...NUM_GUEST, ...LEARN_GUEST, ...AI_GUEST, ...TALK_GUEST, ...PAINT_GUEST, ...LANG_GUEST, ...DUEL_GUEST]);
 
 /** The points that count right now: the duel has its own. */
 export const scoreOf = (state) => (state.lesson === 'duel' ? state.d.pts : state.score);
 
 /** What a phone needs to know: only the lesson that is on. The relay closes on long messages. */
 export const forPhones = (state) => {
-  const { t, b, n, learn, a, w, p, d, c, ...rest } = state;
-  const own = { time: { t }, bits: { b }, num: { n }, ai: { a }, talk: { w }, paint: { p }, duel: { d }, box: { c } }[state.lesson] ?? { learn };
+  const { t, b, n, learn, l, a, w, p, d, c, ...rest } = state;
+  const own = { time: { t }, bits: { b }, num: { n }, ai: { a }, talk: { w }, paint: { p }, duel: { d }, box: { c } }[state.lesson] ?? (isLang(state.lesson) ? { l } : { learn });
   return { ...rest, a: { name: a.name }, ...own };
 };

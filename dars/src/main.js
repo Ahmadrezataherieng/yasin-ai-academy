@@ -16,6 +16,7 @@ import { initial } from './state.js';
 import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { LEARN, LEARN_LESSONS } from './learn/index.js';
+import { LANG, LANG_LESSONS } from './lang/index.js';
 import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
 
 const root = document.getElementById('app');
@@ -137,6 +138,7 @@ async function start() {
         ...LEARN_LESSONS.map((id) => [id, LEARN[id].name, LEARN[id].door]),
         ['talk', 'رباتِ سخنگو', 'فقط خودِ درس، بدون یادداشت'],
         ['paint', 'روزنامه‌ی عجیب', 'فقط خودِ درس، بدون یادداشت'],
+        ...LANG_LESSONS.map((id) => [id, LANG[id].name, LANG[id].about]),
         ['duel', 'دوئلِ بزرگ', 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],
         ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],
         ['nameh2', 'نامه‌ی مخفی ۲', 'با صفر و یکِ واقعی'],

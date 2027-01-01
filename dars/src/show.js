@@ -15,6 +15,8 @@ import { saveSheet } from './time/sheet.js';
 import { readFile, ear } from './media.js';
 import { BitsStage } from './bits/stage.js';
 import { over } from './bits/state.js';
+import { LangStage } from './lang/stage.js';
+import { LANG_LESSONS, isLang, langPanel } from './lang/index.js';
 import { NumStage } from './num/stage.js';
 import { numPanel } from './num/panel.js';
 import { solved as numSolved, caught } from './num/state.js';
@@ -125,6 +127,7 @@ export class Show {
       this.stage = lesson === 'time'
         ? new FilmStage(canvas, { small, calm, pictures: this.pictures, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
+        : isLang(lesson) ? new LangStage(canvas, { small, calm })
         : lesson === 'num' ? new NumStage(canvas, { small, calm })
         : LEARN_LESSONS.includes(lesson) ? new LearnStage(canvas, { small, calm })
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name), onMiss: (x) => this.act({ type: 'a.miss', ...x }) })
@@ -276,7 +279,7 @@ export class Show {
     if (paper) return void savePaper(paper.dataset.paper, this.state);
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
-    if (e.target.tagName !== 'CANVAS' || !this.stage || ['bits', 'num', 'ai', ...LEARN_LESSONS].includes(this.lesson)) return; // see lamps() and paper()
+    if (e.target.tagName !== 'CANVAS' || !this.stage || ['bits', 'num', 'ai', ...LEARN_LESSONS, ...LANG_LESSONS].includes(this.lesson)) return; // see lamps() and paper()
     if (this.lesson === 'talk') {
       if (this.state.w.film) return;
       const i = this.screen === 'talk' && this.stage.told >= this.state.w.say.length ? this.stage.pieceAt(e.offsetX, e.offsetY) : -1;
@@ -319,7 +322,7 @@ export class Show {
     let brush = null;
     const hit = (e) => (this.lesson === 'bits' && this.stage && e.target.tagName === 'CANVAS' ? this.stage.lampAt(e.offsetX, e.offsetY) : -1);
     this.root.addEventListener('pointerdown', (e) => {
-      if (['num', ...LEARN_LESSONS].includes(this.lesson) && this.stage && e.target.tagName === 'CANVAS') {
+      if (['num', ...LEARN_LESSONS, ...LANG_LESSONS].includes(this.lesson) && this.stage && e.target.tagName === 'CANVAS') {
         const action = this.stage.pick(e.offsetX, e.offsetY);
         return void (action && this.act(action));
       }
@@ -819,6 +822,11 @@ export class Show {
       else p('click');
       return;
     }
+    if (isLang(now.lesson)) {
+      const [a, b] = [old.l, now.l];
+      if (old.s === now.s && a !== b) p(b.no > a.no ? 'bad' : b.ok > a.ok ? 'good' : 'click');
+      return;
+    }
     if (now.lesson === 'num') {
       const [a, b] = [old.n, now.n];
       if (old.s !== now.s || a === b) return;
@@ -886,7 +894,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : LEARN_LESSONS.includes(state.lesson) ? learnPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
+    const html = isLang(state.lesson) ? langPanel(state) : state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : LEARN_LESSONS.includes(state.lesson) ? learnPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
     if (html === this.html) return;
     this.html = html;
     const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;

@@ -6,6 +6,7 @@ import { initial, reduce, forPhones, GUEST_ACTIONS } from './state.js';
 import { initialPc } from './pc/state.js';
 import { initialBits } from './bits/state.js';
 import { initialNum } from './num/state.js';
+import { initialLang } from './lang/index.js';
 import { initialAi } from './ai/state.js';
 import { initialTalk } from './talk/state.js';
 import { initialPaint } from './paint/state.js';
@@ -140,7 +141,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, notice: '', hold: false, c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, n: { ...initialNum(), ...saved.n }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p, busy: null }, d: keepDuel(saved.d) };
+      if (saved) return { ...initial(), ...saved, notice: '', hold: false, c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, n: { ...initialNum(), ...saved.n }, l: { ...initialLang(saved.lesson), ...saved.l }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p, busy: null }, d: keepDuel(saved.d) };
     } catch {}
     return initial();
   }
