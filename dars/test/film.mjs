@@ -52,6 +52,7 @@ for (const c of [laptop, mobile]) await c.addInitScript((x) => (window.DARS_AI =
 const teacher = await laptop.newPage();
 watch(teacher, 'teacher');
 await teacher.goto(`${base}#teacher&relay=${relay}`);
+await teacher.selectOption('.which', 'time');
 const [show] = await Promise.all([teacher.waitForEvent('popup'), teacher.click('[data-open]')]);
 watch(show, 'show');
 await show.setViewportSize({ width: 1280, height: 720 });

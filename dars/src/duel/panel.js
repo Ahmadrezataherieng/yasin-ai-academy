@@ -13,6 +13,7 @@ const row = (...x) => `<div class="row">${x.filter(Boolean).join('')}</div>`;
 export const stars = (n) => `<span class="stars" aria-label="${fa(n)} ستاره">${'★'.repeat(n)}<i>${'★'.repeat(STARS - n)}</i></span>`;
 
 const me = (role) => (role === 'phone' || role === 'solo' ? 0 : 1);
+const his = (role) => me(role) === 0;
 const lead = (role) => role !== 'phone'; // the phone cannot lead through the lesson
 /** Panels of one moment start with the same mark, so a tap does not make the words jump. */
 const moment = (key, html) => `<!--duel ${key}-->${html}`;
@@ -57,18 +58,21 @@ export const giveQuiz = '<button class="btn main" data-quiz>لینکِ مساب�
 
 function trap(d, s, role) {
   const now = asked(d);
-  const his = me(role) === 0;
+  const mine = his(role);
   if (now) {
     const x = BANK[now.i];
     if (role === 'phone') return `<h1>داداش گیر کرد؟</h1><p class="say">${x.t}</p><p class="hint">فقط تو جواب رو می‌بینی: <b class="hot">${x.a[x.ok]}</b></p><p class="hint">لو نده! فقط بخند.</p>`;
-    return `<h1 class="ask-line">${x.t}</h1>${answers('d.guess', x)}<p class="hint">${role === 'solo' ? 'حالا یکی دیگه جواب بده!' : 'یاسین جواب رو می‌دونه! داداش، کدومه؟'}</p>`;
+    return `<h1 class="ask-line">${x.t}</h1>${answers('d.guess', x)}${role === 'solo' ? '' : '<p class="hint">یاسین جواب رو می‌دونه! داداش، کدومه؟</p>'}`;
   }
-  const was = d.q.at(-1);
-  const how = was ? `<p class="hot">${right(was) ? 'داداش درست گفت: ۱ امتیاز.' : 'داداش غلط گفت! ۲ امتیاز برای یاسین.'} جوابش: ${BANK[was.i].a[BANK[was.i].ok]}</p><p>${BANK[was.i].w}</p>` : '';
-  if (d.q.length >= MAX_Q) return `<h1>کامل شد!</h1>${how}${row(giveQuiz)}`;
   const link = d.q.length >= MIN_Q && giveQuiz;
-  if (!his) return `<h1>یاسین داره سؤال انتخاب می‌کنه…</h1>${how || '<p class="hint">داداش، آماده باش! جواب رو برنامه می‌دونه و خودش امتیاز می‌ده.</p>'}${row(link)}`;
-  return `<h1>${was ? 'بعدی رو انتخاب کن' : 'کدوم رو از داداش بپرسیم؟'}</h1>${how}<div class="tiles one">${offers(d).map((i) => btn({ type: 'd.ask', i }, BANK[i].t)).join('')}</div>${row(btn({ type: 'd.more' }, 'سه تای دیگه', 'small'), link)}`;
+  if (d.see) {
+    const was = d.q.at(-1);
+    const x = BANK[was.i];
+    const full = d.q.length >= MAX_Q;
+    return `<h1>${right(was) ? 'داداش بلد بود!' : 'داداش بلد نبود!'}</h1><p class="say">جواب: ${x.a[x.ok]}</p><p>${x.w}</p><p class="hot">${right(was) ? '۱ امتیاز برای داداش' : '۲ امتیاز برای یاسین'}${full ? '. مسابقه‌ت کامل شد!' : ''}</p>${row(!full && btn({ type: 'd.on' }, 'سؤالِ بعدی', 'main'), link)}`;
+  }
+  if (!mine) return `<h1>یاسین داره سؤال انتخاب می‌کنه…</h1><p class="hint">داداش، آماده باش! جواب رو برنامه می‌دونه و خودش امتیاز می‌ده.</p>${row(link)}`;
+  return `<h1>${d.q.length ? 'بعدی کدوم باشه؟' : 'کدوم رو از داداش بپرسیم؟'}</h1><div class="tiles one">${offers(d).map((i) => btn({ type: 'd.ask', i }, BANK[i].t)).join('')}</div>${row(btn({ type: 'd.more' }, 'سه تای دیگه', 'small'))}`;
 }
 
 function oral(d, s, role) {
@@ -82,8 +86,10 @@ function oral(d, s, role) {
   const card = CARDS[d.c];
   const w = owner(d);
   const x = checkOf(d);
-  const tap = role === 'show' ? '' : answers('d.reply', x);
-  if (d.st === null) return w ? `<h1>مچش رو بگیر!</h1><p class="hint">داداش می‌گه:</p><p class="say">«${card.lie}»</p><p class="hint">کجاش غلط بود؟</p>${tap}` : `<h1>یاسین، توضیح بده!</h1><p class="say">${card.q}</p><p class="hint">اول با حرف‌های خودت بگو. بعد این رو جواب بده:</p><p><b>${x.q}</b></p>${tap}`;
+  if (d.st === null && !d.told) return w
+    ? `<h1>مچش رو بگیر!</h1><p class="hint">داداش می‌گه:</p><p class="say">«${card.lie}»</p>${row(btn({ type: 'd.told' }, 'کجاش غلط بود؟', 'main'))}`
+    : `<h1>یاسین، توضیح بده!</h1><p class="say">${card.q}</p><p class="hint">با حرف‌های خودت. بعد یه سؤالِ کوچیک داری.</p>${row(btn({ type: 'd.told' }, 'گفتم!', 'main'))}`;
+  if (d.st === null) return `<h1 class="ask-line">${x.q}</h1>${his(role) ? answers('d.reply', x) : '<p class="hint">یاسین روی گوشیش جواب می‌ده.</p>'}`;
   return `<h1>${w ? (d.st ? 'مچش رو گرفتی!' : 'این دفعه در رفت!') : stars(d.st)}</h1>${w ? `<p class="hot">${card.fix}</p>` : `<p class="hot">${x.q} ${x.a[x.ok]}</p>`}<p class="hint">توی مدرسه این رو بگو:</p><p>${card.gold}</p>`;
 }
 

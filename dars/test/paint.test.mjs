@@ -39,7 +39,7 @@ test('the green button leads from the first word to the duel, every moment has w
       s = next;
     }
     assert.equal(seen.size, PAINT_SCREENS.length);
-    assert.equal(s.lesson, 'duel');
+    assert.equal(s.lesson, 'words');
   }
   assert.equal(PAINT_NOTES.length, PAINT_SCREENS.length);
 });

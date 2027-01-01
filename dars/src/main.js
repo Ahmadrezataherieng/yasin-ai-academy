@@ -8,13 +8,16 @@ import { readLetter } from './bits/letters.js';
 import { letterPage } from './bits/letter.js';
 import { readQuiz } from './duel/state.js';
 import { quizPage } from './duel/quiz.js';
+import { bringStars, keepWay } from './way/keep.js';
 import { asciiPage, readAscii } from './extra/ascii.js';
 import { guidePage } from './extra/guide.js';
 import { duelClock } from './duel/clock.js';
-import { labPage } from './lab/frame.js';
+import { countStars, labPage } from './lab/frame.js';
 import { initial } from './state.js';
 import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
+import { LEARN, LEARN_LESSONS } from './learn/index.js';
+import { LANG, LANG_LESSONS } from './lang/index.js';
 import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
 
 const root = document.getElementById('app');
@@ -42,6 +45,8 @@ function phone(room) {
   const link = new PhoneFollower(room);
   watchScreen(link, root);
   const show = new Show(root, link, 'phone');
+  countStars();
+  bringStars(link);
   window.dars = { link, show };
   const bar = document.createElement('div');
   bar.className = 'line';
@@ -128,13 +133,16 @@ async function start() {
   const who = hash.has('teacher') ? 'teacher' : hash.has('solo') ? 'solo'
     : await door('سلام! کجا بریم؟', handheld ? 'یاسین، برای دنبال کردن درس از لینکی که احمدرضا فرستاده بیا تو.' : 'درس کامپیوتر و هوش مصنوعیِ یاسین', [
         ['teacher', 'من احمدرضام', 'صفحه‌ی معلم، برای لپ‌تاپ'],
+        ['way', 'نقشه‌ی راه', 'همه‌ی درس‌ها، ستاره‌ها و آزمونِ بزرگ'],
         ['time', 'فیلمِ ماشین زمان', 'فقط خودِ درس، بدون یادداشت'],
         ['box', 'کامپیوترِ خودم', 'فقط خودِ درس، بدون یادداشت'],
         ['bits', 'صفر و یک', 'فقط خودِ درس، بدون یادداشت'],
         ['num', 'عددهای کامپیوتر', 'چرا ۱، ۲، ۴، ۸؟ تا ترابایت'],
         ['ai', 'هوش مصنوعیِ خودم', 'فقط خودِ درس، بدون یادداشت'],
+        ...LEARN_LESSONS.map((id) => [id, LEARN[id].name, LEARN[id].door]),
         ['talk', 'رباتِ سخنگو', 'فقط خودِ درس، بدون یادداشت'],
         ['paint', 'روزنامه‌ی عجیب', 'فقط خودِ درس، بدون یادداشت'],
+        ...LANG_LESSONS.map((id) => [id, LANG[id].name, LANG[id].about]),
         ['duel', 'دوئلِ بزرگ', 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],
         ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],
         ['nameh2', 'نامه‌ی مخفی ۲', 'با صفر و یکِ واقعی'],
@@ -153,11 +161,15 @@ async function start() {
     window.dars = { hub };
     if (!hash.has('teacher')) history.replaceState(null, '', '#teacher');
     duelClock(hub);
+    countStars();
+    keepWay(hub);
     teacher(root, hub);
   } else {
     const hub = new Solo();
     const lesson = who === 'solo' ? hash.get('lesson') : who;
     duelClock(hub);
+    countStars();
+    keepWay(hub);
     if (lesson) hub.dispatch({ type: 'lesson', id: lesson });
     window.dars = { hub, show: new Show(root, hub, 'solo') };
   }

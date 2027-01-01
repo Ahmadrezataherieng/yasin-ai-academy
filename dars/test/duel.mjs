@@ -84,12 +84,16 @@ const ask = async (i, g) => {
   await same(show, () => document.querySelector('[data-p="d.guess-0"]'));
   await shot(`5-asked-${i}`);
   await show.click(`[data-p="d.guess-${g}"]`);
-  await same(phone, () => document.querySelector('.tiles.one'));
+  await same(phone, () => document.querySelector('[data-p="d.on-"]'));
+  await shot(`5-answer-${i}`);
 };
+const on = async () => (await phone.tap('[data-p="d.on-"]'), await same(phone, () => document.querySelector('[data-p="d.more-"]')));
 await ask(0, 0); // wrong
 await until(() => window.dars.hub.state.d.pts[0] === 5);
+await on();
 await ask(3, 1); // right
 await until(() => window.dars.hub.state.d.pts[1] === 3);
+await on();
 await phone.tap('[data-p="d.more-"]');
 await until(() => window.dars.hub.state.d.id === 9);
 await ask(9, 0);
@@ -121,6 +125,8 @@ await shot('6c-wild');
 await teacher.selectOption('.where', '5');
 await phone.tap('[data-p="d.card-3"]');
 await until(() => window.dars.hub.state.d.c === 3);
+await green(); // he has explained it
+await same(phone, () => document.querySelector('[data-p="d.reply-1"]'));
 await shot('7-question');
 await phone.tap('[data-p="d.reply-1"]');
 await until(() => window.dars.hub.state.d.st === 3);

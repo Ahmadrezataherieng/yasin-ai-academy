@@ -117,9 +117,9 @@ function task(g, { w, h }, d, s) {
 /** Yasin's question on the board: as big as it can be. */
 function trap(g, { w, h }, d) {
   const now = asked(d);
-  const was = d.q.at(-1);
+  const was = d.see && d.q.at(-1);
   text(g, `یاسین می‌پرسه${now || !d.q.length ? '' : `، ${fa(d.q.length)} از ${fa(MAX_Q)}`}`, w / 2, 58, 46, '#8fe9dd');
-  if (now || !was) return block(g, now ? BANK[now.i].t : 'حالا یاسین از داداش می‌پرسه', w / 2, h * 0.55, w - 110, h * 0.64, { size: 100, color: now ? CREAM : GOLD });
+  if (now || !was) return block(g, now ? BANK[now.i].t : d.q.length ? 'سؤالِ بعدی چیه؟' : 'حالا یاسین از داداش می‌پرسه', w / 2, h * 0.55, w - 110, h * 0.64, { size: 100, color: now ? CREAM : GOLD });
   const x = BANK[was.i];
   block(g, x.t, w / 2, h * 0.34, w - 120, h * 0.32, { size: 64, color: '#b9c3ea' });
   pill(g, w / 2, h * 0.75, w - 120, 190, '#1d7a4f', 44);
@@ -154,7 +154,7 @@ function oral(g, { w, h }, d) {
   const who = owner(d);
   text(g, `${card.t}: نوبتِ ${['یاسین', 'داداش'][who]}`, w / 2, 58, 42, COLORS[who]);
   if (who) return block(g, d.st === null ? card.lie : card.fix, w / 2, h * 0.55, w - 110, h * 0.68, { size: 84, color: d.st === null ? CREAM : '#8fe9dd' });
-  block(g, card.q, w / 2, h * (d.st === null ? 0.54 : 0.43), w - 110, h * (d.st === null ? 0.68 : 0.46), { size: 92 });
+  block(g, d.told && d.st === null ? card.check.q : card.q, w / 2, h * (d.st === null ? 0.54 : 0.43), w - 110, h * (d.st === null ? 0.68 : 0.46), { size: 92 });
   if (d.st !== null) for (let i = 0; i < STARS; i++) star(g, w / 2 + (1 - i) * 130, h * 0.82, 56, i < d.st ? GOLD : '#26315f');
 }
 

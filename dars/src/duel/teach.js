@@ -18,8 +18,8 @@ export function duelControls(state) {
       return POOLS.map((x, i) => act({ type: 'd.pool', i }, x.t, d.pool === i ? 'known' : '')).join('') + (d.pts[0] || d.pts[1] || d.q.length ? again : '');
     case 'trap': {
       const now = asked(d);
-      if (now) return `<p class="answer">من چی می‌گم؟</p>${BANK[now.i].a.map((t, i) => act({ type: 'd.guess', i }, t)).join('')}`;
-      if (d.q.length >= MAX_Q) return link;
+      if (now) return BANK[now.i].a.map((t, i) => act({ type: 'd.guess', i }, t)).join('');
+      if (d.see) return (d.q.length < MAX_Q ? act({ type: 'd.on' }, 'سؤالِ بعدی', 'main') : '') + link;
       return forHim(`<p>${offers(d).map((i) => act({ type: 'd.ask', i }, BANK[i].t)).join(' ')} ${act({ type: 'd.more' }, 'سه تای دیگه')}</p>`) + link;
     }
     case 'wild':
@@ -28,6 +28,7 @@ export function duelControls(state) {
       if (d.c === null) return `<p class="answer">نوبتِ <b>${ME[picker(d)]}</b>، کدوم کارت؟</p><div class="numbers">${CARDS.map((card, i) => (d.used.includes(i) ? '' : act({ type: 'd.card', i }, card.t))).join('')}</div>`;
       const back = d.st === null ? '' : act({ type: 'd.back' }, 'برگرد به کارت‌ها', 'main');
       if (d.st !== null) return back;
+      if (!d.told) return '';
       const x = checkOf(d);
       return forHim(`<p>${x.q}<br>${x.a.map((t, i) => act({ type: 'd.reply', i }, t)).join(' ')}</p>`);
     }

@@ -15,10 +15,14 @@ import { saveSheet } from './time/sheet.js';
 import { readFile, ear } from './media.js';
 import { BitsStage } from './bits/stage.js';
 import { over } from './bits/state.js';
+import { LangStage } from './lang/stage.js';
+import { LANG_LESSONS, isLang, langPanel } from './lang/index.js';
 import { NumStage } from './num/stage.js';
 import { numPanel } from './num/panel.js';
 import { solved as numSolved, caught } from './num/state.js';
 import { saveCard } from './num/card.js';
+import { LEARN_LESSONS, learnPanel, learnSound } from './learn/index.js';
+import { LearnStage } from './learn/stage.js';
 import { letterLink } from './bits/letters.js';
 import { bitsPanel } from './bits/panel.js';
 import { AiStage } from './ai/stage.js';
@@ -36,6 +40,9 @@ import { DuelStage } from './duel/stage.js';
 import { duelPanel } from './duel/panel.js';
 import { savePaper } from './duel/paper.js';
 import { picker, quizLink } from './duel/state.js';
+import { wayPanel } from './way/panel.js';
+import { drawPage } from './way/paper.js';
+import { names, onNames } from './way/desk.js';
 import { timePanel } from './time/panel.js';
 import { filmSound, Recorder } from './time/film.js';
 import { TIME_SCREENS } from './time/state.js';
@@ -57,7 +64,7 @@ export class Show {
     root.innerHTML = `<canvas class="world"></canvas><div class="tags"></div>
       <section class="panel" data-p="panel" aria-live="polite"></section>
       <nav class="page"><button data-go="1" aria-label="${B.next}">${arrow}</button><b></b><button data-go="-1" aria-label="${B.prev}">${arrow}</button></nav>
-      <div class="hand" hidden>${hand}</div><div class="curtain"></div><div class="held" role="status" hidden><b>یه لحظه…</b><span>احمدرضا داره یه چیزی آماده می‌کنه</span></div><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
+      <div class="hand" hidden>${hand}</div><div class="curtain"></div><div class="held" role="status" hidden><b>یه لحظه…</b><span>احمدرضا داره یه چیزی آماده می‌کنه</span></div><button class="home" data-act='{"type":"lesson","id":"way"}' hidden>نقشه</button><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
     this.root = root;
     this.$ = (q) => root.querySelector(q);
     this.panel = this.$('.panel');
@@ -94,6 +101,7 @@ export class Show {
     this.parts();
     this.player();
 
+    onNames(() => this.pages(true));
     if (role === 'preview') setInterval(() => this.report(), 300);
     link.on('state', (s) => this.render(s)).on('point', (m) => this.point(m));
     if (link.state) this.render(link.state);
@@ -120,10 +128,13 @@ export class Show {
     const canvas = this.$('.world');
     const small = this.role === 'preview';
     try {
-      this.stage = lesson === 'time'
+      this.stage = lesson === 'way' ? null // no 3D on the map
+        : lesson === 'time'
         ? new FilmStage(canvas, { small, calm, pictures: this.pictures, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
+        : isLang(lesson) ? new LangStage(canvas, { small, calm })
         : lesson === 'num' ? new NumStage(canvas, { small, calm })
+        : LEARN_LESSONS.includes(lesson) ? new LearnStage(canvas, { small, calm })
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name), onMiss: (x) => this.act({ type: 'a.miss', ...x }) })
         : lesson === 'talk' ? new TalkStage(canvas, { small, calm, mouth: this.mouth, onChange: () => this.write(), onSay: (list) => this.say(list), onAir: (on, id) => this.onair(on, id) })
         : lesson === 'paint' ? new PaintStage(canvas, { small, calm, mine: this.role === 'phone' || this.role === 'solo', pictures: this.pictures, onChange: () => this.write(), onSound: (name) => this.sound.play(name) })
@@ -230,7 +241,7 @@ export class Show {
     for (const tag of this.tagList) tag.wide = undefined;
     this.root.classList.toggle('wide', wide);
     this.root.style.setProperty('--u', `${wide ? Math.min(w / 100, h / 56) : Math.min(w / 46, h / 88)}px`);
-    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : this.root.dataset.lesson === 'box' ? 0.5 : ['bits', 'num'].includes(this.root.dataset.lesson) ? 0.46 : 0.55) });
+    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : this.root.dataset.lesson === 'box' ? 0.5 : ['bits', 'num', ...LEARN_LESSONS].includes(this.root.dataset.lesson) ? 0.46 : 0.55) });
   }
 
   allowed() {
@@ -249,6 +260,8 @@ export class Show {
 
   click(e) {
     if (this.dragged) return void (this.dragged = false); // a part was carried, this is not a press
+    const lab = e.target.closest('[data-lab]');
+    if (lab) return void (this.allowed() && this.role !== 'preview' && (this.role === 'solo' ? (location.hash = `#${lab.dataset.lab}`) : open(`${location.href.split('#')[0]}#${lab.dataset.lab}`)));
     const go = e.target.closest('[data-go]');
     if (go) return this.link.dispatch({ type: 'go', s: this.state.s + +go.dataset.go });
     if (e.target.closest('[data-save]') && this.lesson === 'talk') {
@@ -273,7 +286,7 @@ export class Show {
     if (paper) return void savePaper(paper.dataset.paper, this.state);
     const act = e.target.closest('[data-act]');
     if (act) return this.act(JSON.parse(act.dataset.act));
-    if (e.target.tagName !== 'CANVAS' || !this.stage || ['bits', 'num', 'ai'].includes(this.lesson)) return; // see lamps() and paper()
+    if (e.target.tagName !== 'CANVAS' || !this.stage || ['bits', 'num', 'ai', ...LEARN_LESSONS, ...LANG_LESSONS].includes(this.lesson)) return; // see lamps() and paper()
     if (this.lesson === 'talk') {
       if (this.state.w.film) return;
       const i = this.screen === 'talk' && this.stage.told >= this.state.w.say.length ? this.stage.pieceAt(e.offsetX, e.offsetY) : -1;
@@ -316,7 +329,7 @@ export class Show {
     let brush = null;
     const hit = (e) => (this.lesson === 'bits' && this.stage && e.target.tagName === 'CANVAS' ? this.stage.lampAt(e.offsetX, e.offsetY) : -1);
     this.root.addEventListener('pointerdown', (e) => {
-      if (this.lesson === 'num' && this.stage && e.target.tagName === 'CANVAS') {
+      if (['num', ...LEARN_LESSONS, ...LANG_LESSONS].includes(this.lesson) && this.stage && e.target.tagName === 'CANVAS') {
         const action = this.stage.pick(e.offsetX, e.offsetY);
         return void (action && this.act(action));
       }
@@ -327,6 +340,10 @@ export class Show {
       this.act({ type: 'b.dot', i, on: brush });
     });
     this.root.addEventListener('pointermove', (e) => {
+      if (e.buttons && this.stage && e.target.tagName === 'CANVAS' && LEARN_LESSONS.includes(this.lesson)) {
+        const action = this.stage.pick(e.offsetX, e.offsetY, true);
+        return void (action && this.act(action));
+      }
       if (brush === null) return;
       const i = e.buttons ? hit(e) : -1;
       if (i >= 0 && !!((this.state.b.pic[i >> 3] >> (i & 7)) & 1) !== brush) this.act({ type: 'b.dot', i, on: brush });
@@ -760,6 +777,7 @@ export class Show {
     score.innerHTML = `<span>یاسین <b>${fa(state.score[0])}</b></span><span>داداش <b>${fa(state.score[1])}</b></span>`;
     this.tell();
     this.root.dataset.screen = this.screen;
+    this.$('.home').hidden = this.role !== 'solo' || this.link.visit || state.lesson === 'way';
     this.root.classList.toggle('dark', state.lesson === 'box' && this.screen === 'power' && !state.c.on);
     this.root.classList.toggle('mine', !!state.turn);
     this.$('.page b').textContent = `${fa(state.s + 1)} از ${fa(screensOf(state).length)}`;
@@ -791,6 +809,14 @@ export class Show {
   hear(old, now) {
     const p = (n) => this.sound.play(n);
     if (old.lesson !== now.lesson) return;
+    if (now.lesson === 'way') {
+      const [a, b] = [old.m, now.m];
+      if (a === b) return;
+      if (b.q && a.q && b.q.no.length > a.q.no.length) p('bad');
+      else if (b.q?.end ? !a.q?.end : b.q?.r && !a.q?.r) p('good');
+      else p('hop');
+      return;
+    }
     if (now.lesson === 'time') {
       const [a, b] = [old.t, now.t];
       if (b.play?.no > (a.play?.no ?? 0)) this.playVoice(b.shots[b.play.i].vo);
@@ -812,6 +838,11 @@ export class Show {
       else p('click');
       return;
     }
+    if (isLang(now.lesson)) {
+      const [a, b] = [old.l, now.l];
+      if (old.s === now.s && a !== b) p(b.no > a.no ? 'bad' : b.ok > a.ok ? 'good' : 'click');
+      return;
+    }
     if (now.lesson === 'num') {
       const [a, b] = [old.n, now.n];
       if (old.s !== now.s || a === b) return;
@@ -823,6 +854,7 @@ export class Show {
       else p(this.screen === 'scale' ? 'thud' : 'click');
       return;
     }
+    if (LEARN_LESSONS.includes(now.lesson)) return void (old.s === now.s && old.learn !== now.learn && p(learnSound(old, now)));
     if (now.lesson === 'ai') {
       const [a, b] = [old.a, now.a];
       if (old.s !== now.s || a === b) return;
@@ -878,11 +910,12 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
-    if (html === this.html) return;
+    const html = state.lesson === 'way' ? wayPanel(state) : isLang(state.lesson) ? langPanel(state) : state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : LEARN_LESSONS.includes(state.lesson) ? learnPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
+    if (html === this.html) return void this.pages();
     this.html = html;
     const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;
     this.panel.innerHTML = html;
+    this.pages();
     const field = typed !== null && this.panel.querySelector('[name=q]');
     if (field) (field.value = typed), field.focus();
     // some panels name their moment: numbers may change without the words jumping
@@ -892,6 +925,22 @@ export class Show {
     this.panel.classList.remove('in');
     void this.panel.offsetWidth;
     this.panel.classList.add('in');
+  }
+
+  /** Draws the two pages of the end. A phone never knows the family name or the signature. */
+  async pages(again) {
+    const places = [...this.panel.querySelectorAll('[data-doc]')];
+    if (!places.length) return;
+    const pick = this.state.t?.shots.map((s) => (s.pic ? !!this.pictures.image(s.pic) : 0)).join();
+    const now = `${JSON.stringify(this.state.g)} ${pick}`;
+    for (const c of places) {
+      if (c.drawn === now && !again) continue;
+      c.drawn = now;
+      const width = Math.round((c.clientWidth || 600) * Math.min(3, Math.max(2, devicePixelRatio)));
+      const page = await drawPage(c.dataset.doc, this.state, { names: this.role === 'phone' ? {} : names(), pictures: this.pictures, width });
+      [c.width, c.height] = [page.width, page.height];
+      c.getContext('2d').drawImage(page, 0, 0);
+    }
   }
 
   // ---- the hand: where the other one is pointing ----
@@ -1005,7 +1054,7 @@ export class Show {
     if (this.frames > 60 && this.pace > 0.034 && this.role !== 'preview') {
       this.frames = 0;
       if (this.stage.ratio > 0.75) this.stage.ratio = Math.max(0.75, this.stage.ratio * 0.75);
-      else if (this.stage.key.castShadow) this.stage.key.castShadow = false;
+      else if (this.stage.key?.castShadow) this.stage.key.castShadow = false;
       else return;
       this.stage.resize();
     }

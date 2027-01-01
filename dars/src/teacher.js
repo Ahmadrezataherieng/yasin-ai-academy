@@ -19,9 +19,11 @@ import { TIME_SCREENS, filled } from './time/state.js';
 import { readFile } from './media.js';
 import { bitsBeat, BITS_NOTES } from './bits/script.js';
 import { bitsControls } from './bits/teach.js';
+import { isLang, langBeat, langControls, langNotes } from './lang/index.js';
 import { numBeat, NUM_NOTES } from './num/script.js';
 import { numControls } from './num/teach.js';
 import { saveCard } from './num/card.js';
+import { LEARN_LESSONS, LEARN_NOTES, learnBeat, learnControls } from './learn/index.js';
 import { letterLink } from './bits/letters.js';
 import { aiBeat, AI_NOTES } from './ai/script.js';
 import { aiControls } from './ai/teach.js';
@@ -37,6 +39,10 @@ import { duelBeat, DUEL_NOTES } from './duel/script.js';
 import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { quizLink } from './duel/state.js';
+import { wayBeat, WAY_NOTES } from './way/script.js';
+import { landsOf, nextStop } from './way/state.js';
+import { wayControls } from './way/teach.js';
+import { desk, fillDesk } from './way/desk.js';
 import { timeControls } from './time/teach.js';
 import { LESSON_NAMES } from './names.js';
 import { orders } from './panel/guide.js';
@@ -44,11 +50,21 @@ import { mountGuide } from './extra/guide.js';
 
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
+/** The lesson after this one. The map leads to the next stop, and the last lesson back to the map, for the big quiz. */
+function afterOf(state) {
+  if (state.lesson !== 'way') return LESSONS[LESSONS.indexOf(state.lesson) + 1] ?? 'way';
+  const next = nextStop(landsOf(LESSONS), state.g);
+  return next && !next.lesson ? next.id : null;
+}
+
 /** The buttons that make sense right now. */
 function controls(state, more) {
+  if (state.lesson === 'way') return wayControls(state);
   if (state.lesson === 'time') return timeControls(state, more);
   if (state.lesson === 'bits') return bitsControls(state);
+  if (isLang(state.lesson)) return langControls(state);
   if (state.lesson === 'num') return numControls(state);
+  if (LEARN_LESSONS.includes(state.lesson)) return learnControls(state);
   if (state.lesson === 'ai') return aiControls(state, more);
   if (state.lesson === 'talk') return talkControls(state);
   if (state.lesson === 'paint') return paintControls(state, more);
@@ -99,7 +115,7 @@ export function teacher(root, hub) {
     <aside class="drawer" data-for="guide" hidden><button class="shut" data-shut aria-label="بستن">✕</button><div data-guide></div></aside>`;
   const $ = (q) => root.querySelector(q);
   $('[data-slot="share"]').append(shareButton(hub));
-  const base = location.href.split('#')[0];
+  const base = `${location.href.split(/[?#]/)[0]}?v=${Date.now().toString(36)}`; // the small copy and the big window: never an old page out of the browser's cache
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
   const tail = extra ? `&relay=${extra}` : '';
   $('iframe').src = `${base}#preview${tail}`;
@@ -175,6 +191,7 @@ export function teacher(root, hub) {
   // ---- the film: painter, files, this laptop's microphone ----
   const studio = new Studio(hub);
   const pictures = new Pictures(hub, () => {});
+  desk(root, hub, pictures, () => $('iframe').contentWindow.dars?.show.pages(true));
   const mic = new Voice(() => draw(hub.state));
   const older = () => {
     try {
@@ -247,6 +264,8 @@ export function teacher(root, hub) {
       const field = type && $(`.do [data-send="${type}"] input`);
       if (field) (field.value = words), field.focus();
     }
+    if (html.includes('data-desk') && !$('.do').filled) fillDesk(root);
+    $('.do').filled = html.includes('data-desk');
     const time = state.lesson === 'time';
     const gate = (q, on, text) => ($(q).setAttribute('aria-pressed', on), ($(q).innerHTML = text));
     gate('[data-hold]', state.hold, state.hold ? '<b>پرده کشیده‌ست: یاسین نمی‌بینه</b><span>بزن تا نشونش بدی</span>' : '<b>یاسین همین رو می‌بینه</b><span>بزن تا پرده کشیده بشه</span>');
@@ -255,15 +274,15 @@ export function teacher(root, hub) {
     $('.judge').hidden = state.lesson !== 'duel';
     $('[data-step="-1"]').disabled = state.s === 0;
     unique();
-    const now = `${state.lesson} ${state.s}`;
+    const now = `${state.lesson} ${state.s} ${afterOf(state)}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
+    const notes = isLang(state.lesson) ? langNotes(state.lesson) : { way: WAY_NOTES, time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ...LEARN_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
     $('.which').value = state.lesson;
     $('.where').innerHTML = notes.map((x, i) => `<option value="${i}">صفحه‌ی ${fa(i + 1)} از ${fa(notes.length)}: ${x.name}</option>`).join('');
     $('.where').value = state.s;
     $('.steps').innerHTML = notes.map((x, i) => `<li class="${i < state.s ? 'past' : ''}" ${i === state.s ? 'aria-current="step"' : ''} title="${x.name}">${i === state.s ? x.name : ''}</li>`).join('');
-    const after = LESSONS[LESSONS.indexOf(state.lesson) + 1];
+    const after = afterOf(state);
     unsure();
     $('.leave').disabled = !after;
     $('.leave').innerHTML = after ? `<span>درسِ بعدی</span><b>${LESSON_NAMES[after]}</b>` : '<b>این آخرین درسه</b>';
@@ -273,7 +292,7 @@ export function teacher(root, hub) {
     $('.extra').innerHTML = `
       <h2>باید بدونی</h2>
       <p class="goal">${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
-      ${first && (time || state.lesson === 'box') && (time || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
+      ${first && (time || ['way', 'box'].includes(state.lesson)) && (time || state.lesson === 'way' || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
       ${n.ask.map(([q, a]) => `<details><summary>اگه پرسید: ${q}</summary><p>${a}</p></details>`).join('')}
       ${last ? `<p class="family"><b>آخرِ درس، با همه‌ی خانواده</b>${n.family}</p>` : ''}`;
   }
@@ -294,8 +313,8 @@ export function teacher(root, hub) {
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
-    const over = b.next?.action?.type === 'lesson'; // to another lesson there is only one way: the button at the bottom
+    const b = state.lesson === 'way' ? wayBeat(state) : isLang(state.lesson) ? langBeat(state) : state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : LEARN_LESSONS.includes(state.lesson) ? learnBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const over = b.next?.action?.type === 'lesson' && state.lesson !== 'way'; // to another lesson there is only one way: the button at the bottom
     const next = over ? null : b.next;
     nextAction = next?.quiet ? undefined : next?.action; // quiet: a click, never just Enter
     $('.leave').classList.toggle('ready', over);
@@ -329,8 +348,8 @@ export function teacher(root, hub) {
   }
   function leave() {
     const { state } = hub;
-    const after = LESSONS[LESSONS.indexOf(state.lesson) + 1];
-    const rest = screensOf(state).length - 1 - state.s;
+    const after = afterOf(state);
+    const rest = state.lesson === 'way' ? 0 : screensOf(state).length - 1 - state.s;
     if (!asked && rest) {
       $('.leave').classList.add('sure');
       $('.leave').innerHTML = `<span>هنوز ${fa(rest)} صفحه مونده</span><b>بازم بریم؟ دوباره بزن</b>`;
@@ -375,7 +394,8 @@ export function teacher(root, hub) {
     sessionStorage.removeItem('dars-greeted');
     sessionStorage.removeItem('dars-travelled');
     hub.dispatch({ type: 'reset' });
-    hub.dispatch({ type: 'lesson', id: 'time' }); // the call starts with the time machine
+    hub.dispatch({ type: 'm.clear' }); // the stars too
+    hub.dispatch({ type: 'lesson', id: 'way' }); // the call starts with the map
     speak(hub.state);
     started = Date.now();
     sessionStorage.setItem('dars-start', started);
@@ -409,7 +429,7 @@ export function teacher(root, hub) {
     hub.dispatch({ type: 'lesson', id });
   }
   const dispatch = (a) => a.type === 'lesson' ? lesson(a.id) : hub.dispatch(a.type === 'c.load' ? { ...a, c: olderPc() } : a.type === 'a.load' ? { ...a, code: localStorage.getItem('dars-ai') } : a);
-  if (!sessionStorage.getItem('dars-state')) hub.dispatch({ type: 'lesson', id: 'time' });
+  if (!sessionStorage.getItem('dars-state')) hub.dispatch({ type: 'lesson', id: 'way' }); // the map is the first page
   hub.on('state', render);
   render(hub.state);
   $('.message').addEventListener('submit', (e) => {

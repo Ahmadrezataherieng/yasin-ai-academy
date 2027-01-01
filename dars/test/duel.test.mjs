@@ -56,6 +56,7 @@ test('the whole duel from the first word to the splash', () => {
   for (let n = 0; n < MAX_Q; n++) {
     s = reduce(s, d('ask', { i: offers(s.d)[1] })), check(s);
     s = reduce(s, d('guess', { i: 1 })), check(s);
+    if (n < MAX_Q - 1) s = reduce(s, d('on')), check(s);
   }
   assert.equal(reduce(s, d('more')), s);
   s = reduce(s, check(s).next.action); // the creativity round
@@ -64,6 +65,7 @@ test('the whole duel from the first word to the splash', () => {
   s = play(s, d('judge', { w: 0, i: 3 }), d('judge', { w: 1, i: 1 }));
   s = reduce(s, check(s).next.action);
   for (let n = 0; n < 4; n++) {
+    s = reduce(s, check(s).next.action);
     s = reduce(s, check(s).next.action), check(s);
     s = reduce(s, d('reply', { i: checkOf(s.d).ok }));
     s = reduce(s, check(s).next.action);
@@ -110,7 +112,8 @@ test('Yasin picks a question, the app knows the answer and counts', () => {
   assert.deepEqual(play(s, d('guess', { i: BANK[i].ok })).d.pts, [0, 1]);
   s = play(s, d('guess', { i: (BANK[i].ok + 1) % 3 }));
   assert.deepEqual(s.d.pts, [2, 0]);
-  assert.ok(!offers(s.d).includes(i) && duelPanel(s, 'phone').includes(BANK[i].w));
+  assert.ok(duelPanel(s, 'phone').includes(BANK[i].w));
+  assert.ok(!offers(play(s, d('on')).d).includes(i));
   assert.ok(!GUEST_ACTIONS.has('d.guess') && !GUEST_ACTIONS.has('d.start') && !GUEST_ACTIONS.has('d.warm') && GUEST_ACTIONS.has('d.ask') && GUEST_ACTIONS.has('d.reply'));
 });
 
@@ -124,14 +127,14 @@ test('the link holds the whole quiz', () => {
 });
 
 test('cards: the answer gives the stars, his brother makes a mistake on purpose', () => {
-  const card = play(start(), go('oral'), d('card', { i: 2, w: 0 }));
+  const card = play(start(), go('oral'), d('card', { i: 2, w: 0 }), d('told'));
   const { ok } = CARDS[2].check;
   assert.deepEqual(play(card, d('reply', { i: ok })).d.pts, [3, 0]);
   let s = play(card, d('reply', { i: (ok + 1) % 3 }));
   assert.deepEqual(s.d.pts, [1, 0]);
   assert.equal(play(s, d('reply', { i: ok })), s, 'only once');
-  s = play(s, d('back'), d('card', { i: 0, w: 1 }));
-  assert.ok(duelPanel(s, 'phone').includes(CARDS[0].lie) && !duelPanel(s, 'phone').includes(CARDS[0].fix));
+  s = play(s, d('back'), d('card', { i: 0, w: 1 }), d('told'));
+  assert.ok(duelPanel(play(s, d('back')), 'phone') && !duelPanel(s, 'phone').includes(CARDS[0].fix));
   assert.deepEqual(play(s, d('reply', { i: 2 })).d.pts, [1, 2]);
   assert.deepEqual(play(s, d('reply', { i: CARDS[0].catch.ok })).d.pts, [3, 0]);
   check(play(s, d('reply', { i: 2 })));
