@@ -10,6 +10,7 @@ import { Robot } from '../ai/robot.js';
 import { nameOf } from '../ai/state.js';
 import { fa } from '../util.js';
 import { COLS, GO, GO_TEXT, LINES, bookOf, chances, lineOf, sentence, showOf, slotOf, slotsOf, speech } from './mind.js';
+import { judge, odd, simple } from './sense.js';
 import { TALK_SCREENS, full } from './state.js';
 import { ENDS, pieceText } from './panel.js';
 
@@ -243,7 +244,7 @@ export class TalkStage {
     const { w } = this.state;
     const screen = TALK_SCREENS[this.state.s];
     const talking = !!this.word;
-    this.robot.feel(talking ? 'happy' : screen === 'fake' && w.trap?.a === null ? 'think' : screen === 'talk' && w.say.length < COLS ? 'think' : screen === 'guess' ? (w.open ? 'happy' : 'think') : w.done || (screen === 'fake' && w.ask) ? 'happy' : 'calm');
+    this.robot.feel(talking ? 'happy' : screen === 'fake' && w.trap?.a === null ? 'think' : screen === 'talk' && w.say.length < COLS ? 'think' : screen === 'sense' ? (w.tap < 0 ? 'think' : 'happy') : screen === 'guess' ? (w.open ? 'happy' : 'think') : w.done || (screen === 'fake' && w.ask) ? 'happy' : 'calm');
     const big = this.robot.scale.x + ((this.air ? 1.3 : 0.94) - this.robot.scale.x) * (1 - Math.exp(-5 * dt));
     this.robot.scale.setScalar(big);
     this.mic.scale.setScalar(big / 0.94);
@@ -346,6 +347,7 @@ export class TalkStage {
     if (screen === 'book') return this.pieces(w, {});
     if (screen === 'voice') return this.studio(w);
     if (screen === 'talk') return this.choose(w);
+    if (screen === 'sense') return this.weigh(w);
     if (screen === 'fake') return this.doubt(w);
     this.poster(w);
   }
@@ -425,6 +427,39 @@ export class TalkStage {
     this.text(out.length ? sentence(w, out) + (out.length < COLS ? ' …' : '') : '…', W / 2, 804, 88, '#fff6e4', W - 190);
   }
 
+  /** The smarter robot: the whole sentence, and where it has read this deed. */
+  weigh(w) {
+    const book = bookOf(w);
+    const says = judge(w, w.odd);
+    const known = w.tap >= 0;
+    const bad = known && odd(says) ? says.col : -1;
+    const red = '#ff4f6a';
+    const y = known ? 150 : 430;
+    this.text(known ? 'رباتِ باهوش‌تر' : 'کدوم تیکه نمی‌خوره؟', W / 2, known ? 48 : 150, known ? 50 : 90, '#62d5c3');
+    w.odd.forEach((i, c) => {
+      const mark = c === bad ? red : known || w.tap < 0 ? COLOURS[c] : '#ffffff';
+      this.box(X[c], y, 480, known ? 120 : 190, 34, c === bad ? red : '#3a2190', mark);
+      this.text(pieceText(w, i).replace(/^/, c === 1 ? `${GO_TEXT} ` : ''), X[c], y + 4, known ? 56 : 68, c === bad ? '#1a0a12' : '#fff6e4', 440);
+    });
+    if (!known) return this.text('؟', W / 2, 720, 190, '#ffc04d');
+    const bars = says.kind === 'animal' ? [['آدم', 1, false], [says.who, 0, true]] : says.bars;
+    if (!bars.length) {
+      this.text(says.kind === 'thing' ? `توی «${says.where}»؟ هیچ‌وقت!` : says.kind === 'fits' ? 'جور درمیاد' : 'این رو نخوندم. تو بگو!', W / 2, 500, 110, '#ffc04d');
+    } else {
+      this.text(says.kind === 'animal' ? `کی «${says.did}»؟` : `کجا «${says.did}»؟`, W / 2, 284, 66, '#ffc04d');
+      bars.forEach(([name, p, mine], k) => {
+        const at = 385 + k * 112;
+        const color = mine && !p ? red : '#59d48a';
+        this.text(name, 1330, at + 4, 60, mine && !p ? red : '#fff6e4', 430);
+        this.box(700, at, 760, 62, 31, '#2a1566');
+        if (p) this.box(1080 - Math.max(62, 760 * p) / 2, at, Math.max(62, 760 * p), 62, 31, color);
+        this.text(`${fa(Math.round(p * 100))}٪`, 190, at + 4, 60, mine && !p ? red : '#fff6e4', 200);
+      });
+    }
+    const c = bad < 0 ? 1 : bad;
+    this.text(`رباتِ ساده به «${book[w.odd[c]]}» ${fa(Math.round(simple(w, w.odd, c) * 100))}٪ شانس داده بود، بدونِ نگاه به بقیه.`, W / 2, 868, 46, '#cfc2ff');
+  }
+
   doubt(w) {
     const say = w.trap ? w.trap.s : w.ask ? w.say : null;
     if (w.end) {
@@ -452,7 +487,7 @@ export class TalkStage {
   poster(w) {
     const nm = nameOf(this.state.a);
     this.text(`رادیو ${nm}`, W / 2, 270, 200, '#ffc04d');
-    this.text('جمله‌هایی که هیچ‌کس نگفته بود', W / 2, 470, 76, '#fff6e4');
+    this.text('حرف‌های عجیبِ یه رباتِ ساده', W / 2, 470, 76, '#fff6e4');
     this.waves(700, 220, 0.6, '#62d5c3');
   }
 
