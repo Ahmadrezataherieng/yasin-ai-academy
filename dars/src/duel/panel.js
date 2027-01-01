@@ -64,11 +64,11 @@ function trap(d, s, role) {
     return `<h1 class="ask-line">${x.t}</h1>${answers('d.guess', x)}<p class="hint">${role === 'solo' ? 'حالا یکی دیگه جواب بده!' : 'یاسین جواب رو می‌دونه! داداش، کدومه؟'}</p>`;
   }
   const was = d.q.at(-1);
-  const how = was ? `<p class="hot">${right(was) ? 'داداش درست گفت: ۱ امتیاز.' : 'داداش غلط گفت! ۲ امتیاز برای یاسین.'} جوابش: ${BANK[was.i].a[BANK[was.i].ok]}</p><p>${BANK[was.i].w}</p>` : '';
+  const how = was ? `<p class="hot">${right(was) ? 'داداش درست گفت: ۱ امتیاز.' : 'داداش غلط گفت! ۲ امتیاز برای یاسین.'} جوابش: ${BANK[was.i].a[BANK[was.i].ok]}</p>${role === 'phone' ? '' : `<p>${BANK[was.i].w}</p>`}` : ''; // his phone has no room for the story, his brother tells it
   if (d.q.length >= MAX_Q) return `<h1>کامل شد!</h1>${how}${row(giveQuiz)}`;
   const link = d.q.length >= MIN_Q && giveQuiz;
   if (!his) return `<h1>یاسین داره سؤال انتخاب می‌کنه…</h1>${how || '<p class="hint">داداش، آماده باش! جواب رو برنامه می‌دونه و خودش امتیاز می‌ده.</p>'}${row(link)}`;
-  return `<h1>${was ? 'بعدی رو انتخاب کن' : 'کدوم رو از داداش بپرسیم؟'}</h1>${how}<div class="tiles one">${offers(d).map((i) => btn({ type: 'd.ask', i }, BANK[i].t)).join('')}</div>${row(btn({ type: 'd.more' }, 'سه تای دیگه', 'small'), link)}`;
+  return `<h1>${was ? 'بعدی رو انتخاب کن' : 'کدوم رو از داداش بپرسیم؟'}</h1>${how}<div class="tiles one">${offers(d).map((i) => btn({ type: 'd.ask', i }, BANK[i].t)).join('')}</div>${row(btn({ type: 'd.more' }, 'سه تای دیگه', 'small'), link && link.replace('btn main', 'btn main small').replace('لینکِ مسابقه‌م رو بده', 'لینکِ مسابقه‌م'))}`;
 }
 
 function oral(d, s, role) {
