@@ -67,7 +67,7 @@ export function teacher(root, hub) {
       <p class="knock" role="status" hidden>یاسین زد روی صفحه</p>
       <select class="which" aria-label="کدوم درس">${LESSONS.map((id, i) => `<option value="${id}">${fa(i + 1)}. ${LESSON_NAMES[id]}</option>`).join('')}</select>
       <select class="where" aria-label="کدوم صفحه"></select>
-      <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart>درس از اول</button></div>
+      <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart title="همه‌ی درس‌ها، جواب‌ها، امتیازها و تیک‌ها برمی‌گرده به اول، روی گوشیِ یاسین هم">همه از اول</button></div>
       <div class="links">
         <button class="chip" data-renew data-kind="warn" hidden><i></i><span>نسخه‌ی تازه اومده، بزن</span></button>
         <button class="chip" data-open><i></i><span>مانیتور بزرگ رو باز کن</span></button>
@@ -350,15 +350,31 @@ export function teacher(root, hub) {
     if (name === 'guide') (guide ??= mountGuide($('[data-guide]'), () => hub.state))();
   }
   let sure = 0;
+  const calm = () => {
+    const b = $('[data-restart]');
+    b.textContent = 'همه از اول';
+    b.classList.remove('sure');
+  };
+  /** Marks of the guide and everything of the studios. His link, and the last film, game and robot (to bring back) stay. */
+  function forget() {
+    for (const key of Object.keys(localStorage)) if (key === 'dars-rahnama' || key.startsWith('dars-lab')) localStorage.removeItem(key);
+    for (const d of root.querySelectorAll('.drawer')) d.hidden = true;
+    for (const b of root.querySelectorAll('[data-drawer]')) b.setAttribute('aria-expanded', 'false');
+    $('[data-guide]').replaceWith(document.createElement('div'));
+    root.querySelector('.drawer[data-for="guide"] > div').dataset.guide = '';
+    guide = undefined;
+  }
   function restart() {
     const b = $('[data-restart]');
-    if ((filled(hub.state.t) || hub.state.c.in.length) && Date.now() - sure > 6000) { // a film is not thrown away by one click
+    if (Date.now() - sure > 6000) { // nothing is thrown away by one click
       sure = Date.now();
-      b.textContent = 'هر چی ساختید پاک می‌شه. مطمئنی؟';
-      return void setTimeout(() => (b.textContent = 'درس از اول'), 6000);
+      b.textContent = 'پاک بشه؟ بزن';
+      b.classList.add('sure');
+      return void setTimeout(calm, 6000);
     }
     sure = 0;
-    b.textContent = 'درس از اول';
+    calm();
+    forget();
     greeted = false;
     sessionStorage.removeItem('dars-greeted');
     sessionStorage.removeItem('dars-travelled');

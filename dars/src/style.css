@@ -123,7 +123,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .teacher h1 { font: 400 25px/1.4 Lalezar, Vazirmatn; color: #14504b; white-space: nowrap; }
 .clock { display: flex; align-items: center; gap: 8px; }
 .clock b { font-size: 24px; font-variant-numeric: tabular-nums; direction: ltr; min-width: 3.1em; text-align: center; }
-.clock button { font-size: 14px; color: #56625f; text-decoration: underline; padding: 6px; }
+.clock button { font-size: 14px; font-weight: 750; color: #8f2617; background: #fff1ec; border: 1px solid #e9b3a6; border-radius: 10px; padding: 6px 8px; white-space: nowrap; } .clock button.sure { color: #fff; background: #a3260f; }
 .links { display: flex; gap: 8px; margin-inline-start: auto; flex-wrap: wrap; justify-content: end; }
 .chip { display: flex; align-items: center; gap: 9px; padding: 7px 14px; background: var(--soft); font-weight: 650; font-size: 15px; white-space: nowrap; }
 .chip i { width: 10px; height: 10px; border-radius: 9px; background: #a59e8b; flex: none; }
@@ -172,7 +172,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .teacher [hidden] { display: none !important; }
 .where { font: 650 15px/1.5 Vazirmatn; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; cursor: pointer; }
 .chip.help { background: #ffe1d8; color: #8f2408; }
-@media (min-width: 901px) and (max-width: 1500px) { .teacher header { gap: 10px; padding-inline: 14px; } .links { gap: 6px; } .chip { padding-inline: 9px; gap: 6px; font-size: 14px; } .which { font-size: 18px; padding-inline: 10px; } .where { font-size: 14px; max-width: 200px; } [data-restart] { white-space: nowrap; } }
+@media (min-width: 901px) and (max-width: 1500px) { .clock { gap: 5px; } .clock b { font-size: 20px; min-width: 2.9em; } .clock button { font-size: 13px; padding: 5px 6px; } .teacher header { gap: 10px; padding-inline: 14px; } .links { gap: 6px; } .chip { padding-inline: 9px; gap: 6px; font-size: 14px; } .which { font-size: 18px; padding-inline: 10px; } .where { font-size: 14px; max-width: 200px; } [data-restart] { white-space: nowrap; } }
 .gate { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .gate button { display: grid; text-align: start; line-height: 1.5; padding: 7px 16px; background: #fff; border: 2px solid var(--line); }
 .gate span { font-size: 13.5px; color: #56625f; } .gate [data-hold] { background: #dcefdd; border-color: #2c8a4f; } .gate [data-turn][aria-pressed="true"] { border-color: #2c8a4f; }
