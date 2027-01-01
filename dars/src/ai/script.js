@@ -59,7 +59,8 @@ function telling(a) {
   return {
     title: `می‌گه ${kindName(a, best)}`,
     say: [p[best] > 0.85 ? `${fa(Math.round(p[best] * 100))} درصد مطمئنه! راست می‌گه؟` : 'خیلی هم مطمئن نیست. به نظرت چرا؟', 'یاسین، تو معلمی. بهش بگو راستش چی بود.', '> باید راستش رو بزنه. اگه عمداً غلط بگه، ربات هم غلط یاد می‌گیره. یه بار امتحانش بامزه‌ست!'],
-    next: act(`راستش: ${kindName(a, k)}`, 'a.tell', { k }),
+    // his own drawing: only he knows what it is, so Enter must not teach something wrong by accident
+    next: a.q >= 0 ? act(`راستش: ${kindName(a, k)}`, 'a.tell', { k }) : { ...act(`آره، ${kindName(a, k)} بود`, 'a.tell', { k }), quiet: true },
   };
 }
 

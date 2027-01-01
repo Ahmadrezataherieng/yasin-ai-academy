@@ -1,4 +1,4 @@
-// Teaches his own AI with a real finger, in three windows, with 3D, then opens its link.
+// Teaches his own AI with a finger on the glass, in three windows, with 3D, then opens its link.
 //   wrangler dev -c relay/wrangler.jsonc --port 8787   (local relay)
 //   node test/ai.mjs [folder for pictures]
 import { createRequire } from 'node:module';
@@ -70,27 +70,36 @@ const lines = {
   cross: [[[14, 4], [14, 24]], [[4, 14], [24, 14]]],
   spiral: [[[14, 14], [18, 14], [18, 19], [9, 19], [9, 9], [22, 9], [22, 24], [5, 24]]],
 };
-/** Draws with a finger (or the mouse) on the glass; `shift` moves and bends it a little. */
+/** Draws with a finger on the glass; `shift` moves and bends it a little. */
 async function draw(page, name, shift = 0) {
-  const map = await page.evaluate(() => {
+  const spot = await page.evaluate(() => { // dots to pixels: measured once, in the middle
     const { stage } = window.dars.show;
     const box = document.querySelector('canvas').getBoundingClientRect();
-    const spots = {};
-    for (let y = 2; y < box.height; y += 3) for (let x = 2; x < box.width; x += 3) {
-      const i = document.elementFromPoint(box.left + x, box.top + y)?.tagName === 'CANVAS' ? stage.dotUnder(x, y) : -1;
-      if (i >= 0) spots[i] ??= [box.left + x, box.top + y];
+    const all = [];
+    for (let y = 2; y < box.height; y += 6) for (let x = 2; x < box.width; x += 6) {
+      const i = stage.dotUnder(x, y);
+      if (i >= 0) all.push([i % 28, Math.floor(i / 28), box.left + x, box.top + y]);
     }
-    return spots;
+    const ends = (k) => [Math.min(...all.map((p) => p[k])), Math.max(...all.map((p) => p[k]))];
+    const free = all.filter((p) => document.elementFromPoint(p[2], p[3])?.tagName === 'CANVAS').length / all.length;
+    return { free, x: [...ends(0), ...ends(2)], y: [...ends(1), ...ends(3)] };
   });
-  assert.ok(Object.keys(map).length > 600, `the glass is not free: ${Object.keys(map).length} dots`);
-  const keys = Object.keys(map).map(Number);
-  const at = ([x, y]) => map[keys.reduce((best, k) => (Math.hypot((k % 28) - x, Math.floor(k / 28) - y) < Math.hypot((best % 28) - x, Math.floor(best / 28) - y) ? k : best), keys[0])];
-  for (const line of lines[name]) {
-    await page.mouse.move(...at(line[0]));
-    await page.mouse.down();
-    for (const [i, [x, y]] of line.slice(1).entries()) await page.mouse.move(...at([x + shift * (i % 2 ? 1 : -1), y - shift]), { steps: 6 });
-    await page.mouse.up();
-  }
+  assert.ok(spot.free > 0.97, `something lies on the glass: ${spot.free}`);
+  const put = (v, [d0, d1, p0, p1]) => p0 + ((v - d0) / (d1 - d0)) * (p1 - p0);
+  const at = ([x, y]) => [put(x, spot.x), put(y, spot.y)];
+  // events inside the page: with software 3D every real mouse step would wait for a whole picture
+  const path = lines[name].map((line) => line.map(([x, y], i) => at(i ? [x + shift * (i % 2 ? -1 : 1), y - shift] : [x, y])));
+  await page.evaluate(async (all) => {
+    const fire = (type, [x, y], buttons) => document.elementFromPoint(x, y).dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, buttons, bubbles: true, pointerId: 1 }));
+    for (const line of all) {
+      fire('pointerdown', line[0], 1);
+      for (let i = 1; i < line.length; i++) for (let k = 1; k <= 8; k++) {
+        fire('pointermove', [0, 1].map((c) => line[i - 1][c] + ((line[i][c] - line[i - 1][c]) * k) / 8), 1);
+        await new Promise((r) => setTimeout(r, 12));
+      }
+      fire('pointerup', line.at(-1), 0);
+    }
+  }, path);
 }
 const has = (k) => until((n) => window.dars.hub.state.a.ex.length === n, k);
 const settle = () => phone.waitForTimeout(1500); // the room is quiet, nothing moves the glass
