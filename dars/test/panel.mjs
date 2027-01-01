@@ -47,6 +47,19 @@ await teacher.click('[data-hold]');
 await phone.waitForSelector('.held', { state: 'hidden' });
 await picture('3-open');
 
+// previous and next page: two arrows, off at the two ends, and his phone goes along
+await teacher.selectOption('.which', 'bits');
+await teacher.selectOption('.where', '0');
+assert.equal(await teacher.isDisabled('[data-step="-1"]'), true);
+const last = (await teacher.locator('.where option').count()) - 1;
+for (let s = 1; s <= last; s++) {
+  await teacher.click('[data-step="1"]');
+  await phone.waitForFunction((n) => window.dars.show.state.s === n, s);
+}
+assert.equal(await teacher.isDisabled('[data-step="1"]'), true, 'the last page has no next one');
+await teacher.click('[data-step="-1"]');
+await phone.waitForFunction((n) => window.dars.show.state.s === n, last - 1);
+
 // nothing stands there twice, on no page; the father's points are only in the duel
 const names = await teacher.$$eval('.which option', (all) => all.map((o) => o.value));
 for (const lesson of names) {
