@@ -4,6 +4,8 @@ import { Show } from './show.js';
 import { teacher } from './teacher.js';
 import { readGift } from './pc/game.js';
 import { giftPage } from './pc/gift.js';
+import { readLetter } from './bits/letters.js';
+import { letterPage } from './bits/letter.js';
 
 const root = document.getElementById('app');
 const hash = new URLSearchParams(location.hash.slice(1));
@@ -48,6 +50,7 @@ function phone(room) {
 async function start() {
   const present = hash.has('bazi') && readGift(hash.get('bazi'));
   if (present) return giftPage(root, present);
+  if (hash.has('nameh')) return letterPage(root, readLetter(hash.get('nameh')));
   const room = hash.get('y');
   if (room && /^[0-9a-f]{16}$/.test(room)) {
     if (sessionStorage.getItem('dars-in') !== '1') await door('سلام یاسین!', 'بزن تا وصل شی. بعدش هر کاری احمدرضا بکنه، همین‌جا می‌بینی.', [['go', 'بزن بریم!']]);
@@ -75,7 +78,9 @@ async function start() {
         ['talk', 'چطور حرف می‌زنه', 'فقط خودِ درس، بدون یادداشت'],
         ['paint', 'چطور نقاشی می‌کشه', 'فقط خودِ درس، بدون یادداشت'],
         ['duel', 'دوئلِ بزرگ', 'سؤال‌های مدرسه، دو نفره'],
+        ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],
       ]);
+  if (who === 'nameh') return letterPage(root, null);
   if (who === 'teacher') {
     const hub = new Hub({ online: true });
     window.dars = { hub };

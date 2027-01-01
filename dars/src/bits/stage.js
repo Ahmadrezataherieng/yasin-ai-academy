@@ -2,7 +2,8 @@
 // it is always the same 80 bulbs, they only fly to other places.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BITS_SCREENS, bytesOf, lampsOf } from './state.js';
+import { BITS_SCREENS, lampsOf, wallOf } from './state.js';
+import { LAMPS, letterOf } from './letters.js';
 import { glowTexture, wood } from '../stage/textures.js';
 import { fa } from '../util.js';
 
@@ -33,38 +34,41 @@ const filamentShape = () => {
 
 /** Where every bulb belongs on a screen, and what is written beside it. */
 export function plan(state) {
-  const screen = BITS_SCREENS[state.s];
   const { b } = state;
+  const screen = BITS_SCREENS[state.s];
   const labels = [];
-  if (screen === 'char' || screen === 'pic') {
-    const rows = screen === 'pic' ? b.pic : bytesOf(b.word);
+  const wall = wallOf(b, screen);
+  const picture = !wall && (screen === 'stamp' || screen === 'letter');
+  if (wall || picture) {
+    const rows = wall ? wall.map((x) => x.v) : b.pic;
+    const cols = wall ? LAMPS : 8;
     const cell = 1.12;
-    const total = screen === 'pic' ? 8 : Math.max(3, rows.length);
+    const total = wall ? Math.max(3, rows.length) : 8;
     const top = ((total - 1) / 2) * cell;
+    const reading = wall?.some((x) => x.now);
     const lamps = Array.from({ length: COUNT }, (_, i) => {
-      const r = i >> 3;
-      return { x: (3.5 - (i & 7)) * cell, y: top - r * cell, s: r < total ? 0.72 : 0, on: ((rows[r] ?? 0) >> (i & 7)) & 1 };
+      const [r, k] = [i >> 3, i & 7];
+      const there = k < cols && r < rows.length;
+      return { x: ((cols - 1) / 2 - k) * cell, y: top - r * cell, s: !there ? 0 : reading && !wall[r].now ? 0.46 : 0.72, on: there ? (rows[r] >> k) & 1 : 0 };
     });
-    rows.forEach((v, r) => labels.push({ text: fa(v), x: 4.5 * cell + 0.45, y: top - r * cell - 0.12, h: 0.8 }));
-    if (screen === 'char') {
-      let r = 0;
-      for (const ch of b.word) {
-        const n = bytesOf(ch).length;
-        labels.push({ text: ch, x: -4.5 * cell - 0.35, y: top - (r + (n - 1) / 2) * cell - 0.12, h: 1.05, bright: true });
-        r += n;
-      }
+    const side = (cols / 2) * cell;
+    if (wall) {
+      wall.forEach((x, r) => labels.push({ text: x.ch, x: -side - 0.95, y: top - r * cell - 0.05, h: x.now ? 1.25 : 0.95, bright: x.now || !reading, dim: reading && !x.now && x.ch === '؟' }));
+      for (let k = 0; k < cols; k++) labels.push({ text: fa(1 << k), x: lamps[k].x, y: top + 1.02, h: 0.6, bright: reading });
+      return { lamps, labels, levers: false, w: cols * cell + 0.5, h: total * cell + 0.7, cy: -0.2, view: [cols * cell + 3.6, total * cell + 2.1, 0.2], rgb: null };
     }
-    return { lamps, labels, levers: false, w: 8 * cell + 0.5, h: total * cell + 0.4, cy: -0.15, view: [8 * cell + 3.4, total * cell + 1.2, -0.1], rgb: screen === 'pic' ? b.rgb : null };
+    rows.forEach((v, r) => labels.push({ text: fa(v), x: side + 0.95, y: top - r * cell - 0.1, h: 0.8 }));
+    return { lamps, labels, levers: false, w: cols * cell + 0.5, h: total * cell + 0.7, cy: -0.2, view: [cols * cell + 3.8, total * cell + 1.2, -0.05], rgb: b.rgb };
   }
   const n = lampsOf(b, screen);
-  const v = screen === 'trick' ? b.yes : b.v;
-  const lamps = Array.from({ length: COUNT }, (_, i) => ({ x: ((n - 1) / 2 - i) * STEP, y: 0.35, s: i < n ? 1 : 0, on: i < n ? (v >> i) & 1 : 0 }));
-  const told = screen === 'num' || (screen === 'trick' && b.secret);
+  const lamps = Array.from({ length: COUNT }, (_, i) => ({ x: ((n - 1) / 2 - i) * STEP, y: 0.35, s: i < n ? 1 : 0, on: i < n ? (b.v >> i) & 1 : 0 }));
+  const told = screen !== 'wire';
   for (let i = 0; i < n; i++) {
     if (told) labels.push({ text: fa(1 << i), x: lamps[i].x, y: 1.32, h: 0.62, bright: !!lamps[i].on });
     labels.push({ text: fa(lamps[i].on), x: lamps[i].x, y: -2.0, h: 0.6, dim: !lamps[i].on });
   }
-  return { lamps, labels, levers: true, w: n * STEP + 0.45, h: 4.35, cy: -0.42, view: [Math.max(3.4, n * STEP + 0.9), 5, -0.42], rgb: null };
+  if (told && b.v) labels.push({ text: letterOf(b.v), x: 0, y: 2.75, h: 1.7, bright: true });
+  return { lamps, labels, levers: true, w: n * STEP + 0.45, h: 4.35, cy: -0.42, view: [Math.max(3.4, n * STEP + 0.9), told ? 6.6 : 5, told ? 0.45 : -0.42], rgb: null };
 }
 
 export class BitsStage {

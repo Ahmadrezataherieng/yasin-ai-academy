@@ -1,75 +1,101 @@
 // The words beside the lamps, for every state of "zero and one".
-import { BITS_SCREENS, GOALS, PICTURES, bytesOf, binary, cardOf, solved } from './state.js';
+import { BITS_SCREENS, GOALS, NAME, PICTURES, MAX_WIRE, binary, goalOf, nextOfName, over, solved, stuck } from './state.js';
+import { ABC, letterOf, numberOf, parts, wordAt } from './letters.js';
 import { fa, esc } from '../util.js';
 
 const btn = (action, text, kind = '', key = '') =>
   `<button class="btn ${kind}" data-p="${action.type}-${key || (action.i ?? action.id ?? '')}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 const row = (...x) => `<div class="row">${x.join('')}</div>`;
+const words = (h, p) => `<h1>${h}</h1><p>${p}</p>`;
 const digits = (s) => [...s].map((c) => fa(+c)).join('');
+const form = (type, label, button, max) =>
+  `<form data-send="${type}" class="name"><input name="q" maxlength="${max}" autocomplete="off" aria-label="${label}" placeholder="${label}"><button class="btn small">${button}</button></form>`;
 export const bits = (v, n) => `<b class="bits" dir="ltr">${digits(binary(v, n))}</b>`;
-
-export const MESSAGES = ['هنوز نه', 'بیا شام!', 'بدو، یخ کرد!', 'پیتزاست!!!'];
-export const MISSION = 'یه پیغام مخفی با عدد برام بفرست! حرف‌ها شماره دارن: A می‌شه ۶۵، B می‌شه ۶۶، C می‌شه ۶۷ و همین‌جوری تا Z که ۹۰ـه.';
-
 /** 13 -> «۸ + ۴ + ۱» */
-export const sumOf = (v) => [128, 64, 32, 16, 8, 4, 2, 1].filter((w) => v & w).map((w) => fa(w)).join(' + ');
+export const sumOf = (v) => parts(v).map((w) => fa(w)).join(' + ');
+const total = (v) => `<p class="total" dir="ltr">${v ? (parts(v).length > 1 ? `${sumOf(v)} = ` : '') + `<b>${fa(v)}</b>` : `<b>${fa(0)}</b>`}</p>`;
 
-function lamp({ n, v }) {
-  const more = btn({ type: 'b.more' }, 'یه لامپ دیگه', 'main');
-  const head = `<h1>${fa(n)} لامپ، ${fa(2 ** n)} پیغام</h1>`;
-  if (n <= 2) {
-    const list = MESSAGES.slice(0, 2 ** n).map((m, i) => `<li class="${i === v ? 'now' : ''}">${bits(i, n)}<span>${m}</span></li>`).join('');
-    return `${head}<ul class="codes">${list}</ul>${row(more)}`;
+/** All 32 letters with their numbers; `press` = letters are answers, `hot` = light this one up. */
+export const table = (press, hot = '') =>
+  `<div class="abc">${ABC.map((ch, i) => {
+    const inner = `<b>${ch}</b><i>${fa(i + 1)}</i>`;
+    return press ? `<button data-p="abc${i}" data-act='${JSON.stringify({ type: 'b.guess', ch })}'>${inner}</button>` : `<span class="${ch === hot ? 'now' : ''}">${inner}</span>`;
+  }).join('')}</div>`;
+
+function wire(b) {
+  const { n, v, m } = b;
+  if (n > 2) {
+    const chain = Array.from({ length: n }, (_, i) => `<b class="${i === n - 1 ? 'now' : ''}">${fa(2 ** (i + 1))}</b>`).join('');
+    return words(`${fa(n)} لامپ، ${fa(2 ** n)} پیغام`, n === MAX_WIRE ? 'سی‌ودو تا پیغام! الفبای فارسی هم سی‌ودو تا حرفه. پس هر حرف می‌تونه یه پیغام باشه!' : 'هر لامپ تازه، پیغام‌ها رو دو برابر می‌کنه.') +
+      `<div class="chain" dir="ltr">${chain}</div>${n < MAX_WIRE ? row(btn({ type: 'b.more' }, 'یه لامپ دیگه', 'main')) : ''}`;
   }
-  const chain = Array.from({ length: n }, (_, i) => `<b class="${i === n - 1 ? 'now' : ''}">${fa(2 ** (i + 1))}</b>`).join('');
-  return `${head}<p>${n === 8 ? 'به این هشت تا لامپ می‌گن یه «بایت». کامپیوتر همه‌چی رو با همین هشت‌تایی‌ها می‌نویسه.' : 'هر لامپ تازه، پیغام‌ها رو دو برابر می‌کنه.'}</p><div class="chain" dir="ltr">${chain}</div>${n < 8 ? row(more) : ''}`;
+  const list = `<ul class="codes">${m.slice(0, 2 ** n).map((text, i) => `<li class="${i === v ? 'now' : ''}">${bits(i, n)}<span>${esc(text) || '…'}</span></li>`).join('')}</ul>`;
+  if (n === 1) {
+    if (b.full) return words('جا نیست!', 'یه لامپ فقط دو تا حال داره: خاموش و روشن. پیغامِ سوم رو با چی بگه؟') + list + row(btn({ type: 'b.more' }, 'یه لامپ دیگه بذار', 'main'));
+    return `<h1>${v ? 'آره!' : 'نه!'}</h1><p class="thin">صدا قطع شده. فقط همین یه لامپ رو داری. بزن روش و جواب بده.</p>${list}${row(btn({ type: 'b.third' }, 'می‌خوام بگم «نمی‌دونم»'))}`;
+  }
+  const free = m.indexOf('');
+  if (free >= 0) return `<h1>حالا چهار تا جا داریم</h1>${list}<p class="thin">پیغامِ ${fa(free + 1)} چی باشه؟ خودت بنویس.</p>${form('b.say', 'پیغامِ خودت', 'بذار', 18)}${row(...['نمی‌دونم', 'گشنمه', 'یه جوک بگو'].filter((x) => !m.includes(x)).map((text) => btn({ type: 'b.say', text }, text, 'small', text)))}`;
+  return `<h1>${esc(m[v])}</h1>${list}${row(btn({ type: 'b.more' }, 'پیغامِ بیشتر می‌خوام'))}`;
 }
 
-function num(b) {
-  const goal = GOALS[b.g];
-  const sum = `<p class="total" dir="ltr">${b.v ? `${sumOf(b.v)} = <b>${fa(b.v)}</b>` : `<b>${fa(0)}</b>`}</p>`;
-  if (!goal) {
-    if (b.spill) return `<h1>جا نشد!</h1><p>۲۵۵ به‌علاوه‌ی ۱ می‌شه ۲۵۶، ولی لامپ نهم نداریم. پس همه خاموش شدن و برگشتیم به صفر.</p>${row(btn({ type: 'b.plus' }, 'یکی اضافه کن', 'main'))}`;
-    return `<h1>بشمار!</h1>${sum}<p>هر بار یکی اضافه کن و ببین لامپ‌ها چجوری نوبت عوض می‌کنن.</p>${row(btn({ type: 'b.plus' }, 'یکی اضافه کن', 'main'), btn({ type: 'b.all', on: b.v !== 255 }, b.v === 255 ? 'همه خاموش' : 'همه روشن'))}`;
+function code(b) {
+  const ch = GOALS[b.g];
+  const goal = goalOf(b);
+  if (stuck(b)) return words('«ی» جا نشد!', 'همه روشنن، ولی جمعشون فقط ۳۱ شد. این «ه»ـه! شماره‌ی «ی» ۳۲ـه.') + total(b.v) + row(btn({ type: 'b.six' }, 'یه لامپ دیگه بذار', 'main'));
+  if (solved(b)) {
+    const last = b.g === GOALS.length - 1;
+    return `<h1>این «${ch}»ـه!</h1>${total(b.v)}<p>کامپیوتر «${ch}» رو این‌جوری می‌نویسه:</p>${bits(b.v, b.six ? 6 : 5)}${last ? '<p class="hint">لامپِ ششم تنهایی ۳۲ می‌ارزه. یه لامپ، و همه‌چی جا شد!</p>' : row(btn({ type: 'b.next' }, 'حرف بعدی', 'main'))}`;
   }
-  if (solved(b)) return `<h1>خودشه!</h1>${sum}<p>آدم می‌نویسه ${fa(goal[0])}. کامپیوتر می‌نویسه:</p>${bits(b.v, goal[1])}${row(btn({ type: 'b.next' }, b.g === GOALS.length - 1 ? 'حالا بشماریم' : 'عدد بعدی', 'main'))}`;
-  const over = b.v > goal[0];
-  return `<h1>عدد ${fa(goal[0])} رو بساز</h1>${sum}<p class="${over ? 'miss' : 'hint'}">${over ? 'زیاد شد! یکی رو خاموش کن.' : b.v ? `${fa(goal[0] - b.v)} تا دیگه مونده.` : 'هر لامپ ارزش خودش رو داره. روشن کن تا جمعشون بشه ' + fa(goal[0]) + '.'}</p>`;
+  const more = goal - b.v;
+  return `<h1>حرفِ «${ch}» رو بساز</h1><p class="thin">${b.g ? `«${ch}» حرفِ شماره‌ی ${fa(goal)} الفباست.` : `الفبا رو بشمار: ا یک، ب دو، پ سه. پس «${ch}» یعنی ${fa(goal)}.`}</p>${total(b.v)}<p class="${more < 0 ? 'miss' : 'hint'}">${more < 0 ? 'زیاد شد! یکی رو خاموش کن.' : b.v ? `${fa(more)} تا دیگه مونده.` : 'لامپ‌هایی رو روشن کن که جمعشون این بشه.'}</p>`;
 }
 
-function trick(b) {
-  if (b.k === null) return `<h1>ذهنت رو می‌خونم</h1><p>یه عدد از ۱ تا ۳۱ انتخاب کن. به هیچ‌کس نگو! فقط پنج بار بگو «هست» یا «نیست».</p>${row(btn({ type: 'b.trick' }, 'انتخاب کردم', 'main'))}`;
-  if (b.k < 5) {
-    return `<h1>عددت این‌جا هست؟</h1><div class="card16">${cardOf(b.k).map((x) => `<b>${fa(x)}</b>`).join('')}</div>` +
-      row(btn({ type: 'b.say', k: b.k, on: true }, 'هست', 'main', 'y'), btn({ type: 'b.say', k: b.k, on: false }, 'نیست', '', 'n'));
-  }
-  if (!b.yes) return `<h1>ای کلک!</h1><p>هیچ‌جا نبود؟ پس عددت از ۱ تا ۳۱ نیست!</p>${row(btn({ type: 'b.trick' }, 'از اول', 'main'))}`;
-  if (!b.secret) return `<h1>عددت ${fa(b.yes)} بود!</h1><p>درسته؟</p>${row(btn({ type: 'b.secret' }, 'چجوری فهمیدی؟!', 'main'))}`;
-  return `<h1>رازش اینه</h1><p>هر کارت یه لامپه. «هست» یعنی لامپ روشن.</p><p class="total" dir="ltr">${sumOf(b.yes)} = <b>${fa(b.yes)}</b></p><p class="hint">فقط عدد اولِ کارت‌هایی که گفت «هست» رو جمع کن!</p>${row(btn({ type: 'b.trick' }, 'حالا تو اجرا کن', 'main'))}`;
+const slots = (text, upto = text.length, size = '') => `<div class="slots ${size}">${[...text].map((ch, i) => (ch === ' ' ? '<s></s>' : `<b class="${i < upto ? 'got' : i === upto ? 'now' : ''}">${i < upto ? ch : ''}</b>`)).join('')}</div>`;
+
+/** Somebody reads a secret: the lamps are on the wall, he finds the letter. */
+function read(b, title) {
+  const { t, i, no } = b.q;
+  const [start, word] = wordAt(t, i);
+  const v = numberOf(t[i]);
+  const hint = !no ? `${start ? '' : 'عددِ لامپ‌های روشنِ این ردیف رو جمع کن، بعد حرفش رو بزن.'}` : no === 1 ? `نه! این‌ها رو جمع کن: <b dir="ltr">${sumOf(v)}</b>` : `جمعش می‌شه ${fa(v)}. حرفِ شماره‌ی ${fa(v)} کدومه؟`;
+  return `<h1>${title}</h1>${slots(word.join(''), i - start)}${hint ? `<p class="thin ${no ? 'miss' : ''}">${hint}</p>` : ''}${table(true)}`;
 }
 
-const KEYS = [...'YASIN', ...'یاسین'].filter((c, i, all) => all.indexOf(c) === i);
-function char(b) {
-  const pad = `<div class="pad">${KEYS.map((ch) => `<button data-p="b-k${ch}" data-act='${JSON.stringify({ type: 'b.key', ch })}'>${ch}</button>`).join('')}</div>`;
-  const presets = row(btn({ type: 'b.word', text: 'YASIN' }, 'YASIN', '', 'en'), btn({ type: 'b.word', text: 'یاسین' }, 'یاسین', '', 'fa'), b.word ? btn({ type: 'b.word', text: '' }, 'پاک کن', '', 'no') : '');
-  if (!b.word) return `<h1>حرف‌ها هم عددن!</h1><p>روی هر حرف بزن تا ببینی کامپیوتر چی می‌نویسه.</p>${pad}${presets}`;
-  const ch = [...b.word].at(-1);
-  const bytes = bytesOf(ch);
-  const what = bytes.length === 1 ? `شماره‌ی ${fa(bytes[0])}` : `دو تا عدد: ${bytes.map((x) => fa(x)).join(' و ')}`;
-  return `<h1>«${esc(ch)}» یعنی ${what}</h1><p>«${esc(b.word)}» تا الان ${fa(bytesOf(b.word).length * 8)} تا لامپ لازم داره.</p>${pad}${presets}`;
+function name(b) {
+  if (b.q) return over(b.q) ? words('خوندیش!', `داداشت با لامپ نوشته بود: <b class="hot">${esc(b.q.t)}</b>`) + row(btn({ type: 'b.clear' }, 'حالا من یه کلمه بفرستم', 'small')) : read(b, 'این چه کلمه‌ایه؟');
+  if (b.wall) return words(`«${b.word}» با لامپ`, `${fa(b.word.length)} تا حرف، ${fa(b.word.length)} تا ردیف، ${fa(b.word.length * 6)} تا لامپ. هر کی رمزِ ما رو ندونه، فقط چند تا لامپ می‌بینه!`) + row(btn({ type: 'b.clear' }, 'یه کلمه‌ی دیگه', 'small'));
+  const want = nextOfName(b);
+  const now = letterOf(b.v);
+  const text = want ? `${b.word ? 'حرفِ بعدی' : 'اولین حرف'}: «${want}»، شماره‌ی ${fa(numberOf(want))}` : 'هر کلمه‌ای دوست داری بفرست.';
+  return `<h1>${b.word ? 'بعدی!' : 'اسمت رو بفرست'}</h1>${b.word ? slots(b.word + (want ? NAME.slice(b.word.length) : ' '), b.word.length, 'small') : ''}<p class="thin">${text}</p>${table(false, now)}` +
+    row(now ? btn({ type: 'b.send' }, `«${now}» رو بفرست`, 'main') : '<span class="hint">با لامپ‌ها عددش رو بساز</span>', b.word ? btn({ type: 'b.rub' }, 'پاکِ آخری', 'small') : '', b.word.length > 1 && !want ? btn({ type: 'b.wall' }, 'تمومه', 'small') : '');
 }
 
 export const MIX = ['خاموش', 'قرمز', 'سبز', 'زرد', 'آبی', 'بنفش', 'فیروزه‌ای', 'سفید'];
+export const INKS = [[1, 'قرمز', '#e5533d'], [2, 'سبز', '#4cc35a'], [4, 'آبی', '#4b83ff']];
 const NAMES = { smile: 'لبخند', heart: 'قلب', cat: 'گربه' };
-function pic(b) {
-  if (b.end) return `<h1>همه‌چی عدده!</h1><p>حرف، عکس، آهنگ، بازی. توی کامپیوتر همه‌شون می‌شن ردیفِ عدد، و هر عدد می‌شه چند تا لامپ.</p><div class="mission"><b>مأموریت مخفی</b>${MISSION}</div>`;
-  const colors = [[1, 'قرمز', '#e5533d'], [2, 'سبز', '#4cc35a'], [4, 'آبی', '#4b83ff']]
-    .map(([i, name, c]) => `<button class="btn ink" style="--c:${c}" aria-pressed="${!!(b.rgb & i)}" data-p="rgb${i}" data-act='${JSON.stringify({ type: 'b.rgb', i })}'>${name}</button>`).join('');
+function stamp(b) {
+  const colors = INKS.map(([i, text, c]) => `<button class="btn ink" style="--c:${c}" aria-pressed="${!!(b.rgb & i)}" data-p="rgb${i}" data-act='${JSON.stringify({ type: 'b.rgb', i })}'>${text}</button>`).join('');
   const empty = b.pic.every((x) => !x);
-  const same = Object.keys(PICTURES).find((id) => PICTURES[id].every((x, r) => x === b.pic[r]));
-  return `<h1>${same ? `${NAMES[same]}!` : 'با لامپ نقاشی کن'}</h1><p>${empty ? 'روی لامپ‌ها بزن. هر لامپ یه نقطه‌ی عکسه.' : `برای کامپیوتر این عکس فقط هشت تا عدده. رنگش الان: <b class="hot">${MIX[b.rgb]}</b>`}</p>` +
-    row(...Object.keys(PICTURES).map((id) => btn({ type: 'b.pic', id }, NAMES[id], 'small')), btn({ type: 'b.pic', id: 'none' }, 'خالی', 'small')) + row(colors);
+  return `<h1>مُهرِ مخصوصِ خودت</h1><p>${empty ? 'زیرِ نامه‌ی مخفی باید مُهر بزنی. انگشتت رو بکش روی لامپ‌ها و نقاشیش کن.' : `مُهرت برای کامپیوتر فقط هشت تا عدده. رنگش الان: <b class="hot">${MIX[b.rgb]}</b>`}</p>` +
+    row(colors) + row(...Object.keys(PICTURES).map((id) => btn({ type: 'b.pic', id }, NAMES[id], 'small')), btn({ type: 'b.pic', id: 'none' }, 'خالی', 'small'));
 }
 
-const PANELS = { lamp, num, trick, char, pic };
-export const bitsPanel = (state) => PANELS[BITS_SCREENS[state.s]](state.b);
+export const MISSION = 'لینک رو برای سه نفر بفرست. هر کی رمزش رو بخونه، از همون صفحه می‌تونه با رمز جواب بده.';
+function letter(b, role) {
+  const link = '<button class="btn main" data-letter data-p="letter">لینکِ نامه‌م رو بده</button>';
+  if (!b.msg) {
+    return words('نامه‌ی مخفی', 'یه پیغامِ کوتاه بنویس، دو سه کلمه. داداشت فقط لامپ می‌بینه و باید رمزش رو باز کنه!') +
+      form('b.letter', 'پیغامِ مخفی', 'بفرست', 24);
+  }
+  if (b.q && !over(b.q)) {
+    if (role === 'phone' && b.q.w === 0) return words('رفت! حالا ببین می‌تونه؟', 'داداشت داره رمزت رو می‌خونه. هیچی نگو!') + slots(b.q.t, b.q.i, 'small');
+    return read(b, b.q.w ? 'نامه‌ی داداشت' : 'یاسین چی نوشته؟');
+  }
+  return words(`«${esc(b.msg)}»`, `${fa([...b.msg.replaceAll(' ', '')].length)} تا حرف و یه مُهر، همه‌ش فقط با خاموش و روشن. این نامه مالِ توئه.`) +
+    row(link, btn({ type: 'b.again' }, 'یه نامه‌ی دیگه', 'small')) + `<p class="mission"><b>مأموریت</b>${MISSION}</p>`;
+}
+
+const PANELS = { wire, code, name, stamp, letter };
+export const bitsPanel = (state, role) => PANELS[BITS_SCREENS[state.s]](state.b, role);

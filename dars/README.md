@@ -21,6 +21,7 @@ npx wrangler dev -c relay/wrangler.jsonc --port 8787   # local relay, then:
 node relay/relay.test.mjs && node test/browser.mjs     # three windows at once
 node test/follow.mjs                                   # does the phone always follow?
 node test/pc.mjs                                       # builds the computer and the game with real hands, with 3D (about 2 min)
+node test/bits.mjs                                     # the secret letter with real hands, and its link
 node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments of the computer lesson
 node test/film.mjs /tmp/pic [pictures for the painter]  # the time machine film: three windows, made-up painter and microphone
 ```
@@ -50,7 +51,13 @@ The second lesson, `state.lesson === 'box'`; its state is `state.c`, its actions
 
 ## Zero and one (`src/bits/`)
 
-The third lesson, `state.lesson === 'bits'`; its state is `state.b`, its actions start with `b.`. Same form as the time machine: `state.js` (five screens: lamps, numbers, magic trick, letters, picture), `stage.js` (one board, always the same 80 light bulbs), `panel.js` (words in the show), `teach.js` and `script.js` (buttons, exact words and notes of the teacher). Test: `test/bits.test.mjs`, pictures: `test/bits-pictures.mjs`.
+The third lesson, `state.lesson === 'bits'`; its state is `state.b`, its actions start with `b.`. Yasin builds a machine for secret messages and leaves with a letter as a link. Five screens: `wire` (one lamp says yes or no, a third message has no room, two lamps hold his own four), `code` (every Persian letter is its number in the alphabet; ی = 32 does not fit on five lamps), `name` (his name goes out letter by letter, a secret word comes back and he reads it), `stamp` (his seal, 8 x 8 lamps, three colours), `letter` (he writes, his brother decodes, link).
+
+- `letters.js` the alphabet, `plain()` (what of a text can be sent), the code in the link · `state.js` reducers, `wallOf()` = the rows of lamps · `stage.js` one board, always the same 80 bulbs · `letter.js` the page behind `#nameh=…`, without 3D: read, then answer with an own letter; `#nameh` alone starts with writing.
+- What is still secret is never written in a window: the wall shows «؟», the phone of the writer has no table.
+- The link holds everything (`1.<letters>.<seal><colour>.<name>`). Links that are out there must keep working: a new format gets a new first number in `readLetter`. It is a game, not real encryption; the notes say so.
+- In this lesson the phone may press from the start.
+- Tests: `test/bits.test.mjs`, `test/bits.mjs` (three windows and the link, about 4 min), pictures: `test/bits-pictures.mjs`.
 
 ## How a machine learns (`src/ai/`)
 

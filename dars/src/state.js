@@ -12,6 +12,7 @@ import { DUEL_SCREENS, DUEL_GUEST, initialDuel, enterDuel, reduceDuel, judged } 
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
 export const LESSONS = ['time', 'box', 'bits', 'ai', 'talk', 'paint', 'duel']; // in the order of the call
+const HANDS_ON = ['time', 'box', 'bits']; // lessons in which he makes something with his own hands
 export const initial = () => ({
   lesson: 'box', // 'box' = build a computer and a game for it, 'time' = the time machine, 'bits' = zero and one, 'ai' = how a machine learns, 'talk' = how an AI talks, 'paint' = how an AI paints and films, 'duel' = the duel with school questions
   t: initialTime(), // everything of the time machine
@@ -76,8 +77,8 @@ export function reduce(state, action) {
   if (action?.type === 'lesson') {
     if (!LESSONS.includes(action.id) || action.id === state.lesson) return state;
     const { t, score, a } = state;
-    // in the film, with the computer and in the duel Yasin's phone may press things from the start
-    const turn = ['time', 'box', 'duel'].includes(action.id) || (state.turn && !['time', 'box'].includes(state.lesson));
+    // where he makes things himself Yasin's phone may press from the start
+    const turn = [...HANDS_ON, 'duel'].includes(action.id) || (state.turn && !HANDS_ON.includes(state.lesson));
     return { ...initial(), turn, score, lesson: action.id, t: { ...t, busy: null, rec: false, wait: false, film: 0, play: null }, a: { ...initialAi(), name: a.name } };
   }
   if (state.lesson === 'time' && String(action?.type).startsWith('t.')) {
@@ -117,7 +118,7 @@ export function reduce(state, action) {
     case 'turn':
       return { ...state, turn: !state.turn };
     case 'reset':
-      return { ...initial(), turn: state.turn || ['time', 'box'].includes(state.lesson), lesson: state.lesson, t: { ...initialTime(), ai: state.t.ai } };
+      return { ...initial(), turn: state.turn || HANDS_ON.includes(state.lesson), lesson: state.lesson, t: { ...initialTime(), ai: state.t.ai } };
     case 'score': {
       if (![0, 1].includes(action.i) || ![1, -1].includes(action.d)) return state;
       if (state.lesson === 'duel') return { ...state, d: judged(state.d, action.i, action.d) };

@@ -7,14 +7,18 @@ await mkdir(out, { recursive: true });
 const b = (type, rest = {}) => ({ type: `b.${type}`, ...rest });
 const go = (s) => ({ type: 'go', s });
 const times = (n, x) => Array(n).fill(x);
-const solve = [b('help'), b('help'), b('help'), b('help'), b('next')];
-const cards = [0, 1, 2, 3, 4].map((k) => b('say', { k, on: k !== 2 }));
+const help = (n) => times(n, b('help'));
+const two = [b('third'), b('more')];
+const goals = [...help(5), b('next'), ...help(5), b('next'), ...help(5), b('next')];
+const name = [1, 2, 3, 4, 5].flatMap(() => [...help(6), b('send')]);
+const guess = (text) => [...text].map((ch) => b('guess', { ch }));
+const heart = [b('pic', { id: 'heart' }), b('rgb', { i: 2 })];
 const moments = {
-  one: [[], 2], oneon: [[b('flip', { i: 0 })], 2], two: [[b('more'), b('flip', { i: 1 })], 2], four: [[...times(3, b('more')), b('flip', { i: 1 })], 2], byte: [[...times(7, b('more')), b('flip', { i: 6 }), b('flip', { i: 1 })], 2],
-  goal: [[go(1)], 2], over: [[go(1), ...solve, ...solve, b('flip', { i: 3 }), b('flip', { i: 2 }), b('flip', { i: 1 })], 2], hundred: [[go(1), ...times(4, solve).flat(), ...solve.slice(0, 4)], 2], free: [[go(1), ...times(5, solve).flat(), ...times(5, b('plus'))], 2], spill: [[go(1), ...times(5, solve).flat(), b('all', { on: true }), b('plus')], 2],
-  trick: [[go(2)], 2], card: [[go(2), b('trick'), cards[0]], 2], found: [[go(2), b('trick'), ...cards], 2], secret: [[go(2), b('trick'), ...cards, b('secret')], 2],
-  char: [[go(3)], 2], y: [[go(3), b('key', { ch: 'Y' })], 2], yasin: [[go(3), b('word', { text: 'YASIN' })], 2], fa: [[go(3), b('word', { text: 'یاسین' })], 2],
-  pic: [[go(4)], 2], smile: [[go(4), b('pic', { id: 'smile' })], 2], heart: [[go(4), b('pic', { id: 'heart' }), b('rgb', { i: 2 })], 2], cat: [[go(4), b('pic', { id: 'cat' }), b('rgb', { i: 4 })], 2], end: [[go(4), b('pic', { id: 'cat' }), b('end')], 2],
+  one: [[], 2], full: [[b('flip', { i: 0 }), b('third')], 2], two: [two, 2], own: [[...two, b('say', { text: 'گشنمه' }), b('say', { text: 'یه جوک بگو' })], 2], five: [[...two, ...times(3, b('more'))], 2],
+  pe: [[go(1)], 2], nun: [[go(1), ...goals.slice(0, -1)], 2], stuck: [[go(1), ...goals, ...help(5)], 2], ye: [[go(1), ...goals, ...help(5), b('six'), ...help(1)], 2],
+  send: [[go(2), ...help(1)], 2], send3: [[go(2), ...name.slice(0, 14), ...help(3)], 2], wall: [[go(2), ...name], 2], secret: [[go(2), ...name, b('ask', { text: 'پیتزا' })], 2], wrong: [[go(2), b('ask', { text: 'پیتزا' }), ...guess('پیاا')], 2], read: [[go(2), b('ask', { text: 'پیتزا' }), ...guess('پیتزا')], 2], eight: [[go(2), b('ask', { text: 'ماشین‌حسابم' }), ...guess('ما')], 2],
+  stamp: [[go(3)], 2], heart: [[go(3), ...heart], 2],
+  letter: [[go(4)], 2], decode: [[go(3), ...heart, go(4), b('letter', { text: 'دوستت دارم داداش', w: 0 }), ...guess('دو')], 2], end: [[go(3), ...heart, go(4), b('letter', { text: 'دوستت دارم داداش', w: 0 }), b('open')], 2],
 };
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });

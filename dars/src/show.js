@@ -14,7 +14,8 @@ import { Voice } from './time/voice.js';
 import { saveSheet } from './time/sheet.js';
 import { readFile, ear } from './media.js';
 import { BitsStage } from './bits/stage.js';
-import { solved } from './bits/state.js';
+import { over } from './bits/state.js';
+import { letterLink } from './bits/letters.js';
 import { bitsPanel } from './bits/panel.js';
 import { AiStage } from './ai/stage.js';
 import { aiPanel } from './ai/panel.js';
@@ -65,7 +66,7 @@ export class Show {
     root.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = e.target.elements.q.value.trim();
-      if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text });
+      if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text, ...(this.lesson === 'bits' ? { w: this.role === 'phone' || this.role === 'solo' ? 0 : 1 } : {}) });
       document.activeElement?.blur(); // the keyboard goes away
     });
     if (role !== 'phone') addEventListener('keydown', (e) => (role !== 'preview' && ear().resume?.(), this.key(e)));
@@ -210,7 +211,7 @@ export class Show {
     for (const tag of this.tagList) tag.wide = undefined;
     this.root.classList.toggle('wide', wide);
     this.root.style.setProperty('--u', `${wide ? Math.min(w / 100, h / 56) : Math.min(w / 46, h / 88)}px`);
-    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : this.root.dataset.lesson === 'box' ? 0.5 : 0.55) });
+    this.stage?.resize(this.root.classList.contains('full') ? { w, h } : wide ? { w: w * 0.64, h } : { w, h: h * (this.root.dataset.lesson === 'time' ? 0.45 : this.root.dataset.lesson === 'box' ? 0.5 : this.root.dataset.lesson === 'bits' ? 0.46 : 0.55) });
   }
 
   allowed() {
@@ -238,6 +239,7 @@ export class Show {
     if (e.target.closest('[data-mic]')) return void this.record();
     if (e.target.closest('[data-sheet]')) return void saveSheet(this.state.t, this.pictures);
     if (e.target.closest('[data-gift]')) return void this.gift(e.target.closest('[data-gift]'));
+    if (e.target.closest('[data-letter]')) return void this.letter(e.target.closest('[data-letter]'));
     const paper = e.target.closest('[data-paper]');
     if (paper) return void savePaper(paper.dataset.paper, this.state);
     const act = e.target.closest('[data-act]');
@@ -270,18 +272,15 @@ export class Show {
     if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
     const { screen } = this;
     if (this.state.c?.run && this.lesson === 'box' && /^Arrow(Left|Right)$/.test(e.key)) return e.preventDefault(), this.steer(e.key);
-    const typing = screen === 'char';
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step) {
       e.preventDefault();
       return this.link.dispatch({ type: 'go', s: this.state.s + step });
     }
-    if (screen === 'char' && e.key === 'Backspace') return this.act({ type: 'b.rub' });
-    if (screen === 'char' && [...e.key].length === 1) return this.act({ type: 'b.key', ch: e.key });
     if (this.lesson === 'duel' && +e.key >= 1 && +e.key <= 3) return this.act({ type: 'd.lock', w: this.role === 'solo' && this.state.d.r[this.state.s]?.lk[0] === null ? 0 : 1, v: +e.key - 1 });
     if (this.filming && e.key === 'Escape') return this.act({ type: 't.stop' });
-    if (!typing && e.code === 'KeyF') this.fullscreen();
-    if (!typing && e.code === 'KeyM') this.sound.on = !this.sound.on;
+    if (e.code === 'KeyF') this.fullscreen();
+    if (e.code === 'KeyM') this.sound.on = !this.sound.on;
   }
 
   /** Lamps are pressed or, in the picture, painted by dragging. */
@@ -291,7 +290,7 @@ export class Show {
     this.root.addEventListener('pointerdown', (e) => {
       const i = hit(e);
       if (i < 0) return;
-      if (this.screen !== 'pic') return this.act({ type: 'b.flip', i });
+      if (this.screen !== 'stamp') return this.act({ type: 'b.flip', i });
       brush = !((this.state.b.pic[i >> 3] >> (i & 7)) & 1);
       this.act({ type: 'b.dot', i, on: brush });
     });
@@ -463,14 +462,23 @@ export class Show {
     this.seen = { id, a, b, at: performance.now() };
   }
   /** His game as a link: the phone's own window for sending, or the clipboard. */
-  async gift(button) {
-    const url = giftLink(this.state.c);
+  gift(button) {
+    const { name } = this.state.c;
+    return this.give(button, { title: name, text: `${name} رو خودم ساختم! رکوردت چند می‌شه؟`, url: giftLink(this.state.c) });
+  }
+  /** His secret letter as a link. */
+  letter(button) {
+    const { msg: text, pic, rgb, q } = this.state.b;
+    return this.give(button, { title: 'نامه‌ی مخفی', text: 'برات یه نامه‌ی مخفی نوشتم. می‌تونی رمزش رو باز کنی؟', url: letterLink({ text, pic, rgb, from: q?.w ? 'داداشِ یاسین' : 'یاسین' }) });
+  }
+  async give(button, what) {
+    const { url } = what;
     try {
-      if (navigator.share && this.role !== 'show' && this.role !== 'preview') return await navigator.share({ title: this.state.c.name, text: `${this.state.c.name} رو خودم ساختم! رکوردت چند می‌شه؟`, url });
+      if (navigator.share && this.role !== 'show' && this.role !== 'preview') return await navigator.share(what);
       await navigator.clipboard.writeText(url);
       button.textContent = 'کپی شد!';
     } catch (error) {
-      if (error?.name !== 'AbortError') prompt('این لینکِ بازیته:', url);
+      if (error?.name !== 'AbortError') prompt('این لینکته:', url);
     }
   }
 
@@ -536,8 +544,10 @@ export class Show {
     if (now.lesson === 'bits') {
       const [a, b] = [old.b, now.b];
       if (old.s !== now.s || a === b) return;
-      if (b.spill && !a.spill) p('off');
-      else if ((now.s === 1 && solved(b) && !solved(a)) || (b.k === 5 && a.k === 4) || (b.secret && !a.secret)) p('good');
+      if ((b.full && !a.full) || (b.q?.no ?? 0) > (a.q?.no ?? 0)) p('bad');
+      else if ((over(b.q) && !over(a.q)) || (b.wall && !a.wall && !b.q)) p('good');
+      else if (b.word.length > a.word.length || (b.q && a.q && b.q.i > a.q.i) || b.n > a.n || (b.six && !a.six)) p('hop');
+      else if (b.q && !a.q) p('open');
       else p('click');
       return;
     }
@@ -592,7 +602,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
     if (html === this.html) return;
     this.html = html;
     const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;

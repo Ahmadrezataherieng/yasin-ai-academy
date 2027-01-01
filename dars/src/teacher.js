@@ -17,6 +17,7 @@ import { TIME_SCREENS, filled } from './time/state.js';
 import { readFile } from './media.js';
 import { bitsBeat, BITS_NOTES } from './bits/script.js';
 import { bitsControls } from './bits/teach.js';
+import { letterLink } from './bits/letters.js';
 import { aiBeat, AI_NOTES } from './ai/script.js';
 import { aiControls } from './ai/teach.js';
 import { talkBeat, TALK_NOTES } from './talk/script.js';
@@ -332,7 +333,7 @@ export function teacher(root, hub) {
     const text = input.value.trim();
     input.blur();
     dispatch({ type: e.target.dataset.send, text });
-    if (/^t\.(ask|rule)$/.test(e.target.dataset.send)) input.value = '';
+    if (/^(t\.(ask|rule)|b\.(say|ask))$/.test(e.target.dataset.send)) input.value = '';
   });
 
   root.addEventListener('click', async (e) => {
@@ -349,6 +350,11 @@ export function teacher(root, hub) {
     if ('gift' in b.dataset) {
       const url = giftLink(hub.state.c);
       await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک بازی:', url));
+    }
+    if ('letter' in b.dataset) {
+      const { msg: text, pic, rgb, q } = hub.state.b;
+      const url = letterLink({ text, pic, rgb, from: q?.w ? 'داداشِ یاسین' : 'یاسین' });
+      await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک نامه:', url));
     }
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));
@@ -372,14 +378,7 @@ export function teacher(root, hub) {
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step && state.lesson === 'box' && state.c.run) return; // somebody steers the hero
     if (step) return dispatch({ type: 'go', s: state.s + step });
-    if (['time', 'box', 'ai', 'talk', 'paint'].includes(state.lesson)) return;
-    if (state.lesson === 'duel') return void (+e.key >= 1 && +e.key <= 3 && dispatch({ type: 'd.lock', w: 1, v: +e.key - 1 }));
-    if (state.lesson === 'bits') {
-      if (screensOf(state)[state.s] !== 'char') return;
-      if (e.key === 'Backspace') dispatch({ type: 'b.rub' });
-      else if ([...e.key].length === 1 && e.key !== ' ') dispatch({ type: 'b.key', ch: e.key });
-      return;
-    }
+    if (state.lesson === 'duel' && +e.key >= 1 && +e.key <= 3) dispatch({ type: 'd.lock', w: 1, v: +e.key - 1 });
   });
   addEventListener('beforeunload', () => show?.close());
 }
