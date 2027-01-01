@@ -104,12 +104,28 @@ await teacher.click('.do [data-quiz]');
 await same(teacher, () => /کپی شد/.test(document.querySelector('.do [data-quiz]')?.textContent));
 assert.equal(await teacher.evaluate(() => navigator.clipboard.readText()), shared);
 
+// the creativity round: nobody sees an answer before both are there
 await teacher.click('[data-s="4"]');
+await phone.fill('[name=q]', 'تخم‌مرغ‌ها خوابن، یواش!');
+await phone.tap('.ask button');
+await until(() => window.dars.hub.state.d.m.x[0]);
+await same(show, () => /نوبتِ توئه/.test(document.querySelector('.panel').textContent));
+for (const page of [show, teacher]) assert.ok(!/تخم/.test(await page.locator('body').innerText()));
+await teacher.fill('.do [data-send="d.dream"] input', 'باز هم تو؟');
+await teacher.press('.do [data-send="d.dream"] input', 'Enter');
+await same(phone, () => /باز هم تو/.test(document.querySelector('.panel').textContent));
+await shot('6b-wild');
+await teacher.click('.do [data-act*=\'"w":0,"i":3\']');
+await show.click('[data-p="d.judge-11"]');
+await until(() => window.dars.hub.state.d.m.st.join() === '3,1');
+await shot('6c-wild');
+
+await teacher.click('[data-s="5"]');
 await phone.tap('[data-p="d.card-3"]');
 await until(() => window.dars.hub.state.d.c === 3);
 await teacher.click('.do [data-act*="d.star"]:nth-of-type(3)');
 await shot('7-card');
-await teacher.click('[data-s="5"]');
+await teacher.click('[data-s="6"]');
 await green();
 await until(() => window.dars.hub.state.d.won);
 await shot('8-end');

@@ -37,8 +37,8 @@ import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { quizLink } from './duel/state.js';
 import { timeControls } from './time/teach.js';
+import { LESSON_NAMES } from './names.js';
 
-const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', num: 'عددهای کامپیوتر', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 const orders = (state) => (state.lesson === 'time' ? copies(state) : state.lesson === 'paint' ? paintCopies(state) : []);
@@ -64,6 +64,7 @@ export function teacher(root, hub) {
       <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart>درس از اول</button></div>
       <div class="links">
         <button class="chip" data-renew data-kind="warn" hidden><i></i><span>نسخه‌ی تازه اومده، بزن</span></button>
+        <a class="chip" href="#rahnama" target="_blank"><i></i><span>راهنمای من</span></a>
         <button class="chip" data-open><i></i><span>باز کردن نمایش روی مانیتور بزرگ</span></button>
         <button class="chip" data-copy><i></i><span>کپی لینک یاسین</span></button>
         <button class="chip" data-act='{"type":"turn"}' data-turn aria-pressed="false"><i></i><span>نوبت یاسین: خاموش</span></button>

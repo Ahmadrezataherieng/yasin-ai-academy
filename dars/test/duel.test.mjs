@@ -58,6 +58,10 @@ test('the whole duel from the first word to the splash', () => {
     s = reduce(s, d('guess', { ok: true })), check(s);
   }
   assert.equal(reduce(s, d('idea')), s);
+  s = reduce(s, check(s).next.action); // the creativity round
+  check(s);
+  s = play(s, d('dream', { w: 0, text: 'الف' }), d('dream', { text: 'ب' })), check(s);
+  s = play(s, d('judge', { w: 0, i: 3 }), d('judge', { w: 1, i: 1 }));
   s = reduce(s, check(s).next.action);
   for (let n = 0; n < 4; n++) for (let k = 0; k < 3; k++) s = reduce(s, check(s).next.action);
   s = reduce(s, check(s).next.action);

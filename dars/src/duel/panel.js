@@ -2,6 +2,7 @@
 // own buttons: Yasin on the phone, his brother on the laptop side. Alone it is Yasin.
 import { DUEL_SCREENS, LAMPS, MAX_Q, MAX_TEXT, MIN_Q, ORAL_TURNS, STARS, asked, owner, picker, progress, taskOf, whyOf, winner } from './state.js';
 import { CARDS, POOLS } from './questions.js';
+import { wildPanel } from '../extra/wild.js';
 import { fa, esc } from '../util.js';
 
 export const NAMES = ['یاسین', 'داداش'];
@@ -93,5 +94,5 @@ function cert(d, s, role) {
     `<div class="row"><button class="btn small" data-paper="cert">گواهی</button><button class="btn small" data-paper="sheet">برگه‌ی مدرسه</button></div>`;
 }
 
-const PANELS = { ring, comp: race, ai: race, trap, oral, cert };
+const PANELS = { ring, comp: race, ai: race, trap, wild: wildPanel, oral, cert };
 export const duelPanel = (state, role = 'show') => PANELS[DUEL_SCREENS[state.s]](state.d, state.s, role);

@@ -76,7 +76,7 @@ export class Show {
     root.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = e.target.elements.q.value.trim();
-      if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text, ...(this.lesson === 'bits' ? { w: this.role === 'phone' || this.role === 'solo' ? 0 : 1 } : {}) });
+      if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text, ...(['bits', 'duel'].includes(this.lesson) ? { w: this.role === 'phone' || this.role === 'solo' ? 0 : 1 } : {}) });
       document.activeElement?.blur(); // the keyboard goes away
     });
     if (role !== 'phone') addEventListener('keydown', (e) => (role !== 'preview' && ear().resume?.(), this.key(e)));

@@ -2,6 +2,7 @@
 // the sheet with the golden answers. Also saved as pictures.
 import { DUEL_SCREENS, LAMPS, MAX_Q, STARS, asked, owner, taskOf, winner } from './state.js';
 import { CARDS, SETS, WORDS } from './questions.js';
+import { wildBoard } from '../extra/wild.js';
 import { fa } from '../util.js';
 
 export const BOARD = { w: 1040, h: 600 };
@@ -128,6 +129,17 @@ function trap(g, { w, h }, d) {
   text(g, was.ok ? 'راست بود!' : 'دروغ بود!', w / 2, h * 0.77, 96, '#fff');
 }
 
+function wild(g, { w, h }, d) {
+  const now = wildBoard(d.m);
+  if (now.ask) return text(g, 'دوئلِ خیال', w / 2, 62, 50, '#8fe9dd'), block(g, now.ask, w / 2, h * 0.55, w - 110, h * 0.62, { size: 92, color: GOLD });
+  now.rows.forEach((x, i) => {
+    const y = h * (0.27 + i * 0.48);
+    pill(g, w / 2, y, w - 60, h * 0.43, '#26315f', 30);
+    block(g, x.t, w / 2, y - (x.st ? 34 : 0), w - 130, h * (x.st ? 0.24 : 0.36), { size: 60, color: COLORS[i] });
+    for (let k = 0; k < (x.st ?? 0); k++) star(g, w / 2 + (k - (x.st - 1) / 2) * 76, y + 78, 30, GOLD);
+  });
+}
+
 /** Where card i is: used for drawing and for pressing. */
 export const cardBox = (i) => ({ x: 860 - (i % 3) * 320, y: 165 + Math.floor(i / 3) * 268, w: 292, h: 236 });
 function oral(g, { w, h }, d) {
@@ -188,6 +200,7 @@ export function drawBoard(g, state) {
   g.fillRect(0, 0, size.w, size.h);
   if (screen === 'ring') hello(g, size);
   else if (screen === 'trap') trap(g, size, d);
+  else if (screen === 'wild') wild(g, size, d);
   else if (screen === 'oral') oral(g, size, d);
   else if (screen === 'cert') {
     if (d.won) certificate(g, size, d);

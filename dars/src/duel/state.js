@@ -3,8 +3,9 @@
 // lesson state (state.d), its actions start with "d.". Pure.
 // Player 0 is Yasin, player 1 his brother.
 import { SETS, CARDS, IDEAS, POOLS } from './questions.js';
+import { WILD_GUEST, initialWild, reduceWild } from '../extra/wild.js';
 
-export const DUEL_SCREENS = ['ring', 'comp', 'ai', 'trap', 'oral', 'cert'];
+export const DUEL_SCREENS = ['ring', 'comp', 'ai', 'trap', 'wild', 'oral', 'cert'];
 export const ORAL_TURNS = 4; // two cards for each; the rest only if they want
 export const STARS = 3;
 export const MAX_Q = 5; // sentences in his own quiz
@@ -30,6 +31,7 @@ export const initialDuel = () => ({
   q: [], // his quiz: { t: sentence, ok: true?, g: what his brother said }
   dr: '', // a sentence without "true" or "false"
   id: 0, // next idea
+  m: initialWild(), // the creativity round, see ../extra/wild.js
   c: null, // card in the oral round
   st: null, // stars for it
   used: [], // cards so far; even places belong to Yasin
@@ -138,6 +140,10 @@ export function reduceDuel(d, s, act) {
   if (act.type === 'd.warm') return d.cold[act.w] ? { ...d, cold: pair(d.cold, act.w, 0) } : d;
   if (SETS[screen]) return race(d, s, act);
   if (screen === 'trap') return trap(d, act);
+  if (screen === 'wild') {
+    const now = reduceWild(d.m, act);
+    return now ? { ...d, m: now.m, pts: d.pts.map((p, i) => limit(p + now.add[i])) } : d;
+  }
   switch (act.type) {
     case 'd.pool':
       return screen === 'ring' && POOLS[act.i] && act.i !== d.pool ? { ...d, pool: act.i } : d;
@@ -161,7 +167,7 @@ export function reduceDuel(d, s, act) {
 /** The judge's plus and minus. */
 export const judged = (d, w, n) => ({ ...d, pts: add(d.pts, w, n) });
 
-export const DUEL_GUEST = ['d.pool', 'd.tap', 'd.card', 'd.write', 'd.idea', 'd.drop', 'd.truth'];
+export const DUEL_GUEST = ['d.pool', 'd.tap', 'd.card', 'd.write', 'd.idea', 'd.drop', 'd.truth', ...WILD_GUEST];
 
 // ---- his own quiz as a link: 1.<base64url of name and sentences, each with + or - in front> ----
 

@@ -8,6 +8,8 @@ import { readLetter } from './bits/letters.js';
 import { letterPage } from './bits/letter.js';
 import { readQuiz } from './duel/state.js';
 import { quizPage } from './duel/quiz.js';
+import { asciiPage, readAscii } from './extra/ascii.js';
+import { guidePage } from './extra/guide.js';
 import { duelClock } from './duel/clock.js';
 import { initial } from './state.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
@@ -90,6 +92,8 @@ async function start() {
   const present = hash.has('bazi') && readGift(hash.get('bazi'));
   if (present) return giftPage(root, present);
   if (hash.has('nameh')) return letterPage(root, readLetter(hash.get('nameh')));
+  if (hash.has('nameh2')) return asciiPage(root, readAscii(hash.get('nameh2')));
+  if (hash.has('rahnama')) return guidePage(root);
   if (hash.has('mosabeghe')) return quizPage(root, readQuiz(hash.get('mosabeghe')));
   const mind = hash.has('jadu') && readBrain(hash.get('jadu'));
   if (mind) return brainPage(mind);
@@ -124,8 +128,12 @@ async function start() {
         ['paint', 'روزنامه‌ی عجیب', 'فقط خودِ درس، بدون یادداشت'],
         ['duel', 'دوئلِ بزرگ', 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],
         ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],
+        ['nameh2', 'نامه‌ی مخفی ۲', 'با صفر و یکِ واقعی'],
+        ['rahnama', 'راهنمای احمدرضا', 'از کجا شروع کنی، تا کجا بری'],
       ]);
   if (who === 'nameh') return letterPage(root, null);
+  if (who === 'nameh2') return asciiPage(root, null);
+  if (who === 'rahnama') return guidePage(root);
   if (who === 'teacher') {
     const hub = new Hub({ online: true });
     window.dars = { hub };

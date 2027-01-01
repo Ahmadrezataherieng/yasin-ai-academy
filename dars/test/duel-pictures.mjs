@@ -19,8 +19,9 @@ const moments = {
   order: [[...on(1, 4), ...tap(0, 1, 3)], 2], ordered: [[...on(1, 4), ...tap(0, 1, 3, 0, 2)], 1],
   label: [[...on(2, 0), ...tap(0, 1)], 2], learn: [[...on(2, 1), ...tap(0, 1)], 2], three: [[...on(2, 3), ...tap(0, 1)], 2], threewhy: [[...on(2, 3), ...tap(0, 1, 3)], 1], safe: [[...on(2, 4), ...tap(0, 0)], 2], safewhy: [[...on(2, 4), say('open')], 1],
   trap: [[go(3)], 2], draft: [[go(3), say('write', { text: 'ربات‌ها شب‌ها خواب می‌بینن و صبح تعریفش می‌کنن' })], 2], asked: [[go(3), say('idea'), say('truth', { ok: true })], 2], fooled: [[go(3), ...mine(true, false)], 1], three3: [[go(3), ...mine(true, false), ...mine(false, false), ...mine(false, true)], 1], full: [[go(3), ...Array(5).fill(mine(true, false)).flat()], 1],
-  cards: [[go(4)], 2], card: [[go(4), say('card', { i: 4 })], 2], gold: [[go(4), say('card', { i: 0 }), say('star', { i: 2 })], 2], lie: [[go(4), say('card', { i: 0 }), say('star', { i: 2 }), say('back'), say('card', { i: 3 })], 2], caught: [[go(4), say('card', { i: 0 }), say('star', { i: 2 }), say('back'), say('card', { i: 3 }), say('star', { i: 3 })], 2],
-  who: [[...add(0, 3), go(5)], 2], splash: [[say('pool', { i: 1 }), ...add(0, 3), go(5), say('win')], 1.95], won: [[...add(0, 13), ...add(1, 9), go(3), ...Array(3).fill(mine(true, false)).flat(), go(5), say('win')], 3.4],
+  wild: [[go(4)], 2], wild2: [[go(4), say('dream', { w: 0, text: 'یواش! تخم‌مرغ‌ها خوابن و ماست داره خواب می‌بینه' }), say('dream', { w: 1, text: 'باز هم تو؟ برو بخواب!' }), say('judge', { w: 0, i: 3 }), say('judge', { w: 1, i: 2 })], 2],
+  cards: [[go(5)], 2], card: [[go(5), say('card', { i: 4 })], 2], gold: [[go(5), say('card', { i: 0 }), say('star', { i: 2 })], 2], lie: [[go(5), say('card', { i: 0 }), say('star', { i: 2 }), say('back'), say('card', { i: 3 })], 2], caught: [[go(5), say('card', { i: 0 }), say('star', { i: 2 }), say('back'), say('card', { i: 3 }), say('star', { i: 3 })], 2],
+  who: [[...add(0, 3), go(6)], 2], splash: [[say('pool', { i: 1 }), ...add(0, 3), go(6), say('win')], 1.95], won: [[...add(0, 13), ...add(1, 9), go(3), ...Array(3).fill(mine(true, false)).flat(), go(6), say('win')], 3.4],
 };
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });
