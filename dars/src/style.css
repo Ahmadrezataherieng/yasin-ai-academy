@@ -150,6 +150,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .notes details { border-bottom: 1px solid var(--line); padding: 7px 0; } .notes summary { cursor: pointer; font-weight: 700; }
 .notes details p { color: #33413f; padding-inline-start: 1.1em; }
 .notes .before { background: #fff3d2; border: 0; border-radius: 12px; padding: 9px 16px; margin-top: 10px; }
+.story { border-radius: 12px; background: #fff0c2; padding: 10px 16px; margin-bottom: 14px; } .story b { display: block; font-size: 14px; color: #6b5410; } .story em { display: block; font-style: normal; font-size: 15px; color: #5a4a1c; margin-top: 6px; }
 .family { margin-top: 18px; border-radius: 12px; background: #dcefdd; padding: 10px 16px; }
 .speech { padding-bottom: 14px; border-bottom: 3px solid #14504b; margin-bottom: 16px; }
 .speech h2 { margin: 0 0 6px; font-size: 24px; }

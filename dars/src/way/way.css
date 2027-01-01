@@ -20,6 +20,7 @@
 .show.wide[data-lesson="way"] .top { flex-direction: row; justify-content: space-between; width: 100%; padding-inline: calc(var(--u) * 2); }
 .show .sum2 { display: flex; gap: calc(var(--u) * 1); font-weight: 750; font-variant-numeric: tabular-nums; }
 .show[data-lesson="way"] .sum2 span { display: inline-flex; align-items: center; gap: .4em; background: #ffffff1c; border-radius: 9em; padding: .1em .9em; font-size: calc(var(--u) * 1.9); }
+.show[data-lesson="way"] .clue { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(var(--u) * 1.2); max-width: none; font-size: calc(var(--u) * 1.8); line-height: 1.5; color: #dbe4ff; } .clue b { color: #ffd36a; }
 .land { position: relative; width: calc(var(--u) * 42); height: calc(var(--u) * 56); flex: none; }
 .wide .land { width: calc(var(--u) * 94); height: calc(var(--u) * 33); }
 .land svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -41,7 +42,7 @@
 .lands button { display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-width: 44px; min-height: 44px; border-radius: 9em; font-weight: 750; font-size: calc(var(--u) * 1.75); color: #dbe4ff; }
 .lands i { width: calc(var(--u) * 1.7); aspect-ratio: 1; border-radius: 50%; background: var(--land); opacity: .55; }
 .lands .now { background: #ffffff22; color: #fff; } .lands .now i { opacity: 1; box-shadow: 0 0 calc(var(--u) * 1.4) var(--land); }
-.lands span { display: none; } .wide .lands span { display: inline; } .wide .lands button { padding-inline: calc(var(--u) * 1.3); }
+.lands span { display: none; white-space: nowrap; } .wide .lands span { display: inline; } .wide .lands button { padding-inline: calc(var(--u) * 1.3); }
 .wide .lands { padding-inline-start: calc(var(--u) * 17); }
 .preview .lands button { min-width: 0; min-height: 0; }
 

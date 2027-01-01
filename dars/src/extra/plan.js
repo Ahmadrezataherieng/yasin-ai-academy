@@ -1,8 +1,8 @@
 // The brother's plan: which call comes when, and how he sees that Yasin has got it.
-// One row = one call. `id` = name in LESSONS, or `lab` = a studio Yasin opens alone between calls.
-// A row whose lesson does not exist (yet) is not shown. Order = order of the calls.
-//   min   minutes of the call
-//   why   what this call is for
+// One row = one lesson. Which lessons make one call, and the story, is in ../way/story.js; lessons in no call are extras.
+// A row whose lesson does not exist (yet) is not shown.
+//   min   minutes of the lesson
+//   why   what this lesson is for
 //   test  [question to ask at the end, what a good answer sounds like]
 //   home  what he does until the next call
 export const STAGES = [

@@ -2,7 +2,8 @@
 import { LESSONS } from '../state.js';
 import { STUDIOS } from '../lab/studios.js';
 import { PICS } from './pics.js';
-import { WAY_SCREENS, hasStars, isLocked, landsOf, nextStop, questionOf, questionsFor, recapOn, starsOf, total } from './state.js';
+import { WAY_SCREENS, hasStars, episode, foundClues, isLocked, landsOf, nextStop, questionOf, questionsFor, recapOn, starsOf, total } from './state.js';
+import { CALLS, CASE, CLUES } from './story.js';
 import { fa, esc } from '../util.js';
 
 const act = (action, text, kind = '', more = '') => `<button class="btn ${kind}" data-p="${action.type}-${action.i ?? action.id ?? ''}" data-act='${esc(JSON.stringify(action))}' ${more}>${text}</button>`;
@@ -50,14 +51,17 @@ function map({ m, g }) {
   const n = land.stops.length;
   const [wide, tall] = [shape(n, true), shape(n, false)];
   const lit = land.stops.map((x) => starsOf(x.id, g) > 0);
-  const tabs = lands.map((x, i) => `<button class="${i === m.land ? 'now' : ''}" style="--land:${x.color}" data-p="m.land-${i}" data-act='{"type":"m.land","i":${i}}' aria-label="${x.t}"><i></i><span>${x.t}</span></button>`).join('');
+  const tabs = lands.map((x, i) => `<button class="${i === m.land ? 'now' : ''}" style="--land:${x.color}" data-p="m.land-${i}" data-act='{"type":"m.land","i":${i}}' aria-label="${x.t}"><i></i><span>${x.short}</span></button>`).join('');
+  const clues = foundClues(g);
+  const ep = episode(g);
+  const clue = `<p class="clue"><b>${ep ? `قسمتِ ${fa(CALLS.indexOf(ep) + 1)}، نقشِ تو: ${ep.role}` : 'سریال تموم شد!'}</b><span>${clues.length ? `سرنخِ ${fa(clues.length)} از ${fa(CLUES)}: ${clues.at(-1)}` : `سریالِ «${CASE}»`}</span></p>`;
   const list = land.stops.map((x, i) => {
     const [a, b] = [wide.at[i], tall.at[i]];
     const shut = isLocked(x.id, g);
     const go = shut && x.lab ? 'aria-disabled="true"' : x.lab ? `data-lab="${x.lab}"` : `data-act='${JSON.stringify(x.lesson ? { type: 'go', s: x.s } : { type: 'lesson', id: x.id })}'`;
     return `<button class="stop ${next?.id === x.id ? 'here' : ''} ${lit[i] ? 'lit' : ''} ${shut ? 'shut' : ''}" data-p="stop-${x.id}" ${go} style="--x:${b.x};--y:${b.y};--wx:${a.x};--wy:${a.y}"><img src="${x.lab ? icon(x.lab) : PICS[x.pic] ?? PICS.hero}" alt="" draggable="false"><b>${x.t}</b>${shut ? '<em class="lock" aria-label="هنوز قفله"></em>' : hasStars(x) ? stars(starsOf(x.id, g)) : ''}</button>`;
   }).join('');
-  return `<!--map ${m.land}--><div class="top"><h1>${land.t}</h1><p class="sum2"><span><i class="star"></i>${fa(sum.stars)} از ${fa(sum.of)}</span><span>${fa(sum.points)} امتیاز</span></p></div>
+  return `<!--map ${m.land}--><div class="top"><h1>${land.t}</h1><p class="sum2"><span><i class="star"></i>${fa(sum.stars)} از ${fa(sum.of)}${sum.bonus ? ` + ${fa(sum.bonus)}` : ''}</span><span>${fa(sum.points)} امتیاز</span></p></div>${clue}
     <div class="land" style="--land:${land.color};--d:${tall.d};--wd:${wide.d}">${way(tall, lit, 'tall')}${way(wide, lit, 'broad')}${list}</div>
     <nav class="lands">${tabs}</nav>`;
 }

@@ -2,6 +2,7 @@
 // `state.g` is what he has reached so far; that one survives every lesson and is kept in the teacher's browser.
 import { LANDS } from './list.js';
 import { QUESTIONS } from './questions.js';
+import { cluesOf, nextCall } from './story.js';
 
 export const WAY_SCREENS = ['map', 'quiz', 'papers'];
 export const MAX_QUIZ = 24;
@@ -35,12 +36,25 @@ export const isLocked = (id, g) => !!g.lock?.includes(id);
 export const canLock = (stop) => !!stop && !['quiz', 'papers'].includes(stop.id);
 export const hasStars = (stop) => stop.id !== 'papers';
 export function total(lands, g) {
-  const stops = lands.flatMap((land) => land.stops).filter(hasStars);
-  const stars = stops.reduce((sum, x) => sum + starsOf(x.id, g), 0);
-  return { stars, of: stops.length * 3, points: stars * 10 + (g.q?.[0] ?? 0) * 5 };
+  const stops = (extra) => lands.filter((land) => !land.extra === !extra).flatMap((land) => land.stops).filter(hasStars);
+  const sum = (list) => list.reduce((n, x) => n + starsOf(x.id, g), 0);
+  const [stars, bonus] = [sum(stops(false)), sum(stops(true))]; // extras only add, nothing is missing without them
+  return { stars, of: stops(false).length * 3, bonus, points: (stars + bonus) * 10 + (g.q?.[0] ?? 0) * 5 };
 }
 /** Where he goes next: the first stop that is not finished. Studios are for the time between calls. */
-export const nextStop = (lands, g) => lands.flatMap((land) => land.stops).find((x) => !x.lab && !isLocked(x.id, g) && (x.id === 'quiz' ? !g.q : x.id === 'papers' || !(g.f[x.id] & (FINISHED | MADE)))) ?? null;
+export const nextStop = (lands, g) => lands.filter((land) => !land.extra).flatMap((land) => land.stops).find((x) => !isLocked(x.id, g) && (x.id === 'quiz' ? !g.q : x.id === 'papers' || !(g.f[x.id] & (FINISHED | MADE)))) ?? null;
+/** The lesson after this one: extras are passed, and from an extra it goes back to the way. */
+export function lessonAfter(lessons, id, g) {
+  const way = landsOf(lessons).filter((land) => !land.extra).flatMap((land) => land.stops).filter((x) => !x.lesson);
+  const at = way.findIndex((x) => x.id === id);
+  const next = at < 0 ? nextStop(landsOf(lessons), g) : way.slice(at + 1).find((x) => !isLocked(x.id, g));
+  return next && !next.lesson ? next.id : 'way';
+}
+/** The clues of the story he has found so far. */
+const doneIn = (g) => (id) => (g.f[id] ?? 0) & (FINISHED | MADE);
+export const foundClues = (g) => cluesOf(doneIn(g));
+/** The episode he plays next. */
+export const episode = (g) => nextCall(doneIn(g));
 /** Stops that go on the school sheet: what he finished or made himself. */
 export const learned = (lands, g) => lands.map((land) => ({ ...land, stops: land.stops.filter((x) => x.learn && (g.f[x.id] & (FINISHED | MADE))) })).filter((land) => land.stops.length);
 

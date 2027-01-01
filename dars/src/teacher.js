@@ -40,7 +40,9 @@ import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { quizLink } from './duel/state.js';
 import { wayBeat, WAY_NOTES } from './way/script.js';
-import { canLock, isLocked, landsOf, nextStop } from './way/state.js';
+import { canLock, isLocked, landsOf, lessonAfter, nextStop } from './way/state.js';
+import { storyAt } from './way/story.js';
+import { LANDS } from './way/list.js';
 import { STUCK_MS, hintFor } from './panel/stuck.js';
 import { wayControls } from './way/teach.js';
 import { desk } from './way/desk.js';
@@ -53,9 +55,17 @@ const act = (action, text, kind = '') => `<button class="${kind}" data-act='${es
 
 /** The lesson after this one. The map leads to the next stop, and the last lesson back to the map, for the big quiz. */
 function afterOf(state) {
-  if (state.lesson !== 'way') return LESSONS.slice(LESSONS.indexOf(state.lesson) + 1).find((id) => !isLocked(id, state.g)) ?? 'way';
+  if (state.lesson !== 'way') return lessonAfter(LESSONS, state.lesson, state.g);
   const next = nextStop(landsOf(LESSONS), state.g);
   return next && !next.lesson ? next.id : null;
+}
+
+/** The list on top: the way in its order, and the extras below. */
+function lessonList() {
+  const extra = LANDS.filter((land) => land.extra).flatMap((land) => land.stops).map((x) => x.id);
+  const main = LESSONS.filter((id) => !extra.includes(id));
+  const line = (id, n) => `<option value="${id}">${n}${LESSON_NAMES[id]}</option>`;
+  return `${main.map((id, i) => line(id, `${fa(i + 1)}. `)).join('')}<optgroup label="اضافه، فقط اگه دلتون خواست">${LESSONS.filter((id) => extra.includes(id)).map((id) => line(id, '')).join('')}</optgroup>`;
 }
 
 /** The buttons that make sense right now. */
@@ -78,7 +88,7 @@ export function teacher(root, hub) {
   root.innerHTML = `
     <header>
       <p class="knock" role="status" hidden>یاسین زد روی صفحه</p>
-      <select class="which" aria-label="کدوم درس">${LESSONS.map((id, i) => `<option value="${id}">${fa(i + 1)}. ${LESSON_NAMES[id]}</option>`).join('')}</select>
+      <select class="which" aria-label="کدوم درس">${lessonList()}</select>
       <select class="where" aria-label="کدوم صفحه"></select>
       <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart title="همه‌ی درس‌ها، جواب‌ها، امتیازها و تیک‌ها برمی‌گرده به اول، روی گوشیِ یاسین هم">همه از اول</button><button data-again>فقط این درس</button></div>
       <div class="links">
@@ -100,7 +110,7 @@ export function teacher(root, hub) {
         <div class="do"></div>
         <p class="judge" hidden><b>امتیازِ بابا</b>${['یاسین', 'من'].map((name, i) => `<span>${name}${act({ type: 'score', i, d: -1 }, '−')}<output data-score="${i}">۰</output>${act({ type: 'score', i, d: 1 }, '+')}</span>`).join('')}</p>
       </section>
-      <section class="notes"><p class="stuck" role="status" hidden></p><div class="speech"></div><div class="extra"></div></section>
+      <section class="notes"><p class="stuck" role="status" hidden></p><div class="tale"></div><div class="speech"></div><div class="extra"></div></section>
     </main>
     <footer class="road">
       <div class="turns">
@@ -303,7 +313,10 @@ export function teacher(root, hub) {
     const n = notes[state.s];
     const first = state.s === 0;
     const last = state.s === notes.length - 1;
+    const story = storyAt(state.lesson, screensOf(state), state.s);
+    $('.tale').innerHTML = `${story.open ? `<p class="story"><b>قسمتِ ${fa(story.n)}، بعد از سلام بگو</b>${story.call.open}<em><strong>نقشِ امروزِ یاسین، ${story.call.role}:</strong> ${story.call.act}</em><em><strong>غافلگیری، لو نده:</strong> ${story.call.wow}</em></p>` : ''}`;
     $('.extra').innerHTML = `
+      ${story.end ? `<p class="story"><b>جمله‌ی آخرِ تماس</b>${story.call.end}<em>${state.lesson === 'duel' ? 'آزمون و گواهی توی صفحه‌ی «نقشه» هستن.' : 'همین‌جا، توی اوج، خداحافظی کن. بقیه‌ش می‌مونه برای قسمتِ بعد.'}</em></p>` : ''}
       <h2>باید بدونی</h2>
       <p class="goal">${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
       ${first && (time || ['way', 'box'].includes(state.lesson)) && (time || state.lesson === 'way' || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
@@ -335,7 +348,7 @@ export function teacher(root, hub) {
     stuck();
     const line = (x) => (x.startsWith('>') ? `<p class="way"><b>حواست باشه:</b> ${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2><p class="label">این رو بگو</p>${b.say.map(line).join('')}
-      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : state.s === screensOf(state).length - 1 ? 'این صفحه‌ی آخرِ این درسه. کارش که تموم شد، پایینِ صفحه «درسِ بعدی» رو بزن.' : 'صبر کن تا یاسین کارِ این صفحه رو بکنه. اگه خواستی ازش بگذری، «صفحه‌ی بعدی» رو بزن.'}</p>`}
+      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${storyAt(state.lesson, screensOf(state), state.s).end && state.s === screensOf(state).length - 1 ? 'این قسمت تموم شد. جمله‌ی آخرِ تماس پایینه: بگو و خداحافظی کن.' : over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : state.s === screensOf(state).length - 1 ? 'این صفحه‌ی آخرِ این درسه. کارش که تموم شد، پایینِ صفحه «درسِ بعدی» رو بزن.' : 'صبر کن تا یاسین کارِ این صفحه رو بکنه. اگه خواستی ازش بگذری، «صفحه‌ی بعدی» رو بزن.'}</p>`}
       ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}`;
     if (html === shown) return;
     shown = html;
