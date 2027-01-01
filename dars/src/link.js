@@ -37,6 +37,9 @@ const params = new URLSearchParams(location.hash.slice(1));
 const local = params.get('relay');
 const RELAY = local && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(local) ? local : HOME;
 export const lineUrl = (path, query) => `${RELAY.replace(/^http/, 'ws')}${path}?${query}`;
+/** Where voices go, see voice/wire.js. */
+export const voiceUrl = (query) => `${RELAY}/voice?${query}`;
+const CAN = globalThis.document?.createElement('audio').canPlayType('audio/webm; codecs=opus') ? 'webm' : 'mp4'; // older iPhones know no webm
 const socketUrl = (query) => lineUrl('/live', query);
 
 class Emitter {
@@ -203,7 +206,8 @@ export class Hub extends Emitter {
       if (m?.k === 'guests') this.watch.count(m.n, Date.now());
       else if (m && m.k !== 'host') this.watch.heard(m, Date.now());
       if (m?.k === 'guests') this.emit('guests', m.n);
-      else if (m?.k === 'seen') this.newer(m.ver), m.v !== -1 && this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
+      else if (m?.k === 'voice') this.emit('voice', m); // see voice/
+      else if (m?.k === 'seen') this.newer(m.ver), this.emit('can', m.can), m.v !== -1 && this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
       else if (m?.k === 'point' && m.want) this.serve(m.want);
       else if (m?.k === 'point' && m.got) this.emit('got', m.got);
       else if (m?.k === 'point' && m.md) this.receive(m);
@@ -414,7 +418,7 @@ export class PhoneFollower extends Emitter {
   /** What this phone shows. v: the page that has just come, or -1 for «I am still here». */
   sign(v = -1) {
     const { state } = this;
-    return { k: 'seen', v, ver: MINE, id: this.me, have: this.v, page: `${state.lesson} ${state.s}`, taps: this.taps, vis: document.visibilityState === 'visible', slow: !!this.poll };
+    return { k: 'seen', v, ver: MINE, id: this.me, have: this.v, can: CAN, page: `${state.lesson} ${state.s}`, taps: this.taps, vis: document.visibilityState === 'visible', slow: !!this.poll };
   }
   beat() {
     if (this.state && !this.bag?.length) this.tell(this.sign());
@@ -432,6 +436,7 @@ export class PhoneFollower extends Emitter {
       if (!this.poll) return; // the live line came back in the meantime
       this.emit('line', 'slow');
       if ('host' in answer) this.emit('host', answer.host);
+      for (const v of answer.voices ?? []) this.emit('voice', v);
       if (answer.screen) this.emit('screen', true);
       this.take(read(answer.state));
     } catch {
@@ -461,6 +466,7 @@ export class PhoneFollower extends Emitter {
   }
   take(m) {
     if (m?.k === 'host') this.emit('host', m.on);
+    if (m?.k === 'voice') this.emit('voice', m); // see voice/
     if (m?.k === 'screen') this.emit('screen', m.on); // see share/viewer.js
     if (m?.k === 'state') {
       if (keepUp(m.ver) || m.v === this.v) return;

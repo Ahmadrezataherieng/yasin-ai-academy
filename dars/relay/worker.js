@@ -1,6 +1,8 @@
 // The small post office between the teacher's laptop and Yasin's phone.
 // It forwards tiny messages ("page 2", "key ی", "pointer here"). On /screen it also
 // forwards pictures of his computer screen while he shares it; they are never stored.
+// On /voice it passes on what one of the two says (push to talk, see dars/src/voice/).
+// A voice stays only in memory, for two minutes, and is never written anywhere.
 //
 // One room = one Durable Object. A room's name is derived from the teacher's
 // secret key, so only the holder of the key can steer it and nothing has to be
@@ -13,6 +15,10 @@ const MAX_PICTURE = 200000; // one piece of a picture, see dars/src/share/wire.j
 const HEAD = 14;
 const MAX_GUESTS = 8;
 const POLL_MS = 7000; // a phone that asked /state within this time is there
+const MAX_VOICE = 2500000; // bytes of one voice: 90 seconds at the best quality are about 1.1 million
+const MAX_VOICES = 4; // from each side
+const VOICE_PIECE = 96000; // one answer, so that a weak line never has to start a big one again
+const VOICE_MS = 120000;
 const KEEP_MS = 24 * 3600 * 1000;
 const ROOM = /^[0-9a-f]{16}$/;
 
@@ -35,12 +41,12 @@ export async function roomOf(key) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (request.method !== 'GET' && !(request.method === 'POST' && url.pathname === '/say')) return new Response('GET only', { status: 405 });
-    if (['/live', '/state', '/say', '/screen'].includes(url.pathname)) {
+    if (request.method !== 'GET' && !(request.method === 'POST' && ['/say', '/voice'].includes(url.pathname))) return new Response('GET only', { status: 405 });
+    if (['/live', '/state', '/say', '/screen', '/voice'].includes(url.pathname)) {
       const room = url.searchParams.get('room') ?? '';
       if (!ROOM.test(room)) return json({ error: 'room' }, 400);
-      if (url.pathname === '/live' || (url.pathname === '/screen' && request.headers.has('Upgrade'))) {
-        if (request.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket expected' }, 426);
+      if (['/live', '/voice'].includes(url.pathname) || (url.pathname === '/screen' && request.headers.has('Upgrade'))) {
+        if (url.pathname !== '/voice' && request.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket expected' }, 426);
         const key = url.searchParams.get('key');
         if (key !== null && (await roomOf(key)) !== room) return json({ error: 'key' }, 403);
       }
@@ -87,10 +93,11 @@ export class Room extends DurableObject {
     const url = new URL(request.url);
     if (url.pathname === '/state') {
       this.polled(url.searchParams.get('id'));
-      return json({ state: (await this.ctx.storage.get('state')) ?? null, screen: this.shown, host: this.hosted() });
+      return json({ state: (await this.ctx.storage.get('state')) ?? null, screen: this.shown, host: this.hosted(), voices: this.voiceSigns() });
     }
     if (url.pathname === '/say') return this.say(request);
     if (url.pathname === '/screen') return this.screen(request, url);
+    if (url.pathname === '/voice') return this.voice(request, url);
 
     const host = url.searchParams.has('key');
     if (host) for (const old of this.ctx.getWebSockets('host')) old.close(4001, 'replaced');
@@ -105,6 +112,7 @@ export class Room extends DurableObject {
       server.send(JSON.stringify({ k: 'host', on: this.hosted() }));
       this.forget(url.searchParams.get('id')); // its live line is back
     } else this.send('guest', '{"k":"host","on":true}');
+    for (const v of this.voiceSigns()) server.send(JSON.stringify(v));
     this.count();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -131,6 +139,83 @@ export class Room extends DurableObject {
     if (text.length > 4 * MAX_MESSAGE) return json({ error: 'too big' }, 413);
     for (const line of text.split('\n')) if (line.length <= MAX_MESSAGE && fromGuest(line)) this.send('host', line);
     return json({ ok: true });
+  }
+
+  // ---- push to talk: a voice comes in pieces while it is being spoken, the other side fetches it ----
+  // POST ?id&at=<byte>      the next piece; &end=1 with the last one. Answers how much is here.
+  //                         The last one again: the sign goes out again, if nobody has heard it yet.
+  // POST ?id&mark=drop      he did not want to send it
+  // POST ?id&mark=got|wait|play|done    what the listener does with it
+  // GET  ?id&at=<byte>      everything from there on
+
+  sign(v) {
+    return { k: 'voice', id: v.id, from: v.from, y: v.y, size: v.size, end: v.end, mark: v.mark };
+  }
+  /** Both sides get all signs: of the other's voices to fetch them, of their own to see what happened. */
+  voiceSigns() {
+    return [...(this.voices?.values() ?? [])].map((v) => this.sign(v));
+  }
+  tellVoice(v) {
+    const sign = JSON.stringify(this.sign(v));
+    this.send('host', sign);
+    this.send('guest', sign);
+  }
+  async voice(request, url) {
+    const q = url.searchParams;
+    const id = q.get('id') ?? '';
+    const at = Number(q.get('at')) || 0;
+    if (!/^[0-9a-z]{6,16}$/.test(id) || !Number.isSafeInteger(at) || at < 0) return json({ error: 'id' }, 400);
+    this.voices ??= new Map();
+    const side = q.has('key') ? 'host' : 'guest'; // the key was checked at the door
+    const body = request.method === 'POST' && !q.has('mark') ? new Uint8Array(await request.arrayBuffer()) : null;
+    let v = this.voices.get(id);
+    if (request.method === 'GET') {
+      if (!v) return json({ error: 'gone' }, 404);
+      this.keepVoice(v);
+      const parts = [];
+      let from = 0;
+      let left = VOICE_PIECE;
+      for (const part of v.parts) {
+        const some = part.subarray(Math.max(0, at - from), Math.max(0, at - from) + left);
+        if (some.length) parts.push(some), (left -= some.length);
+        from += part.length;
+        if (!left) break;
+      }
+      return new Response(new Blob(parts), { headers: { ...CORS, 'Content-Type': 'application/octet-stream' } });
+    }
+    if (q.has('mark')) {
+      if (v && side === v.from && q.get('mark') === 'drop') return (v.mark = 'drop'), this.tellVoice(v), this.dropVoice(v), json({ ok: true });
+      const rank = ['', 'got', 'wait', 'play', 'done'];
+      if (!v || side === v.from) return json({ error: 'gone' }, 404);
+      if (rank.indexOf(q.get('mark')) > rank.indexOf(v.mark)) (v.mark = q.get('mark')), this.tellVoice(v);
+      return json({ ok: true });
+    }
+    if (!v) {
+      if (at > 0) return json({ have: 0 }, 409); // it was forgotten here: once more from the start
+      const mine = [...this.voices.values()].filter((o) => o.from === side);
+      if (mine.length >= MAX_VOICES) this.dropVoice(mine[0]);
+      const y = q.get('y') ?? '';
+      v = { id, from: side, y: /^audio\/[\w.+-]+(;\s*codecs=[\w.,"-]+)?$/.test(y) ? y : 'audio/webm', size: 0, end: false, mark: '', parts: [] };
+      this.voices.set(id, v);
+    }
+    if (v.from !== side) return json({ error: 'id' }, 403);
+    this.keepVoice(v);
+    if (at > v.size) return json({ have: v.size }, 409);
+    const fresh = body.subarray(v.size - at); // a piece that comes twice counts once
+    if (v.size + fresh.length > MAX_VOICE) return json({ error: 'too big' }, 413);
+    const before = v.size + v.end;
+    if (fresh.length && !v.end) v.parts.push(fresh.slice()), (v.size += fresh.length);
+    if (q.get('end') === '1') v.end = true;
+    if (v.size + v.end !== before || (v.end && !v.mark)) this.tellVoice(v);
+    return json({ have: v.size });
+  }
+  keepVoice(v) {
+    clearTimeout(v.timer);
+    v.timer = setTimeout(() => this.voices.delete(v.id), VOICE_MS);
+  }
+  dropVoice(v) {
+    clearTimeout(v.timer);
+    this.voices.delete(v.id);
   }
 
   /** Is the teacher window there? */

@@ -22,6 +22,6 @@
 @media (max-width: 900px) { .alarms { position: sticky; top: 0; z-index: 7; } .calls, .lost { flex-wrap: wrap; } .calls ul { flex-basis: 100%; } }
 
 /* The sign that both see, see sign.js. */
-.phone .page b { white-space: nowrap; } .page .sign { font-style: normal; margin-inline-end: .35em; } .cut .sign { visibility: hidden; }
-.gate .sign { display: grid; place-items: center; align-content: center; min-width: 92px; padding: 0 8px; white-space: nowrap; line-height: 1.35; text-align: center; background: #fff; border: 2px solid var(--line); border-radius: 12px; }
-.gate .sign b { font-size: 24px; line-height: 1.2; } .gate .sign span { font-size: 12px; font-weight: 700; }
+.phone .page b { white-space: nowrap; } .page .mark { font-style: normal; margin-inline-end: .35em; } .cut .mark { visibility: hidden; }
+.gate .mark { display: grid; place-items: center; align-content: center; min-width: 92px; padding: 0 8px; white-space: nowrap; line-height: 1.35; text-align: center; background: #fff; border: 2px solid var(--line); border-radius: 12px; }
+.gate .mark b { font-size: 24px; line-height: 1.2; } .gate .mark span { font-size: 12px; font-weight: 700; }

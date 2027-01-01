@@ -89,7 +89,7 @@ const cases = {
     for (let i = 0; i < 5; i++) {
       await teacher.evaluate((n) => window.dars.hub.dispatch({ type: 'go', s: n % 2 }), i);
       await wait(4);
-      assert.equal(await phone.textContent('.page .sign'), await teacher.textContent('.gate .sign b'));
+      assert.equal(await phone.textContent('.page .mark'), await teacher.textContent('.gate .mark b'));
     }
     if (out) await phone.screenshot({ path: `${out}/phone.png` });
     assert.equal(await said(), '');

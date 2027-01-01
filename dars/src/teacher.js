@@ -1,6 +1,7 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
-import { renew } from './link.js';
+import { renew, teacherKey } from './link.js';
+import { talkButton } from './voice/button.js';
 import { helpAlert } from './call/alert.js';
 import { signOf } from './call/sign.js';
 import { lostAlert } from './call/lost.js';
@@ -98,7 +99,7 @@ export function teacher(root, hub) {
         <div class="gate">
           <button data-act='{"type":"hold"}' data-hold aria-pressed="false"></button>
           <button data-act='{"type":"turn"}' data-turn aria-pressed="false"></button>
-          <p class="sign" title="پایینِ گوشیِ یاسین، کنارِ شماره‌ی صفحه، همین شکل هست. بپرس «چه شکلی می‌بینی؟»: اگه همین بود، هر دوتون روی یه صفحه‌اید."></p>
+          <p class="mark" title="پایینِ گوشیِ یاسین، کنارِ شماره‌ی صفحه، همین شکل هست. بپرس «چه شکلی می‌بینی؟»: اگه همین بود، هر دوتون روی یه صفحه‌اید."></p>
         </div>
         <iframe title="نمایش کوچک"></iframe>
         <div class="do"></div>
@@ -123,6 +124,7 @@ export function teacher(root, hub) {
     <aside class="drawer" data-for="guide" hidden><button class="shut" data-shut aria-label="بستن">✕</button><div data-guide></div></aside>`;
   const $ = (q) => root.querySelector(q);
   $('[data-slot="share"]').append(shareButton(hub));
+  teacherKey().then(({ key, room }) => $('.gate').append(talkButton(hub, 'host', `room=${room}&key=${key}`)));
   const base = `${location.href.split(/[?#]/)[0]}?v=${Date.now().toString(36)}`; // the small copy and the big window: never an old page out of the browser's cache
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
   const tail = extra ? `&relay=${extra}` : '';
@@ -278,7 +280,7 @@ export function teacher(root, hub) {
     const gate = (q, on, text) => ($(q).setAttribute('aria-pressed', on), ($(q).innerHTML = text));
     gate('[data-hold]', state.hold, state.hold ? '<b>پرده کشیده‌ست: یاسین نمی‌بینه</b><span>بزن تا نشونش بدی</span>' : '<b>یاسین همین رو می‌بینه</b><span>بزن تا پرده کشیده بشه</span>');
     const [shape, name] = signOf(hub.room, state);
-    $('.sign').innerHTML = hub.room ? `<b>${shape}</b><span>نشونه: ${name}</span>` : '';
+    $('.mark').innerHTML = hub.room ? `<b>${shape}</b><span>نشونه: ${name}</span>` : '';
     gate('[data-turn]', state.turn, state.turn ? '<b>یاسین می‌تونه دست بزنه</b><span>بزن تا فقط نگاه کنه</span>' : '<b>یاسین فقط نگاه می‌کنه</b><span>بزن تا خودش هم دست بزنه</span>');
     $('.live').classList.toggle('held', state.hold);
     $('.judge').hidden = state.lesson !== 'duel';

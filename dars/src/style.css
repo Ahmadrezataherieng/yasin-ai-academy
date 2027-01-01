@@ -2,6 +2,7 @@
 @import "./lab/lab.css";
 @import "./lab2/lab2.css";
 @import './call/call.css';
+@import './voice/voice.css';
 /* Bright by default. Every lesson has one colour of its own: --pane (the page), --btn (buttons, white text on it),
    --hot (big words) and --cool (small notes). Dark is only what is a real screen or a lamp board. */
 :root {
@@ -177,9 +178,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .where { font: 650 15px/1.5 Vazirmatn; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; cursor: pointer; }
 .chip.help { background: #ffe1d8; color: #8f2408; }
 @media (min-width: 901px) and (max-width: 1500px) { .clock { gap: 5px; } .clock b { font-size: 20px; min-width: 2.9em; } .clock button { font-size: 13px; padding: 5px 6px; } .teacher header { gap: 10px; padding-inline: 14px; } .links { gap: 6px; } .chip { padding-inline: 9px; gap: 6px; font-size: 14px; } .which { font-size: 17px; padding-inline: 8px; max-width: 190px; } .where { font-size: 14px; max-width: 200px; } [data-restart] { white-space: nowrap; } }
-.gate { display: grid; grid-template-columns: 1fr 1fr auto; gap: 9px; }
-.gate button { display: grid; text-align: start; line-height: 1.5; padding: 7px 16px; background: #fff; border: 2px solid var(--line); }
-.gate span { font-size: 13.5px; color: #56625f; } .gate [data-hold] { background: #dcefdd; border-color: #2c8a4f; } .gate [data-turn][aria-pressed="true"] { border-color: #2c8a4f; }
+.gate { display: grid; grid-template-columns: 1fr 1fr auto auto; align-items: center; gap: 9px; }
+.gate > button { display: grid; text-align: start; line-height: 1.5; padding: 7px 16px; background: #fff; border: 2px solid var(--line); }
+.gate > button span { font-size: 13.5px; color: #56625f; } .gate [data-hold] { background: #dcefdd; border-color: #2c8a4f; } .gate [data-turn][aria-pressed="true"] { border-color: #2c8a4f; }
 .gate [data-hold][aria-pressed="true"] { background: #ffc04d; border-color: #b26a00; color: #2a1703; } .gate [data-hold][aria-pressed="true"] span { color: #2a1703; }
 .live.held iframe { outline: 4px dashed #b26a00; outline-offset: -4px; }
 .label, .go small { font-size: 14px; font-weight: 700; color: #6b6450; } .go span { display: grid; text-align: start; line-height: 1.45; } .go small { color: #cfe3e0; }
