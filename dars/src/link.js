@@ -35,6 +35,9 @@ const params = new URLSearchParams(location.hash.slice(1));
 const local = params.get('relay');
 const RELAY = local && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(local) ? local : HOME;
 export const lineUrl = (path, query) => `${RELAY.replace(/^http/, 'ws')}${path}?${query}`;
+/** Where voices go, see voice/wire.js. */
+export const voiceUrl = (query) => `${RELAY}/voice?${query}`;
+const CAN = globalThis.document?.createElement('audio').canPlayType('audio/webm; codecs=opus') ? 'webm' : 'mp4'; // older iPhones know no webm
 const socketUrl = (query) => lineUrl('/live', query);
 
 class Emitter {
@@ -186,7 +189,8 @@ export class Hub extends Emitter {
     });
     this.line.on('message', (m) => {
       if (m?.k === 'guests') this.emit('guests', m.n);
-      else if (m?.k === 'seen') this.newer(m.ver), this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
+      else if (m?.k === 'voice') this.emit('voice', m); // see voice/
+      else if (m?.k === 'seen') this.newer(m.ver), this.emit('can', m.can), this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
       else if (m?.k === 'point' && m.want) this.serve(m.want);
       else if (m?.k === 'point' && m.md) this.receive(m);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
@@ -385,6 +389,7 @@ export class PhoneFollower extends Emitter {
       if (!this.poll) return; // the live line came back in the meantime
       this.emit('line', 'slow');
       if ('host' in answer) this.emit('host', answer.host);
+      for (const v of answer.voices ?? []) this.emit('voice', v);
       if (answer.screen) this.emit('screen', true);
       this.take(read(answer.state));
     } catch {
@@ -414,13 +419,14 @@ export class PhoneFollower extends Emitter {
   }
   take(m) {
     if (m?.k === 'host') this.emit('host', m.on);
+    if (m?.k === 'voice') this.emit('voice', m); // see voice/
     if (m?.k === 'screen') this.emit('screen', m.on); // see share/viewer.js
     if (m?.k === 'state') {
       if (keepUp(m.ver) || m.v === this.v) return;
       this.v = m.v;
       if (m.help) this.emit('help', m.help);
       this.emit('state', (this.state = m.state));
-      this.tell({ k: 'seen', v: m.v, ver: MINE });
+      this.tell({ k: 'seen', v: m.v, ver: MINE, can: CAN });
     }
     if (m?.k === 'point' && m.md) {
       const done = !this.shelf.has(m.md) && this.inbox.take(m);

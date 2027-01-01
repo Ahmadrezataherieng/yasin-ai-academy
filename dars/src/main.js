@@ -16,6 +16,7 @@ import { countStars, labPage } from './lab/frame.js';
 import { initial } from './state.js';
 import { LESSON_NAMES } from './names.js';
 import { helpButton } from './call/button.js';
+import { talkButton } from './voice/button.js';
 import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { LEARN, LEARN_LESSONS } from './learn/index.js';
@@ -47,6 +48,7 @@ function phone(room) {
   const link = new PhoneFollower(room);
   watchScreen(link, root);
   helpButton(link);
+  document.body.append(talkButton(link, 'guest', `room=${room}`));
   const show = new Show(root, link, 'phone');
   countStars();
   bringStars(link);
