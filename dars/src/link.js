@@ -32,7 +32,8 @@ const HOME = 'https://dars.ahmadreza.de';
 const params = new URLSearchParams(location.hash.slice(1));
 const local = params.get('relay');
 const RELAY = local && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(local) ? local : HOME;
-const socketUrl = (query) => `${RELAY.replace(/^http/, 'ws')}/live?${query}`;
+export const lineUrl = (path, query) => `${RELAY.replace(/^http/, 'ws')}${path}?${query}`;
+const socketUrl = (query) => lineUrl('/live', query);
 
 class Emitter {
   handlers = {};
@@ -349,12 +350,14 @@ export class PhoneFollower extends Emitter {
     try {
       const answer = await (await fetch(`${RELAY}/state?room=${this.room}`, { cache: 'no-store' })).json();
       this.emit('line', 'slow');
+      if (answer.screen) this.emit('screen', true);
       this.take(read(answer.state));
     } catch {
       this.emit('line', 'lost');
     }
   }
   take(m) {
+    if (m?.k === 'screen') this.emit('screen', m.on); // see share/viewer.js
     if (m?.k === 'state') {
       if (keepUp(m.ver) || m.v === this.v) return;
       this.v = m.v;

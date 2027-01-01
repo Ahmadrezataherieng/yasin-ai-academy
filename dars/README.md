@@ -42,6 +42,17 @@ One thing, one place. Right: what to say, what to watch for, the green button (t
 - **Places for other parts**: `[data-slot="share"]` in the header for the screen button; «راهنما» opens the guide (`src/extra/guide.js`), with the texts to copy and the outside links (`src/panel/guide.js`) at its end.
 - Test: `test/panel.mjs` (with the local relay).
 
+## His computer screen on Yasin's phone (`src/share/`)
+
+The button «صفحه‌ام رو نشون بده» in the teacher window (`[data-slot="share"]`). The phone opens the picture over the lesson by itself and goes back when it ends.
+
+- The way: our own relay, a second pair of sockets on `/screen` in the same room. No direct connection (WebRTC) on purpose: it needs UDP or a paid in-between server, and both are the first things to fail in Iran. Nothing new to sign up for. The relay stores no picture; the newest still image only stays in its memory.
+- `worker.js` takes the pictures (the teacher window is hidden while he shows something else, a worker is not slowed down) and encodes VP9 with a fixed sharpness. `wire.js` has the pieces and `Pace`: the next picture leaves only when the earlier ones have arrived, so a weak line gets fewer pictures, never blurred text or a long queue. When the screen stands still it is sent once more, sharper.
+- `viewer.js`: fingers and buttons to make it bigger. A phone without the decoder gets still images; a line that refuses sockets asks for them by plain requests.
+- No sound (they talk in their call). The teacher needs Chrome or Edge on the computer.
+- **The relay changed too**: to go live, upload `relay/worker.js` as well as the new `PAGE_REF`. With the old relay the button says «خطِ تصویر وصل نشد».
+- Tests: `test/share.test.mjs`, `relay/relay.test.mjs`, `test/share.mjs` (real screen capture over a good, a weak and a filtered line; halves with `ONLY=video` and `ONLY=plain`).
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).
