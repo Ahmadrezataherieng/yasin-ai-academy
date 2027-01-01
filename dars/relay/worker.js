@@ -1,5 +1,6 @@
 // The small post office between the teacher's laptop and Yasin's phone.
-// It forwards tiny messages ("page 2", "key ی", "pointer here"), never video.
+// It forwards tiny messages ("page 2", "key ی", "pointer here"). On /screen it also
+// forwards pictures of his computer screen while he shares it; they are never stored.
 //
 // One room = one Durable Object. A room's name is derived from the teacher's
 // secret key, so only the holder of the key can steer it and nothing has to be
@@ -8,6 +9,8 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const MAX_MESSAGE = 4000;
+const MAX_PICTURE = 200000; // one piece of a picture, see dars/src/share/wire.js
+const HEAD = 14;
 const MAX_GUESTS = 8;
 const KEEP_MS = 24 * 3600 * 1000;
 const ROOM = /^[0-9a-f]{16}$/;
@@ -24,10 +27,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method !== 'GET') return new Response('GET only', { status: 405 });
-    if (url.pathname === '/live' || url.pathname === '/state') {
+    if (['/live', '/state', '/screen'].includes(url.pathname)) {
       const room = url.searchParams.get('room') ?? '';
       if (!ROOM.test(room)) return json({ error: 'room' }, 400);
-      if (url.pathname === '/live') {
+      if (url.pathname === '/live' || (url.pathname === '/screen' && request.headers.has('Upgrade'))) {
         if (request.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket expected' }, 426);
         const key = url.searchParams.get('key');
         if (key !== null && (await roomOf(key)) !== room) return json({ error: 'key' }, 403);
@@ -70,7 +73,8 @@ export class Room extends DurableObject {
 
   async fetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === '/state') return json({ state: (await this.ctx.storage.get('state')) ?? null });
+    if (url.pathname === '/state') return json({ state: (await this.ctx.storage.get('state')) ?? null, screen: this.shown });
+    if (url.pathname === '/screen') return this.screen(request, url);
 
     const host = url.searchParams.has('key');
     if (host) for (const old of this.ctx.getWebSockets('host')) old.close(4001, 'replaced');
@@ -81,12 +85,72 @@ export class Room extends DurableObject {
     if (!host) {
       const last = await this.ctx.storage.get('state');
       if (last) server.send(last);
+      if (this.shown) server.send('{"k":"screen","on":true}');
     }
     this.count();
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  // ---- his computer screen: pictures go to the phones, their answers go back ----
+
+  get shown() {
+    return this.ctx.getWebSockets('screen').some((ws) => ws.readyState === 1);
+  }
+
+  screen(request, url) {
+    const id = (url.searchParams.get('id') ?? '').replace(/[^0-9a-z]/g, '').slice(0, 12);
+    if (!request.headers.has('Upgrade')) return this.still(id, Number(url.searchParams.get('n')) || 0);
+    const host = url.searchParams.has('key');
+    const old = this.ctx.getWebSockets(host ? 'screen' : 'watch').filter((ws) => host || ws.deserializeAttachment()?.id === id);
+    if (!host && !id) return json({ error: 'id' }, 400);
+    if (!host && !old.length && this.ctx.getWebSockets('watch').length >= MAX_GUESTS) return json({ error: 'full' }, 429);
+    for (const ws of old) ws.serializeAttachment({ replaced: true }), ws.close(4001, 'replaced');
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server, [host ? 'screen' : 'watch']);
+    if (host) {
+      this.pieces = null;
+      for (const ws of this.ctx.getWebSockets('watch')) if (ws.readyState === 1) server.send(JSON.stringify({ k: 'in', ...ws.deserializeAttachment() }));
+      this.send('watch', '{"k":"on"}');
+      this.send('guest', '{"k":"screen","on":true}');
+    } else {
+      const me = { id, can: url.searchParams.get('can') === 'vp9' ? 'vp9' : 'still' };
+      server.serializeAttachment(me);
+      server.send(this.shown ? '{"k":"on"}' : '{"k":"off"}');
+      this.send('screen', JSON.stringify({ k: 'in', ...me }));
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /** For a phone without sockets: the newest still image, as soon as there is one it does not have. */
+  async still(id, n) {
+    if (!this.shown) return json({ off: true }, 410);
+    if (!id) return json({ error: 'id' }, 400);
+    this.send('screen', JSON.stringify({ k: 'poll', id, n }));
+    const ready = () => this.whole && this.whole.n !== n;
+    if (!ready()) await new Promise((done) => ((this.waiting ??= new Set()).add(done), setTimeout(done, 8000)));
+    return ready() ? new Response(this.whole.body, { headers: { ...CORS, 'Content-Type': 'application/octet-stream' } }) : new Response(null, { status: 204, headers: CORS });
+  }
+
+  picture(message) {
+    if (message.byteLength < HEAD || message.byteLength > MAX_PICTURE) return;
+    this.send('watch', message);
+    const v = new DataView(message);
+    if (v.getUint8(0) !== 3) return;
+    const n = v.getUint32(6);
+    if (this.pieces?.n !== n) this.pieces = { n, list: [new Uint8Array(message, 0, HEAD)] };
+    this.pieces.list.push(new Uint8Array(message, HEAD));
+    if (!v.getUint8(1)) return;
+    const head = this.pieces.list[0].slice();
+    head[1] = 1; // all of it in one piece
+    this.whole = { n, body: new Blob([head, ...this.pieces.list.slice(1)]) };
+    this.pieces = null;
+    for (const done of this.waiting ?? []) done();
+    this.waiting = null;
+  }
+
   async webSocketMessage(ws, message) {
+    const tags = this.ctx.getTags(ws);
+    if (tags.includes('screen')) return typeof message === 'string' ? undefined : this.picture(message);
     if (typeof message !== 'string' || message.length > MAX_MESSAGE) return ws.close(1009, 'too big');
     let kind;
     try {
@@ -94,7 +158,13 @@ export class Room extends DurableObject {
     } catch {
       return;
     }
-    if (this.ctx.getTags(ws).includes('host')) {
+    if (tags.includes('watch')) {
+      const { id } = ws.deserializeAttachment() ?? {};
+      const n = Number(JSON.parse(message).n) || 0;
+      if (id && (kind === 'ack' || kind === 'need')) this.send('screen', JSON.stringify({ k: kind, id, n }));
+      return;
+    }
+    if (tags.includes('host')) {
       if (kind === 'state') {
         await this.ctx.storage.put('state', message);
         await this.ctx.storage.setAlarm(Date.now() + KEEP_MS);
@@ -109,11 +179,23 @@ export class Room extends DurableObject {
     try {
       ws.close(code === 1005 || code === 1006 ? 1000 : code);
     } catch {}
-    this.count(ws);
+    this.left(ws);
   }
 
   webSocketError(ws) {
-    this.count(ws);
+    this.left(ws);
+  }
+
+  left(ws) {
+    const tags = this.ctx.getTags(ws);
+    const me = ws.deserializeAttachment();
+    if (me?.replaced) return;
+    if (tags.includes('watch')) this.send('screen', JSON.stringify({ k: 'out', id: me?.id }));
+    else if (tags.includes('screen')) {
+      this.whole = this.pieces = null;
+      this.send('watch', '{"k":"off"}');
+      this.send('guest', '{"k":"screen","on":false}');
+    } else this.count(ws);
   }
 
   async alarm() {

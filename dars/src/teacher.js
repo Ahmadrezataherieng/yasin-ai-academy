@@ -1,6 +1,7 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
 import { renew } from './link.js';
+import { shareButton } from './share/button.js';
 import { keepFile } from './show.js';
 import { LESSONS, screensOf, scoreOf } from './state.js';
 import { BEFORE_CALL } from './content.js';
@@ -96,6 +97,7 @@ export function teacher(root, hub) {
     </aside>
     <aside class="drawer" data-for="guide" hidden><button class="shut" data-shut aria-label="بستن">✕</button><div data-guide></div></aside>`;
   const $ = (q) => root.querySelector(q);
+  $('[data-slot="share"]').append(shareButton(hub));
   const base = location.href.split('#')[0];
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
   const tail = extra ? `&relay=${extra}` : '';

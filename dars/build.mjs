@@ -12,8 +12,11 @@ const face = async (family, weight, path, range) =>
 const once = { name: 'once', setup: (b) => b.onLoad({ filter: /paint\/weights\.js$/ }, () => ({ contents: 'export const { TABLE, BYTES, DRAWINGS } = self.PAINTER;' })) };
 const painter = await build({ entryPoints: ['src/paint/worker.js'], bundle: true, minify: true, plugins: [once], format: 'iife', target: 'es2021', write: false });
 
+// Sends the computer screen, also while the teacher window is hidden.
+const share = await build({ entryPoints: ['src/share/worker.js'], bundle: true, minify: true, format: 'iife', target: 'es2021', write: false });
+
 const [js, css, ...fonts] = await Promise.all([
-  build({ entryPoints: ['src/main.js'], bundle: true, minify: true, define: { PAINT_WORKER: JSON.stringify(painter.outputFiles[0].text), VERSION: String(Math.floor(Date.now() / 1000)) }, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
+  build({ entryPoints: ['src/main.js'], bundle: true, minify: true, define: { SHARE_WORKER: JSON.stringify(share.outputFiles[0].text), PAINT_WORKER: JSON.stringify(painter.outputFiles[0].text), VERSION: String(Math.floor(Date.now() / 1000)) }, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
   build({ entryPoints: ['src/style.css'], minify: true, write: false }),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2', ARABIC),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2', 'U+0000-00FF'),

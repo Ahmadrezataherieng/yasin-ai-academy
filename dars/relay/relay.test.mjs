@@ -6,8 +6,9 @@ const key = 'test-key-' + Math.random();
 const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
 const room = [...hash].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
 
-function open(query) {
-  const ws = new WebSocket(`${wsBase}/live?room=${room}${query}`);
+function open(query, path = '/live') {
+  const ws = new WebSocket(`${wsBase}${path}?room=${room}${query}`);
+  ws.binaryType = 'arraybuffer';
   const box = [];
   const waiting = [];
   ws.onmessage = (e) => (waiting.length ? waiting.shift()(e.data) : box.push(e.data));
@@ -38,6 +39,30 @@ const poll = await (await fetch(`${base}/state?room=${room}`)).json();
 assert.equal(JSON.parse(poll.state).state.s, 2);
 guest.send('ping');
 assert.equal(await guest.next(), 'pong');
+// his computer screen: another pair of sockets in the same room
+await assert.rejects(open('&key=wrong', '/screen'), 'a stranger cannot show a screen');
+const text = async (ws) => JSON.parse(await ws.next());
+const phone = await open('&id=abc&can=vp9', '/screen');
+assert.deepEqual(await text(phone), { k: 'off' });
+assert.equal((await fetch(`${base}/screen?room=${room}&id=x1&n=0`)).status, 410);
+const screen = await open('&key=' + encodeURIComponent(key), '/screen');
+assert.deepEqual(await text(screen), { k: 'in', id: 'abc', can: 'vp9' });
+assert.deepEqual(await text(phone), { k: 'on' });
+assert.deepEqual(await text(guest), { k: 'screen', on: true });
+const piece = (kind, last, n) => Uint8Array.of(kind, last, 0, 2, 0, 2, 0, 0, 0, n, 0, 0, 0, 4, n, n);
+screen.send(piece(3, 0, 1));
+assert.equal((await phone.next()).byteLength, 16);
+send(phone, { k: 'ack', n: 1 });
+assert.deepEqual(await text(screen), { k: 'ack', id: 'abc', n: 1 });
+const slow = fetch(`${base}/screen?room=${room}&id=x1&n=0`); // without sockets: waits until the picture is whole
+assert.deepEqual(await text(screen), { k: 'poll', id: 'x1', n: 0 });
+screen.send(piece(3, 1, 1));
+assert.deepEqual([...new Uint8Array(await (await slow).arrayBuffer())], [3, 1, 0, 2, 0, 2, 0, 0, 0, 1, 0, 0, 0, 4, 1, 1, 1, 1]);
+assert.equal((await phone.next()).byteLength, 16);
+screen.close();
+assert.deepEqual(await text(phone), { k: 'off' });
+assert.deepEqual(await text(guest), { k: 'screen', on: false });
+phone.close();
 host.close(); guest.close();
 console.log('RESULT=OK relay');
 process.exit(0);

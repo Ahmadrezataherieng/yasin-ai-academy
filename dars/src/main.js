@@ -10,6 +10,7 @@ import { readQuiz } from './duel/state.js';
 import { quizPage } from './duel/quiz.js';
 import { duelClock } from './duel/clock.js';
 import { initial } from './state.js';
+import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
 
@@ -36,6 +37,7 @@ function door(title, text, choices) {
 
 function phone(room) {
   const link = new PhoneFollower(room);
+  watchScreen(link, root);
   const show = new Show(root, link, 'phone');
   window.dars = { link, show };
   const bar = document.createElement('div');
