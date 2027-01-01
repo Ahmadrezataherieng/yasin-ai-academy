@@ -1,6 +1,7 @@
 // The buttons beside the small show in the teacher window, for the duel.
 import { DUEL_SCREENS, LAMPS, MAX_Q, MAX_TEXT, MIN_Q, asked, last, owner, picker, progress, taskOf } from './state.js';
 import { CARDS, POOLS } from './questions.js';
+import { wildControls } from '../extra/wild.js';
 import { fa, esc } from '../util.js';
 
 const act = (action, text, kind = '', off = false) => `<button class="${kind}" ${off ? 'disabled' : ''} data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
@@ -19,6 +20,8 @@ export function duelControls(state) {
       if (d.dr) return `<details class="peek"><summary>یاسین گوشی نداره؟ این‌جا براش بزن</summary><p>${act({ type: 'd.truth', ok: true }, 'راسته')} ${act({ type: 'd.truth', ok: false }, 'دروغه')}</p></details>${act({ type: 'd.drop' }, 'یه جمله‌ی دیگه')}`;
       return `<form data-send="d.write"><input name="v" maxlength="${MAX_TEXT}" autocomplete="off" aria-label="جمله‌ی یاسین" placeholder="اگه یاسین جمله‌ش رو گفت، تو بنویس"><button>بنویس</button></form>${act({ type: 'd.idea' }, 'یه فکر بده')}${link}`;
     }
+    case 'wild':
+      return wildControls(d);
     case 'oral': {
       if (d.c === null) return `<p class="answer">نوبتِ <b>${ME[picker(d)]}</b>، کدوم کارت؟</p><div class="numbers">${CARDS.map((card, i) => (d.used.includes(i) ? '' : act({ type: 'd.card', i }, card.t))).join('')}</div>`;
       const back = d.st === null ? '' : act({ type: 'd.back' }, 'برگرد به کارت‌ها', 'main');

@@ -60,7 +60,7 @@ export class Show {
     root.innerHTML = `<canvas class="world"></canvas><div class="tags"></div>
       <section class="panel" data-p="panel" aria-live="polite"></section>
       <nav class="page"><button data-go="1" aria-label="${B.next}">${arrow}</button><b></b><button data-go="-1" aria-label="${B.prev}">${arrow}</button></nav>
-      <div class="hand" hidden>${hand}</div><div class="curtain"></div><button class="home" data-act='{"type":"lesson","id":"way"}' hidden>نقشه</button><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
+      <div class="hand" hidden>${hand}</div><div class="curtain"></div><div class="held" role="status" hidden><b>یه لحظه…</b><span>احمدرضا داره یه چیزی آماده می‌کنه</span></div><button class="home" data-act='{"type":"lesson","id":"way"}' hidden>نقشه</button><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
     this.root = root;
     this.$ = (q) => root.querySelector(q);
     this.panel = this.$('.panel');
@@ -79,8 +79,14 @@ export class Show {
     root.addEventListener('submit', (e) => {
       e.preventDefault();
       const text = e.target.elements.q.value.trim();
-      if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text, ...(this.lesson === 'bits' ? { w: this.role === 'phone' || this.role === 'solo' ? 0 : 1 } : {}) });
+      if (text) this.act({ type: e.target.dataset.send ?? 't.ask', text, ...(['bits', 'duel'].includes(this.lesson) ? { w: this.role === 'phone' || this.role === 'solo' ? 0 : 1 } : {}) });
       document.activeElement?.blur(); // the keyboard goes away
+    });
+    // after a press in the small copy the keyboard is there: Enter still means the green button
+    if (role === 'preview') addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.repeat || e.target.tagName === 'INPUT') return;
+      e.preventDefault();
+      link.post({ k: 'enter' });
     });
     if (role !== 'phone') addEventListener('keydown', (e) => (role !== 'preview' && ear().resume?.(), this.key(e)));
     this.watchPointer();
@@ -92,6 +98,7 @@ export class Show {
     this.player();
 
     onNames(() => this.pages(true));
+    if (role === 'preview') setInterval(() => this.report(), 300);
     link.on('state', (s) => this.render(s)).on('point', (m) => this.point(m));
     if (link.state) this.render(link.state);
     new ResizeObserver(() => this.layout()).observe(root);
@@ -734,8 +741,20 @@ export class Show {
     else document.documentElement.requestFullscreen?.().catch(() => {});
   }
 
+  /** The small copy tells the teacher window which buttons it has, so that nothing stands there twice. */
+  report() {
+    const list = [...this.root.querySelectorAll('.panel [data-act], .panel [data-send], .tags [data-act]')].filter((b) => b.offsetWidth && !b.disabled).map((b) => b.dataset.act ?? b.dataset.send);
+    if (String(list) === this.told) return;
+    this.told = String(list);
+    this.link.post({ k: 'has', list });
+  }
+
   render(state) {
     const old = this.state;
+    const held = !!state.hold && (this.role === 'phone' || this.role === 'show');
+    this.$('.held').hidden = !held;
+    if (held !== !!this.dimmed) this.sound.on = !held; // M still switches the sound off by hand
+    this.dimmed = held;
     this.state = state;
     if (old?.lesson === 'talk' && state.lesson !== 'talk') this.mouth.stop(), this.reel?.();
     this.world(state.lesson);
@@ -758,6 +777,7 @@ export class Show {
     if (!pc?.run || pc.run.id !== this.game?.id) this.game = null;
     if (pc?.run?.by === this.me && !this.game) this.game = Object.assign(new Game(pc.game), { id: pc.run.id, want: this.want ?? 0.5 });
     if (old) this.hear(old, state);
+    if (this.role === 'preview') this.report();
   }
 
   playVoice(id) {

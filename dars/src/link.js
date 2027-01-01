@@ -32,7 +32,8 @@ const HOME = 'https://dars.ahmadreza.de';
 const params = new URLSearchParams(location.hash.slice(1));
 const local = params.get('relay');
 const RELAY = local && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(local) ? local : HOME;
-const socketUrl = (query) => `${RELAY.replace(/^http/, 'ws')}/live?${query}`;
+export const lineUrl = (path, query) => `${RELAY.replace(/^http/, 'ws')}${path}?${query}`;
+const socketUrl = (query) => lineUrl('/live', query);
 
 class Emitter {
   handlers = {};
@@ -79,7 +80,7 @@ class Line extends Emitter {
       this.heard = Date.now();
       this.beat = setInterval(() => {
         if (Date.now() - this.heard > 32000) return ws.close();
-        ws.send('ping');
+        if (ws.readyState === 1) ws.send('ping'); // a line that is just closing says nothing
       }, 10000);
       this.emit('open');
     };
@@ -139,7 +140,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, notice: '', c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, n: { ...initialNum(), ...saved.n }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p, busy: null }, d: keepDuel(saved.d) };
+      if (saved) return { ...initial(), ...saved, notice: '', hold: false, c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, n: { ...initialNum(), ...saved.n }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p, busy: null }, d: keepDuel(saved.d) };
     } catch {}
     return initial();
   }
@@ -164,7 +165,7 @@ export class Hub extends Emitter {
       else if (m?.k === 'point' && m.want) this.serve(m.want);
       else if (m?.k === 'point' && m.md) this.receive(m);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
-      else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(/^d\.|^c\.claim/.test(m.a.type) ? { ...m.a, w: 0 } : m.a); // in the duel and in the game the phone is always Yasin
+      else if (m?.k === 'act' && this.state.turn && !this.state.hold && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(/^d\.|^c\.claim/.test(m.a.type) ? { ...m.a, w: 0 } : m.a); // in the duel and in the game the phone is always Yasin
     });
   }
 
@@ -179,6 +180,8 @@ export class Hub extends Emitter {
       this.emit('windows', this.count('show'));
     } else if (this.windows.has(e.source)) {
       if (m.k === 'act') this.dispatch(m.a);
+      if (m.k === 'has') this.emit('has', m.list);
+      if (m.k === 'enter') this.emit('enter');
       if (m.k === 'want') this.media(m.id).then((blob) => blob && this.post(e.source, { k: 'media', id: m.id, blob }));
       if (m.k === 'offer') this.offer(m.blob, m.a);
       if (m.k === 'point') this.point({ ...m, app: undefined, who: 'teacher' }, e.source);
@@ -347,12 +350,14 @@ export class PhoneFollower extends Emitter {
     try {
       const answer = await (await fetch(`${RELAY}/state?room=${this.room}`, { cache: 'no-store' })).json();
       this.emit('line', 'slow');
+      if (answer.screen) this.emit('screen', true);
       this.take(read(answer.state));
     } catch {
       this.emit('line', 'lost');
     }
   }
   take(m) {
+    if (m?.k === 'screen') this.emit('screen', m.on); // see share/viewer.js
     if (m?.k === 'state') {
       if (keepUp(m.ver) || m.v === this.v) return;
       this.v = m.v;

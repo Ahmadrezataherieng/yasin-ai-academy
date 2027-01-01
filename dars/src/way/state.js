@@ -33,8 +33,8 @@ export function total(lands, g) {
   const stars = stops.reduce((sum, x) => sum + starsOf(x.id, g), 0);
   return { stars, of: stops.length * 3, points: stars * 10 + (g.q?.[0] ?? 0) * 5 };
 }
-/** Where he goes next: the first stop that is not finished. */
-export const nextStop = (lands, g) => lands.flatMap((land) => land.stops).find((x) => (x.id === 'quiz' ? !g.q : x.id === 'papers' || !(g.f[x.id] & (FINISHED | MADE)))) ?? null;
+/** Where he goes next: the first stop that is not finished. Studios are for the time between calls. */
+export const nextStop = (lands, g) => lands.flatMap((land) => land.stops).find((x) => !x.lab && (x.id === 'quiz' ? !g.q : x.id === 'papers' || !(g.f[x.id] & (FINISHED | MADE)))) ?? null;
 /** Stops that go on the school sheet: what he finished or made himself. */
 export const learned = (lands, g) => lands.map((land) => ({ ...land, stops: land.stops.filter((x) => x.learn && (g.f[x.id] & (FINISHED | MADE))) })).filter((land) => land.stops.length);
 
@@ -96,9 +96,9 @@ export function reduceWay({ m, g }, screen, action, lessons) {
       return screen === 'papers' ? { m: { ...m, big: ['cert', 'sheet'].includes(action.id) && m.big !== action.id ? action.id : '' }, g } : same;
     case 'm.load': // from the browser of the teacher
       return { m, g: joined(g, action.g) };
-    case 'm.star': { // from a studio
-      const stop = ALL.find((x) => x.id === action.id && x.lab);
-      const next = stop ? flag(g, stop.id, action.made ? OPENED | FINISHED | MADE : OPENED) : g;
+    case 'm.star': { // from a studio, on the laptop or on his phone: n = how many stars
+      const stop = ALL.find((x) => x.lab === `lab=${action.id}`);
+      const next = stop && [1, 2, 3].includes(action.n) ? flag(g, stop.id, 2 ** action.n - 1) : g;
       return next === g ? same : { m, g: next };
     }
     case 'm.clear':
@@ -130,6 +130,6 @@ export function reduceWay({ m, g }, screen, action, lessons) {
   return same;
 }
 /** What his phone may do. */
-export const WAY_GUEST = ['m.land', 'm.big', 'm.start', 'm.tap', 'm.check', 'm.next'];
+export const WAY_GUEST = ['m.star', 'm.land', 'm.big', 'm.start', 'm.tap', 'm.check', 'm.next'];
 /** The land a lesson belongs to. */
 export const landOf = (lessons, id) => Math.max(0, landsOf(lessons).findIndex((land) => land.stops.some((x) => x.id === id)));

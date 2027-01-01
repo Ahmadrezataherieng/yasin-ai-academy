@@ -7,6 +7,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { forPhones } from '../src/state.js';
+import { write } from './write.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const out = process.argv[2];
@@ -83,8 +84,7 @@ for (const [i, text] of words.entries()) {
   await phone.click('.ask button');
   await has((n) => window.dars.hub.state.w.bk.length === n, i + 1);
 }
-await teacher.fill('.do [name="v"]', 'معلممون');
-await enter();
+await write(teacher, 'w.put', 'معلممون');
 await has(() => window.dars.hub.state.w.bk.length === 7);
 await teacher.evaluate(() => document.activeElement.blur());
 for (let i = 8; i <= 12; i++) await enter(), await has((n) => window.dars.hub.state.w.bk.length === n, i);
@@ -159,7 +159,7 @@ await teacher.selectOption('.which', 'talk');
 await has(() => window.dars.hub.state.lesson === 'talk' && window.dars.hub.state.w.vo.filter(Boolean).length === 13);
 
 // the link: the robot without the voice; a friend gives it an own one
-await teacher.click('[data-s="5"]');
+await teacher.selectOption('.where', '5');
 await teacher.click('.do [data-radio]');
 const radio = await teacher.evaluate(() => navigator.clipboard.readText());
 assert.match(radio, /^https:\/\/dars\.ahmadreza\.de\/#radio=1\./);

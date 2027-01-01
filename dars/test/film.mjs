@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile, mkdir, stat } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { write } from './write.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [out, ...files] = process.argv.slice(2);
@@ -92,8 +93,7 @@ await enter();
 await say(phone, 'یه انارِ گنده‌ی مسی با چرخ‌دنده'); // Yasin writes on his phone
 await until(() => window.dars.hub.state.t.mach);
 await shot('hero');
-await teacher.fill('.do [data-send="t.hero"] input', 'یاسین، موی مشکی، کلاهِ خلبانی و شالِ قرمز');
-await teacher.keyboard.press('Enter');
+await write(teacher, 't.hero', 'یاسین، موی مشکی، کلاهِ خلبانی و شالِ قرمز');
 await until(() => window.dars.hub.state.t.hero);
 await shot('look');
 await phone.click('[data-p="t-t.look-1"]');
@@ -119,8 +119,7 @@ await shot('scene1-done');
 await enter();
 await shot('scene2');
 // a drawing on paper, taken with the phone
-await teacher.fill('.do [data-send="t.say"] input', 'سال‌ها مثل برف می‌ریختن و من جیغ می‌زدم');
-await teacher.keyboard.press('Enter');
+await write(teacher, 't.say', 'سال‌ها مثل برف می‌ریختن و من جیغ می‌زدم');
 await phone.waitForSelector('.panel [data-pick]', { state: 'attached' });
 await phone.setInputFiles('.panel [data-pick]', { name: 'paper.jpg', mimeType: 'image/jpeg', buffer: pictures[0] });
 await until(() => window.dars.hub.state.t.shots[1].pic);
@@ -173,7 +172,7 @@ await teacher.waitForSelector('.do [data-mic].danger');
 await new Promise((r) => setTimeout(r, 1500));
 await teacher.click('.do [data-mic]');
 await until(() => window.dars.hub.state.t.shots[1].vo);
-await teacher.click('[data-s="3"]');
+await teacher.selectOption('.where', '3');
 await shot('title');
 await say(phone, 'یاسین در تخت جمشید');
 await until(() => window.dars.hub.state.t.title);
@@ -190,7 +189,7 @@ const path = await film.path();
 console.log('ok film', film.suggestedFilename(), (await stat(path)).size);
 if (out) await film.saveAs(`${out}/${film.suggestedFilename()}`);
 await teacher.bringToFront();
-await teacher.click('.do .stars5 [aria-label="۵ ستاره"]');
+await teacher.frameLocator('iframe').locator('.stars5 [aria-label="۵ ستاره"]').click();
 await shot('stars');
 const paper = teacher.waitForEvent('download');
 await teacher.click('.do [data-sheet]');
@@ -217,7 +216,7 @@ await shot('answer');
 // the phone comes back after a break: it fetches everything again
 await phone.reload();
 await phone.waitForFunction(() => window.dars?.show.state);
-await teacher.click('[data-s="1"]');
+await teacher.selectOption('.where', '1');
 for (const s of (await t()).shots.filter((x) => x.pic !== 'ready')) await phone.waitForFunction((x) => window.dars.show.pictures.all.get(x)?.image, s.pic);
 // the teacher window too
 await teacher.reload();

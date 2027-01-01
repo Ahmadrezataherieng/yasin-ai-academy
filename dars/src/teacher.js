@@ -1,6 +1,7 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
 import { renew } from './link.js';
+import { shareButton } from './share/button.js';
 import { keepFile } from './show.js';
 import { LESSONS, screensOf, scoreOf } from './state.js';
 import { BEFORE_CALL } from './content.js';
@@ -9,7 +10,7 @@ import { pcControls } from './pc/teach.js';
 import { giftLink } from './pc/game.js';
 import { NOTICES, RESCUE } from './script.js';
 import { fa, esc } from './util.js';
-import { timeBeat, copies, TIME_BEFORE, TIME_NOTES } from './time/script.js';
+import { timeBeat, TIME_BEFORE, TIME_NOTES } from './time/script.js';
 import { Studio, DAY_PICTURES, painted } from './studio.js';
 import { Voice } from './time/voice.js';
 import { Pictures } from './time/stage.js';
@@ -31,20 +32,28 @@ import { talkControls } from './talk/teach.js';
 import { paintBeat, PAINT_NOTES } from './paint/script.js';
 import { paperBlob } from './paint/news.js';
 import { PAINT_SCREENS } from './paint/state.js';
-import { paintControls, paintCopies } from './paint/teach.js';
+import { paintControls } from './paint/teach.js';
 import { duelBeat, DUEL_NOTES } from './duel/script.js';
 import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { quizLink } from './duel/state.js';
 import { wayBeat, WAY_NOTES } from './way/script.js';
+import { landsOf, nextStop } from './way/state.js';
 import { wayControls } from './way/teach.js';
 import { desk, fillDesk } from './way/desk.js';
 import { timeControls } from './time/teach.js';
+import { LESSON_NAMES } from './names.js';
+import { orders } from './panel/guide.js';
+import { mountGuide } from './extra/guide.js';
 
-const LESSON_NAMES = { way: 'نقشه، آزمون، گواهی', time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', num: 'عددهای کامپیوتر', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
-const orders = (state) => (state.lesson === 'time' ? copies(state) : state.lesson === 'paint' ? paintCopies(state) : []);
+/** The lesson after this one. The map leads to the next stop, and the last lesson back to the map, for the big quiz. */
+function afterOf(state) {
+  if (state.lesson !== 'way') return LESSONS[LESSONS.indexOf(state.lesson) + 1] ?? 'way';
+  const next = nextStop(landsOf(LESSONS), state.g);
+  return next && !next.lesson ? next.id : null;
+}
 
 /** The buttons that make sense right now. */
 function controls(state, more) {
@@ -65,26 +74,43 @@ export function teacher(root, hub) {
     <header>
       <p class="knock" role="status" hidden>یاسین زد روی صفحه</p>
       <select class="which" aria-label="کدوم درس">${LESSONS.map((id, i) => `<option value="${id}">${fa(i + 1)}. ${LESSON_NAMES[id]}</option>`).join('')}</select>
+      <select class="where" aria-label="کدوم صفحه"></select>
       <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart>درس از اول</button></div>
       <div class="links">
         <button class="chip" data-renew data-kind="warn" hidden><i></i><span>نسخه‌ی تازه اومده، بزن</span></button>
-        <button class="chip" data-open><i></i><span>باز کردن نمایش روی مانیتور بزرگ</span></button>
+        <button class="chip" data-open><i></i><span>مانیتور بزرگ رو باز کن</span></button>
         <button class="chip" data-copy><i></i><span>کپی لینک یاسین</span></button>
-        <button class="chip" data-act='{"type":"turn"}' data-turn aria-pressed="false"><i></i><span>نوبت یاسین: خاموش</span></button>
+        <span data-slot="share"></span>
+        <button class="chip" data-drawer="guide" aria-expanded="false">راهنما</button>
+        <button class="chip help" data-drawer="help" aria-expanded="false">کمک</button>
       </div>
     </header>
     <main>
       <section class="live">
+        <div class="gate">
+          <button data-act='{"type":"hold"}' data-hold aria-pressed="false"></button>
+          <button data-act='{"type":"turn"}' data-turn aria-pressed="false"></button>
+        </div>
         <iframe title="نمایش کوچک"></iframe>
         <div class="do"></div>
-        <p class="judge"><b>امتیازِ بابا</b>${['یاسین', 'من'].map((name, i) => `<span>${name}${act({ type: 'score', i, d: -1 }, '−')}<output data-score="${i}">۰</output>${act({ type: 'score', i, d: 1 }, '+')}</span>`).join('')}</p>
-        <details class="message"><summary>صدا قطع شد؟ روی گوشی یاسین بنویس</summary><form>${NOTICES.map((x) => `<button type="button" data-notice>${x}</button>`).join('')}<input name="text" maxlength="90" aria-label="پیام خودت" placeholder="پیام خودت، بعد Enter"><button type="button" class="main" data-notice-off hidden>پیام رو بردار</button></form></details>
-        <footer>${'<button data-step="-1">صفحه‌ی قبلی</button><button data-step="1" class="main">صفحه‌ی بعدی</button>'}</footer>
+        <p class="judge" hidden><b>امتیازِ بابا</b>${['یاسین', 'من'].map((name, i) => `<span>${name}${act({ type: 'score', i, d: -1 }, '−')}<output data-score="${i}">۰</output>${act({ type: 'score', i, d: 1 }, '+')}</span>`).join('')}</p>
       </section>
       <section class="notes"><div class="speech"></div><div class="extra"></div></section>
     </main>
-    <nav class="tabs">${Array.from({ length: Math.max(...LESSONS.map((lesson) => screensOf({ lesson }).length)) }, (_, i) => `<button data-s="${i}"></button>`).join('')}</nav>`;
+    <footer class="road">
+      <button data-step="-1">یه صفحه عقب</button>
+      <ol class="steps" aria-label="صفحه‌های این درس"></ol>
+      <button class="leave" data-leave></button>
+    </footer>
+    <aside class="drawer" data-for="help" hidden>
+      <button class="shut" data-shut aria-label="بستن">✕</button>
+      <h2>چیزی خراب شد؟</h2>${RESCUE.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+      <h2>روی گوشی یاسین بنویس</h2>
+      <form class="message">${NOTICES.map((x) => `<button type="button" data-notice>${x}</button>`).join('')}<input name="text" maxlength="90" aria-label="پیام خودت" placeholder="پیام خودت، بعد Enter"><button type="button" class="main" data-notice-off hidden>پیام رو بردار</button></form>
+    </aside>
+    <aside class="drawer" data-for="guide" hidden><button class="shut" data-shut aria-label="بستن">✕</button><div data-guide></div></aside>`;
   const $ = (q) => root.querySelector(q);
+  $('[data-slot="share"]').append(shareButton(hub));
   const base = location.href.split('#')[0];
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
   const tail = extra ? `&relay=${extra}` : '';
@@ -122,7 +148,7 @@ export function teacher(root, hub) {
     else note(copy, 'یاسین وصل نیست: کپی لینک');
   }
 
-  hub.on('windows', (n) => note($('[data-open]'), n ? 'مانیتور بزرگ وصله' : 'باز کردن نمایش روی مانیتور بزرگ', n ? 'good' : ''));
+  hub.on('windows', (n) => note($('[data-open]'), n ? 'مانیتور بزرگ وصله' : 'مانیتور بزرگ رو باز کن', n ? 'good' : ''));
   setInterval(() => hub.emit('windows', hub.count('show')), 2000);
   hub.on('line', (on) => ((line = on), devices()));
   hub.on('guests', (n) => ((guests = n), devices()));
@@ -237,47 +263,66 @@ export function teacher(root, hub) {
     if (html.includes('data-desk') && !$('.do').filled) fillDesk(root);
     $('.do').filled = html.includes('data-desk');
     const time = state.lesson === 'time';
-    const turn = $('[data-turn]');
-    turn.setAttribute('aria-pressed', state.turn);
-    note(turn, state.turn ? 'نوبت یاسین: خودش می‌تونه بزنه' : 'نوبت یاسین: خاموش', state.turn ? 'good' : '');
+    const gate = (q, on, text) => ($(q).setAttribute('aria-pressed', on), ($(q).innerHTML = text));
+    gate('[data-hold]', state.hold, state.hold ? '<b>پرده کشیده‌ست: یاسین نمی‌بینه</b><span>بزن تا نشونش بدی</span>' : '<b>یاسین همین رو می‌بینه</b><span>بزن تا پرده کشیده بشه</span>');
+    gate('[data-turn]', state.turn, state.turn ? '<b>یاسین می‌تونه دست بزنه</b><span>بزن تا فقط نگاه کنه</span>' : '<b>یاسین فقط نگاه می‌کنه</b><span>بزن تا خودش هم دست بزنه</span>');
+    $('.live').classList.toggle('held', state.hold);
+    $('.judge').hidden = state.lesson !== 'duel';
     $('[data-step="-1"]').disabled = state.s === 0;
-    $('[data-step="1"]').disabled = state.s === screensOf(state).length - 1;
-    const now = `${state.lesson} ${state.s} ${orders(state).map((x) => x[2]).join()}`;
+    unique();
+    const now = `${state.lesson} ${state.s} ${afterOf(state)}`;
     if (page === now) return;
     page = now;
     const notes = { way: WAY_NOTES, time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
     $('.which').value = state.lesson;
-    root.querySelectorAll('[data-s]').forEach((b, i) => {
-      b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
-      b.hidden = i >= notes.length;
-      if (!b.hidden) b.innerHTML = `<b>${fa(i + 1)}</b>${notes[i].name}`;
-    });
+    $('.where').innerHTML = notes.map((x, i) => `<option value="${i}">صفحه‌ی ${fa(i + 1)} از ${fa(notes.length)}: ${x.name}</option>`).join('');
+    $('.where').value = state.s;
+    $('.steps').innerHTML = notes.map((x, i) => `<li class="${i < state.s ? 'past' : ''}" ${i === state.s ? 'aria-current="step"' : ''} title="${x.name}">${i === state.s ? x.name : ''}</li>`).join('');
+    const after = afterOf(state);
+    unsure();
+    $('.leave').disabled = !after;
+    $('.leave').innerHTML = after ? `<span>درسِ بعدی</span><b>${LESSON_NAMES[after]}</b>` : '<b>این آخرین درسه</b>';
     const n = notes[state.s];
     const first = state.s === 0;
-    const texts = orders(state);
+    const last = state.s === notes.length - 1;
     $('.extra').innerHTML = `
-      ${texts.length ? `<h2>برای کپی کردن</h2>${texts.map(([title, how, text], i) => `<div class="copy"><b>${title}</b><button data-text="${i}">کپی</button><p>${how}</p><pre dir="ltr">${esc(text)}</pre></div>`).join('')}` : ''}
-      <p class="goal"><b>هدف این صفحه</b>${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
+      <h2>باید بدونی</h2>
+      <p class="goal">${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
       ${first && (time || ['way', 'box'].includes(state.lesson)) && (time || state.lesson === 'way' || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
-      <h2>اگه پرسید</h2>${n.ask.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
-      ${n.site ? `<p class="site"><a href="${n.site.url}" target="_blank" rel="noopener noreferrer">یه کلیک: ${n.site.name}</a>${n.site.text}</p>` : ''}
-      <h2>اگه گیر کردی</h2>${RESCUE.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
-      <p class="family"><b>برای همه‌ی خانواده</b>${n.family}</p>`;
+      ${n.ask.map(([q, a]) => `<details><summary>اگه پرسید: ${q}</summary><p>${a}</p></details>`).join('')}
+      ${last ? `<p class="family"><b>آخرِ درس، با همه‌ی خانواده</b>${n.family}</p>` : ''}`;
   }
+  // ---- one button for one thing: what the small show or the green button has is not shown again below ----
+  let has = [];
+  const key = (b) => b.dataset.act ?? b.dataset.send;
+  function unique() {
+    const green = nextAction && JSON.stringify(nextAction);
+    for (const b of root.querySelectorAll('.do [data-act], .do [data-send]')) b.hidden = has.includes(key(b)) || b.dataset.act === green;
+    for (const set of root.querySelectorAll('.do .set')) set.hidden = ![...set.querySelectorAll('button, form, label')].some((b) => !b.hidden);
+  }
+  hub.on('enter', () => forward());
+  hub.on('has', (list) => {
+    has = list;
+    unique();
+  });
   // ---- the words of this moment ----
   let shown = '';
   let nextAction;
   function speak(state) {
     const b = state.lesson === 'way' ? wayBeat(state) : state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
-    nextAction = b.next?.quiet ? undefined : b.next?.action; // quiet: a click, never just Enter
-    const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
-    const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
-      ${b.next?.quiet ? act(b.next.action, b.next.label, 'quiet') : b.next ? `<button class="go" data-next>${b.next.label}<kbd>Enter</kbd></button>` : ''}
+    const over = b.next?.action?.type === 'lesson' && state.lesson !== 'way'; // to another lesson there is only one way: the button at the bottom
+    const next = over ? null : b.next;
+    nextAction = next?.quiet ? undefined : next?.action; // quiet: a click, never just Enter
+    $('.leave').classList.toggle('ready', over);
+    const line = (x) => (x.startsWith('>') ? `<p class="way"><b>حواست باشه:</b> ${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
+    const html = `<h2>${b.title}</h2><p class="label">این رو بگو</p>${b.say.map(line).join('')}
+      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : 'یه کم صبر کن. قدمِ بعدی که آماده شد، همین‌جا میاد.'}</p>`}
       ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}`;
     if (html === shown) return;
     shown = html;
     const box = $('.speech');
     box.innerHTML = html;
+    unique();
     if (b.title !== box.dataset.title) $('.notes').scrollTop = 0;
     box.dataset.title = b.title;
   }
@@ -289,6 +334,31 @@ export function teacher(root, hub) {
       $('.before')?.removeAttribute('open');
       speak(hub.state);
     }
+  }
+  /** To the next lesson. In the middle of this one it takes a second click. */
+  let asked = 0;
+  function unsure() {
+    clearTimeout(asked);
+    asked = 0;
+    $('.leave').classList.remove('sure');
+  }
+  function leave() {
+    const { state } = hub;
+    const after = afterOf(state);
+    const rest = state.lesson === 'way' ? 0 : screensOf(state).length - 1 - state.s;
+    if (!asked && rest) {
+      $('.leave').classList.add('sure');
+      $('.leave').innerHTML = `<span>هنوز ${fa(rest)} صفحه مونده</span><b>بازم بریم؟ دوباره بزن</b>`;
+      asked = setTimeout(() => ((page = ''), draw(hub.state)), 5000);
+      return;
+    }
+    dispatch({ type: 'lesson', id: after });
+  }
+  let guide;
+  function drawer(name) {
+    for (const d of root.querySelectorAll('.drawer')) d.hidden = d.dataset.for !== name || !d.hidden;
+    for (const b of root.querySelectorAll('[data-drawer]')) b.setAttribute('aria-expanded', !$(`.drawer[data-for="${b.dataset.drawer}"]`).hidden);
+    if (name === 'guide') (guide ??= mountGuide($('[data-guide]'), () => hub.state))();
   }
   let sure = 0;
   function restart() {
@@ -341,7 +411,7 @@ export function teacher(root, hub) {
   if (!sessionStorage.getItem('dars-state')) hub.dispatch({ type: 'lesson', id: 'way' }); // the map is the first page
   hub.on('state', render);
   render(hub.state);
-  $('.message form').addEventListener('submit', (e) => {
+  $('.message').addEventListener('submit', (e) => {
     e.preventDefault();
     const field = e.target.elements.text;
     if (field.value.trim()) dispatch({ type: 'notice', text: field.value.trim() });
@@ -351,6 +421,10 @@ export function teacher(root, hub) {
 
   $('.which').addEventListener('change', (e) => {
     dispatch({ type: 'lesson', id: e.target.value });
+    e.target.blur();
+  });
+  $('.where').addEventListener('change', (e) => {
+    dispatch({ type: 'go', s: +e.target.value });
     e.target.blur();
   });
   $('.do').addEventListener('submit', (e) => {
@@ -401,7 +475,9 @@ export function teacher(root, hub) {
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if ('numcard' in b.dataset) saveCard(hub.state.n);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));
-    if (b.dataset.s) dispatch({ type: 'go', s: +b.dataset.s });
+    if (b.dataset.drawer) drawer(b.dataset.drawer);
+    if ('shut' in b.dataset) drawer();
+    if ('leave' in b.dataset) leave();
     if (b.dataset.step) dispatch({ type: 'go', s: hub.state.s + +b.dataset.step });
     if (b.dataset.renew) renew(b.dataset.renew);
     if ('open' in b.dataset) openShow();
@@ -414,6 +490,7 @@ export function teacher(root, hub) {
   addEventListener('keydown', (e) => {
     if (['INPUT', 'SELECT'].includes(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const { state } = hub;
+    if (e.key === 'Escape') return drawer();
     if (e.key === 'Enter') {
       e.preventDefault();
       return forward();

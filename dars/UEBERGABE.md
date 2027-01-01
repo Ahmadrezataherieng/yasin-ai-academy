@@ -1,6 +1,6 @@
 # Handover: bright version of dars (state 2027-01-01, 10:50 Berlin)
 
-Branch `claude/project-thread-i9im3u`. **Live on dars.ahmadreza.de since 10:47: `87d45c3e811430d29f1340054cb15deb044b8413`.** Before that: `eef00b6c024f5b0964c7b8bb6052680412fe58e1` (roll back to it). `main` holds another app (Antigravity, commit `ab85e24`); this branch does not touch it.
+Branch `claude/project-thread-t0xp1l`. **Live on dars.ahmadreza.de since 12:32 (1.1.2027): `444a02d86c03d3a85492bb5609d2b897e3e8b555`, Worker version `e5861abf-b91d-4439-b41d-b347a6bed1e0`.** Before that: page `87d45c3e811430d29f1340054cb15deb044b8413`, Worker version `f535c0da-1081-4f15-a141-9864d45100d4`. `main` holds another app (Antigravity, commit `ab85e24`); this branch does not touch it.
 
 ## Done
 - Bright theme for all seven lessons, the first page and the link pages. Each lesson has one colour: the variables at the top of `src/style.css` (`--pane --btn --hot --cool --well`). The 3D scenes are day scenes now. Dark is only what is a real screen or a lamp board.
@@ -33,7 +33,7 @@ node test/ai-pictures.mjs /tmp/pic 390 780   # also bits-, duel-, paint-, talk-p
 
 ## Publish and roll back
 The page is read from this repository at the commit in the binding `PAGE_REF` of the Cloudflare Worker `yasin-dars`. Push, then PATCH `/workers/scripts/yasin-dars/settings` with BOTH bindings: `PAGE_REF` = new full commit, and `ROOMS` = Durable Object class `Room` (leaving it out removes it). Check live with `#teacher` and a second browser on the phone link. Read `PAGE_REF` first and write the old value down.
-Roll back: the same PATCH with `PAGE_REF` = `eef00b6c024f5b0964c7b8bb6052680412fe58e1`. Never publish during a lesson.
+Roll back page and Worker together: POST `/workers/scripts/yasin-dars/deployments` with version `f535c0da-1081-4f15-a141-9864d45100d4` at 100 %. When `relay/worker.js` changed, upload it with PUT and both bindings. Never publish during a lesson.
 
 ## Comparison with the version on main
 - Better there: 15 chapters, and six studios in `js/studio.js`: gates and CPU, drawing model, neural network, maze, chatbot, image filters, game maker. Opened in a browser without script errors; only the neural network was started (error falls). The others were not tried by hand.

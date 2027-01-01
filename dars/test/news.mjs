@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { write } from './write.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [out, ...files] = process.argv.slice(2);
@@ -108,15 +109,14 @@ for (const page of [show, phone]) await page.waitForFunction(() => window.dars.s
 await shot('cat');
 
 // his creature, written and drawn on the phone
-await teacher.click('[data-s="2"]');
+await teacher.selectOption('.where', '2');
 for (const [key, text] of [['bd', 'لاک‌پشت'], ['ad', 'چرخِ مسابقه']]) {
   await phone.waitForSelector(`[data-send="p.${key}"]`);
   await phone.fill('.ask input', text);
   await phone.click('.ask button');
   await until((k) => window.dars.hub.state.p[k], key);
 }
-await teacher.fill('.do [data-send="p.nm"] input', 'لاکی‌توربو');
-await teacher.keyboard.press('Enter');
+await write(teacher, 'p.nm', 'لاکی‌توربو');
 await until(() => window.dars.hub.state.p.nm === 'لاکی‌توربو');
 await until(() => window.dars.show.state.p.nm, null, phone);
 await phone.click('[data-p="p.pen-3"]');
@@ -150,8 +150,7 @@ assert.match(calls.filter((c) => c[0] === 'talk').at(-1)[1].messages[0].content,
 
 // the news, with the same creature as a model
 await teacher.keyboard.press('Enter');
-await teacher.fill('.do [data-send="p.pl"] input', 'توی کوچه‌ی ما');
-await teacher.keyboard.press('Enter');
+await write(teacher, 'p.pl', 'توی کوچه‌ی ما');
 await until(() => window.dars.hub.state.p.pl === 'کوچه‌ی ما');
 await until(() => window.dars.show.state.p.pl, null, phone);
 await phone.fill('.ask input', 'گل می‌زد');
@@ -175,7 +174,7 @@ await teacher.setInputFiles('.do [data-pick]', { name: 'x.jpg', mimeType: 'image
 await until(() => /^[0-9a-z]{6,}$/.test(window.dars.hub.state.p.np));
 
 // detective, stamp, and the page in Downloads
-await teacher.click('[data-s="4"]');
+await teacher.selectOption('.where', '4');
 await press(phone, { type: 'p.vote', v: false });
 await until(() => window.dars.hub.state.p.v === false);
 for (let i = 0; i < 7; i++) await teacher.keyboard.press('Enter');

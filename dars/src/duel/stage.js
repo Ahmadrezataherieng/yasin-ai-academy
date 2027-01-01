@@ -329,7 +329,7 @@ export class DuelStage {
     this.robot.call(nameOf(state.a));
 
     const r = d.r[s];
-    const own = screen === 'trap' ? [d.q.length, !!asked(d), d.dr] : 0;
+    const own = screen === 'trap' ? [d.q.length, !!asked(d), d.dr] : screen === 'wild' ? [d.m.i * 2 + (d.m.x[0] && d.m.x[1] ? 1 : 0), d.m.st] : 0;
     const key = JSON.stringify([s, r?.n, r?.open, own, d.c, d.st, d.used.length, d.won, screen === 'cert' ? d.pts : 0, this.fontReady]);
     if (key !== this.boardKey) {
       // new words come with a turn of the board; stars, shown answers and fonts do not
@@ -355,6 +355,7 @@ export class DuelStage {
     if (r?.open) wins = r.got.map((g) => g > 0);
     else if (quiz && !now && !d.dr) wins = [quiz.g !== quiz.ok, quiz.g === quiz.ok];
     else if (screen === 'oral' && d.st !== null) wins = (d.used.length - 1) % 2 ? [d.st > 0, d.st === 0] : [d.st > 0, false];
+    else if (screen === 'wild' && d.m.st[0] && d.m.st[1]) wins = d.m.st.map((n, k) => n >= d.m.st[1 - k]);
     for (const i of [0, 1]) {
       this.sign(this.names[i], `${['یاسین', 'داداش'][i]}  ${fa(d.pts[i])}`, '#14203f', COLORS[i]);
       const [n, of] = r?.on ? progress(x, r.h[i]) : [0, 0];

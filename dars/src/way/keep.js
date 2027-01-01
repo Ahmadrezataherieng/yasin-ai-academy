@@ -15,25 +15,37 @@ const write = (key, value) => {
   } catch {} // a private window: then only until it is closed
 };
 
-/** A studio says: he is here (one star), or he has made something (three stars). */
-export function visited(id, made = false) {
+/** A studio says how many stars he has there (1 to 3). Fewer than before changes nothing. */
+export function visited(id, n = 1) {
   const labs = read(LABS) ?? {};
-  if (labs[id] === 2 || (labs[id] && !made)) return;
-  write(LABS, { ...labs, [id]: made ? 2 : 1 });
+  if (labs[id] >= n) return;
+  write(LABS, { ...labs, [id]: n });
+}
+const tell = (link, g) => {
+  for (const [id, n] of Object.entries(read(LABS) ?? {})) {
+    const has = [1, 2, 4].filter((b) => (g.f[`lab-${id}`] ?? 0) & b).length;
+    if (has < n) link.dispatch({ type: 'm.star', id, n });
+  }
+};
+
+/** He uses the studios alone on his phone: when the map is on, the phone brings the stars along. */
+export function bringStars(link) {
+  let last = 0;
+  link.on('state', (state) => {
+    if (state?.lesson !== 'way' || !state.turn || Date.now() - last < 3000) return;
+    last = Date.now();
+    tell(link, state.g);
+  });
 }
 
 export function keepWay(hub) {
-  const labs = () => {
-    for (const [id, how] of Object.entries(read(LABS) ?? {})) hub.dispatch({ type: 'm.star', id, made: how === 2 });
-  };
   const old = read(GOT);
   if (old) hub.dispatch({ type: 'm.load', g: old });
-  labs();
-  addEventListener('storage', (e) => e.key === LABS && labs());
+  tell(hub, hub.state.g);
+  addEventListener('storage', (e) => e.key === LABS && tell(hub, hub.state.g));
   let last = hub.state.g;
   hub.on('state', (state) => {
     if (state.g === last) return;
-    if (!Object.keys(state.g.f).length) localStorage.removeItem(LABS); // all stars were taken back
     write(GOT, (last = state.g));
   });
 }

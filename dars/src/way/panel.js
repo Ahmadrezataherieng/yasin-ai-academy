@@ -1,5 +1,6 @@
 // The map, the big quiz and the two pages, as the show draws them.
 import { LESSONS } from '../state.js';
+import { STUDIOS } from '../lab/studios.js';
 import { PICS } from './pics.js';
 import { WAY_SCREENS, hasStars, landsOf, nextStop, questionOf, questionsFor, starsOf, total } from './state.js';
 import { fa, esc } from '../util.js';
@@ -17,7 +18,8 @@ export function road(n, w, h, cols) {
     const k = i % cols;
     const step = w / (rows === 1 ? many : cols);
     const x = (k + 0.5) * step;
-    const wave = rows === 1 ? (k % 2 ? 0.13 : -0.13) * h : (k % 2 ? 0.05 : -0.05) * h;
+    const col = row % 2 ? cols - 1 - k : k; // stops under each other move together, so names never touch the next row
+    const wave = rows === 1 ? (k % 2 ? 0.13 : -0.13) * h : (col % 2 ? 0.03 : -0.03) * h - (w > h ? 2.2 : 0);
     return { x: f(row % 2 ? x : w - x), y: f(((row + 0.5) * h) / rows + wave) };
   });
 }
@@ -34,6 +36,12 @@ function way({ w, h, at }, lit, kind) {
   return `<svg class="${kind}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${at.slice(1).map((b, i) => `<path class="${lit[i + 1] ? 'lit' : ''}" d="${line(at[i], b)}"/>`).join('')}</svg>`;
 }
 
+/** The picture of a studio is its icon on a round bright plate. */
+const icon = (lab) => {
+  const s = STUDIOS.find((x) => `lab=${x.id}` === lab);
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 80 80"><rect x="-16" y="-16" width="80" height="80" fill="#dff7ee"/>${s?.icon ?? ''}</svg>`)}`;
+};
+
 function map({ m, g }) {
   const lands = landsOf(LESSONS);
   const land = lands[m.land] ?? lands[0];
@@ -46,7 +54,7 @@ function map({ m, g }) {
   const list = land.stops.map((x, i) => {
     const [a, b] = [wide.at[i], tall.at[i]];
     const go = x.lab ? `data-lab="${x.lab}"` : `data-act='${JSON.stringify(x.lesson ? { type: 'go', s: x.s } : { type: 'lesson', id: x.id })}'`;
-    return `<button class="stop ${next?.id === x.id ? 'here' : ''} ${lit[i] ? 'lit' : ''}" data-p="stop-${x.id}" ${go} style="--x:${b.x};--y:${b.y};--wx:${a.x};--wy:${a.y}"><img src="${PICS[x.pic] ?? PICS.hero}" alt="" draggable="false"><b>${x.t}</b>${hasStars(x) ? stars(starsOf(x.id, g)) : ''}</button>`;
+    return `<button class="stop ${next?.id === x.id ? 'here' : ''} ${lit[i] ? 'lit' : ''}" data-p="stop-${x.id}" ${go} style="--x:${b.x};--y:${b.y};--wx:${a.x};--wy:${a.y}"><img src="${x.lab ? icon(x.lab) : PICS[x.pic] ?? PICS.hero}" alt="" draggable="false"><b>${x.t}</b>${hasStars(x) ? stars(starsOf(x.id, g)) : ''}</button>`;
   }).join('');
   return `<!--map ${m.land}--><div class="top"><h1>${land.t}</h1><p class="sum2"><span><i class="star"></i>${fa(sum.stars)} از ${fa(sum.of)}</span><span>${fa(sum.points)} امتیاز</span></p></div>
     <div class="land" style="--land:${land.color};--d:${tall.d};--wd:${wide.d}">${way(tall, lit, 'tall')}${way(wide, lit, 'broad')}${list}</div>

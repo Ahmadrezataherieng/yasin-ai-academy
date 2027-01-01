@@ -208,7 +208,7 @@ await until(() => window.dars.hub.state.a.g.last[0] >= 2);
 await same('4-brother');
 await next(); // leaving in the middle of the game
 await next();
-await teacher.click('[data-s="4"]');
+await teacher.selectOption('.where', '4');
 await until(() => window.dars.hub.state.s === 4 && !window.dars.hub.state.a.end);
 await same('5-gift');
 const size = await teacher.evaluate(() => JSON.stringify(window.dars.hub.state).length);

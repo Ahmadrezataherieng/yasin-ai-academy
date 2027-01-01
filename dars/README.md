@@ -31,6 +31,28 @@ node test/news.mjs                                     # the strange newspaper: 
 
 Every build carries its time as a version (`build.mjs`). A phone or show window that is older than the teacher window renews itself; an older teacher window gets a button. If two teacher windows are open, the one that is used leads.
 
+## The teacher window (`src/teacher.js`, `src/panel/`)
+
+One thing, one place. Right: what to say, what to watch for, the green button (the next step inside the lesson, also Enter), what to know. Left: the curtain, the turn, the small copy, and below it only what the copy does not have. Bottom: one page back, the dots of the lesson, and the only way to the next lesson (`[data-leave]`; in the middle of a lesson it asks once).
+
+- **Curtain**: `state.hold`, action `{type:'hold'}`. The phone and the big monitor show a curtain and no sound, the phone's actions are refused; the lesson goes on behind it. It stays down from lesson to lesson and is up after a reload.
+- **Nothing twice**: the small copy reports its visible buttons (`Show.report`, message `has`); `unique()` hides the same `data-act` / `data-send` in `.do`, and what the green button does. So a lesson may keep its full `teach.js`.
+- A beat whose `next` is an action `lesson` shows «this lesson is over» and lights the button at the bottom; Enter never changes the lesson.
+- **A new lesson** needs: its id in `LESSONS` and `screensOf` (`state.js`), its name in `LESSON_NAMES` (`names.js`), its beat, notes and controls in `teacher.js`. The family line is taken from the last page only, `site` of a note goes to the guide.
+- **Places for other parts**: `[data-slot="share"]` in the header for the screen button; «راهنما» opens the guide (`src/extra/guide.js`), with the texts to copy and the outside links (`src/panel/guide.js`) at its end.
+- Test: `test/panel.mjs` (with the local relay).
+
+## His computer screen on Yasin's phone (`src/share/`)
+
+The button «صفحه‌ام رو نشون بده» in the teacher window (`[data-slot="share"]`). The phone opens the picture over the lesson by itself and goes back when it ends.
+
+- The way: our own relay, a second pair of sockets on `/screen` in the same room. No direct connection (WebRTC) on purpose: it needs UDP or a paid in-between server, and both are the first things to fail in Iran. Nothing new to sign up for. The relay stores no picture; the newest still image only stays in its memory.
+- `worker.js` takes the pictures (the teacher window is hidden while he shows something else, a worker is not slowed down) and encodes VP9 with a fixed sharpness. `wire.js` has the pieces and `Pace`: the next picture leaves only when the earlier ones have arrived, so a weak line gets fewer pictures, never blurred text or a long queue. When the screen stands still it is sent once more, sharper.
+- `viewer.js`: fingers and buttons to make it bigger. A phone without the decoder gets still images; a line that refuses sockets asks for them by plain requests.
+- No sound (they talk in their call). The teacher needs Chrome or Edge on the computer.
+- **The relay changed too**: to go live, upload `relay/worker.js` as well as the new `PAGE_REF`. With the old relay the button says «خطِ تصویر وصل نشد».
+- Tests: `test/share.test.mjs`, `relay/relay.test.mjs`, `test/share.mjs` (real screen capture over a good, a weak and a filtered line; halves with `ONLY=video` and `ONLY=plain`).
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).
@@ -69,6 +91,12 @@ The third lesson, `state.lesson === 'bits'`; its state is `state.b`, its actions
 - `stage.js` extends the board of bulbs of `src/bits/stage.js` with its own plans (`planOf`) and adds scale, paper, phones, cubes. `pick()` says what a press on the picture does. `card.js` draws the card; the phone shares it, the laptop downloads it.
 - Examples are only things everybody knows (paper, clock, phone), seen from a surprising side. No games or brands he may not know.
 - Tests: `test/num.test.mjs`, `test/num.mjs` (three windows, a real finger, the card; about 1 min), pictures: `test/num-pictures.mjs`.
+
+## The studios (`src/lab/`, `src/lab2/`)
+
+`#lab` is the shelf, `#lab=<id>` one studio. For Yasin alone, between the calls: not mirrored, no state in the lesson, nothing asks the net. `frame.js` is the shared frame (shape of a studio at its top; stars and own work stay in `localStorage`, `labStars()` reads them), `studios.js` the list. Here: `gates` (seven tasks up to an adder and an own alarm), `cpu` (fetch, understand, do; ten boxes he can rewrite), `net` (real backpropagation on taste), `maze` (real Q-learning). `logic.js` and `mind.js` hold what is computed, without drawing.
+
+- Tests: `test/lab.test.mjs`, `test/lab.mjs` (solves every task by hand on phone and laptop, about 40 s), pictures: `test/lab-pictures.mjs`.
 
 ## His own AI (`src/ai/`)
 
@@ -114,4 +142,31 @@ Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, it
 - `paper.js` draws the board, the certificate and the sheet, and saves them as pictures (`data-paper`). `stage.js` is the ring with rope, players and pool.
 - Tests: `test/duel.test.mjs`, `test/duel.mjs` (three windows, a real finger, the link; about 1 min), pictures: `test/duel-pictures.mjs`.
 
-A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).
+## The guide, the second letter, the creativity round (`src/extra/`)
+
+- `guide.js`: where to start and how far to go, for the brother only. In the teacher window («راهنما») and alone behind `#rahnama`. `plan.js` is its data: one row per call (why, closing question, good answer, homework) and the list of what Yasin knows at the end; **a new lesson needs a row there**, rows without a lesson in `LESSONS` stay hidden. Its ticks stay in the browser (`dars-rahnama`). It also holds the steps for Veo in Google Flow with the order and the picture of every scene; prices are Google's of November 2026.
+- `ascii.js`: secret letter, stage 2, behind `#nameh2=1.<base64url of the text>.<name>`; real ASCII bytes, lamp 32 turns A into a. Old links must keep working: the first number is the format. `#nameh2` alone starts with the trick, then writing. Sent by the brother after the numbers lesson.
+- `wild.js`: screen `wild` of the duel, state `d.m`. A mad question, both write in secret, the father gives one to three stars, each a point; two rounds. Nobody's window shows an answer before both are there (tested).
+- Tests: `test/extra.test.mjs`, `test/extra.mjs`.
+
+## Studios B (`src/lab2/`)
+
+Four pages inside the frame of `src/lab/frame.js` (`#lab=draw`, `bot`, `filter`, `game`), for Yasin alone, without the teacher. Each exports `open(box, { sound, made })` and returns a function that stops everything; `made()` (optional) is called when he has really made something: a trained model, a card, a solved job, a won game. Nothing is sent anywhere; drawings, bot, filter and code stay in the browser (`dars-lab2-*`), photos are never kept.
+
+- `draw.js` the model maker: 2 to 5 names, drawn or from the camera, percent live. `net.js` is a real network with back-propagation; the line is its real error, the exam asks only about examples that a second network never saw.
+- `bot.js`, `botmind.js` the chatbot: shields first, then the cards. An answer names the card and the words of the question that stand on it; no invented percent. Without the shield "I do not know" it glues two cards together and says so.
+- `filter.js`, `kernel.js` the 3 x 3 filter with a magnifier that writes the true sum of one dot, and three jobs.
+- `game.js`, `run.js` the game maker: three short games in real JavaScript. Every `let name = value` line is a knob. The code runs in a worker without net and is stopped when a loop never ends; errors come in Persian with their line.
+- Tests: `test/lab2.test.mjs`, `test/lab2.mjs` (phone and laptop, no relay needed, about 20 s, a folder as argument for pictures).
+
+A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `names.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).
+
+## The way (`src/way/`)
+
+`state.lesson === 'way'`, the first page of a call; its state is `state.m`, actions start with `m.`. Three screens: `map` (lands with stops, stars, points), `quiz` (the big quiz), `papers` (certificate from his brother, sheet for school).
+
+- `list.js` is the one list of all lessons and studios: map, stars, quiz and school sheet come from it. `questions.js`: the tasks of the quiz; only lessons he was in are asked, at most 24.
+- `state.g` holds what he reached. It outlives every lesson (`reduce` in `src/state.js`) and is kept in the teacher's browser (`keep.js`, `dars-way`). Studios write their stars into `dars-labs`; a phone brings its own along when the map is open.
+- `paper.js` draws both pages and makes the PDF. They only say what he really finished. The beads around the seal are his first name in UTF-8.
+- `desk.js`: full names and signature stay in `localStorage` of the laptop (`dars-names`). They are never in the state, so they reach neither relay nor phone nor this public repository; `test/way.mjs` checks it.
+- Tests: `test/way.test.mjs`, `test/way.mjs` (three windows, a real finger, both files; about 30 s), pictures: `test/way-pictures.mjs`.

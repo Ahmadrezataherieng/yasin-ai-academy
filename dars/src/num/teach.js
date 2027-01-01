@@ -35,6 +35,6 @@ export function numControls(state) {
     case 'units':
       return (n.u < LAST_UNIT ? act({ type: 'n.up' }, 'بزرگ‌تر', 'main') : '') + (n.u ? act({ type: 'n.down' }, 'کوچیک‌تر') : '');
     default:
-      return n.id === null ? field('n.id', 'عددِ یاسین') : answer(`لامپ‌های ${fa(n.id)}: <b>${list(n.id)}</b>`) + '<button class="main" data-numcard>ذخیره‌ی کارت</button>' + act({ type: 'n.new' }, 'یه عددِ دیگه');
+      return n.id === null ? field('n.id', 'عددِ یاسین') : answer(`لامپ‌های ${fa(n.id)}: <b>${list(n.id)}</b>`) + '<button class="main" data-numcard>ذخیره‌ی کارت</button>' + act({ type: 'n.new' }, 'یه عددِ دیگه') + '<p><a href="#nameh2" target="_blank">نامه‌ی مخفی، مرحله‌ی ۲: برای یاسین یکی بنویس</a></p>';
   }
 }

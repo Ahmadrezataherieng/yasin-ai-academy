@@ -23,7 +23,7 @@ test('the list: every stop has a picture, a short name and a sentence', async ()
   const packed = await readFile(new URL('../src/way/pics.js', import.meta.url), 'utf8');
   assert.equal(new Set(stops.map((x) => x.id)).size, stops.length);
   for (const x of stops) {
-    assert.ok(pics.includes(x.pic) && packed.includes(`./pics/${x.pic}.webp`), x.pic);
+    assert.ok(x.lab || pics.includes(x.pic) && packed.includes(`./pics/${x.pic}.webp`), x.pic);
     assert.ok([...x.t].length <= 16, x.t);
     if (!x.lesson) assert.ok(x.learn.length > 10 && !/[.]$/.test(x.learn), x.id);
   }
@@ -90,14 +90,15 @@ test('the quiz: only known lessons, right at once counts, the best result stays'
 });
 
 test('studios leave their stars', () => {
-  const s = way(m('star', { id: 'box', made: true }));
-  assert.equal(s.g.f.box, undefined); // a lesson earns them by itself
+  const s = way(m('star', { id: 'box', n: 3 }), m('star', { id: 'net', n: 2 }), m('star', { id: 'maze', n: 9 }), m('star', { id: 'net', n: 1 }));
+  assert.deepEqual(s.g.f, { 'lab-net': 3 }); // a lesson earns them by itself, and nothing gets less
+  assert.equal(stops.filter((x) => x.lab).length, 8);
 });
 
 test('his phone: small messages, no turning of pages, no taking stars', () => {
   const s = way(m('load', { g: { f: Object.fromEntries(stops.map((x) => [x.id, 7])), p: Object.fromEntries(stops.map((x) => [x.id, 1023])) } }), go(1), m('start'));
   assert.ok(new TextEncoder().encode(JSON.stringify(forPhones(s))).length < 2500);
-  for (const type of ['m.load', 'm.clear', 'm.star', 'go', 'lesson']) assert.ok(!GUEST_ACTIONS.has(type), type);
+  for (const type of ['m.load', 'm.clear', 'go', 'lesson']) assert.ok(!GUEST_ACTIONS.has(type), type);
   assert.equal(WAY_NOTES.length, WAY_SCREENS.length);
   for (const i of [0, 1, 2]) spoken(way(go(i))), spoken(play(s, go(0), go(i)));
 });

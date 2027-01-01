@@ -78,7 +78,7 @@ assert.deepEqual((await d()).pts, [3, 2]);
 await shot('4-open');
 
 // his own quiz, written on the phone
-await teacher.click('[data-s="3"]');
+await teacher.selectOption('.where', '3');
 const write = async (text, ok) => {
   await phone.fill('[name=q]', text);
   await phone.tap('.ask button');
@@ -91,7 +91,7 @@ await shot('5-asked');
 await show.click('[data-p="d.guess-true"]');
 await until(() => window.dars.hub.state.d.pts[0] === 5);
 await write('گوشیِ من از کامپیوترِ ماه قوی‌تره', true);
-await teacher.click('.do [data-act*="d.guess"]');
+await teacher.frameLocator('iframe').locator('[data-act*="d.guess"]').first().click(); // it is in the small copy, so not below it again
 await until(() => window.dars.hub.state.d.pts[1] === 3);
 await phone.tap('[data-p="d.idea-"]');
 await phone.tap('[data-p="d.truth-true"]');
@@ -104,12 +104,28 @@ await teacher.click('.do [data-quiz]');
 await same(teacher, () => /کپی شد/.test(document.querySelector('.do [data-quiz]')?.textContent));
 assert.equal(await teacher.evaluate(() => navigator.clipboard.readText()), shared);
 
-await teacher.click('[data-s="4"]');
+// the creativity round: nobody sees an answer before both are there
+await teacher.selectOption('.where', '4');
+await phone.fill('[name=q]', 'تخم‌مرغ‌ها خوابن، یواش!');
+await phone.tap('.ask button');
+await until(() => window.dars.hub.state.d.m.x[0]);
+await same(show, () => /نوبتِ توئه/.test(document.querySelector('.panel').textContent));
+for (const page of [show, teacher]) assert.ok(!/تخم/.test(await page.locator('body').innerText()));
+await show.fill('[name=q]', 'باز هم تو؟');
+await show.press('[name=q]', 'Enter');
+await same(phone, () => /باز هم تو/.test(document.querySelector('.panel').textContent));
+await shot('6b-wild');
+await show.click('[data-p="d.judge-03"]');
+await show.click('[data-p="d.judge-11"]');
+await until(() => window.dars.hub.state.d.m.st.join() === '3,1');
+await shot('6c-wild');
+
+await teacher.selectOption('.where', '5');
 await phone.tap('[data-p="d.card-3"]');
 await until(() => window.dars.hub.state.d.c === 3);
 await teacher.click('.do [data-act*="d.star"]:nth-of-type(3)');
 await shot('7-card');
-await teacher.click('[data-s="5"]');
+await teacher.selectOption('.where', '6');
 await green();
 await until(() => window.dars.hub.state.d.won);
 await shot('8-end');

@@ -1,0 +1,72 @@
+// The second secret letter and the guide, with real clicks: node test/extra.mjs [folder for pictures]
+import { createRequire } from 'node:module';
+import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const out = process.argv[2];
+if (out) await mkdir(out, { recursive: true });
+const url = new URL('../index.html', import.meta.url).href;
+const browser = await chromium.launch();
+const errors = [];
+const open = async (hash, size) => {
+  const page = await (await browser.newContext(size)).newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => (navigator.share = async (x) => void (window.shared = x)));
+  await page.goto(url + hash);
+  return page;
+};
+const phone = { viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true };
+const fits = async (page, name) => {
+  const over = await page.evaluate(() => [document.querySelector('#app').scrollWidth - innerWidth, document.querySelector('#app').scrollHeight - innerHeight]);
+  assert.ok(over[0] <= 0, `${name} is too wide`);
+  if (over[1] > 0) console.log(name, 'scrolls', over[1]);
+  if (out) await page.screenshot({ path: `${out}/${name}.png` });
+};
+
+const a = await open('#nameh2', phone);
+await fits(a, 'a1');
+await a.tap('[data-case]');
+assert.match(await a.locator('.big').textContent(), /a = ۹۷/);
+await a.tap('[data-more]');
+assert.match(await a.locator('.big').textContent(), /b = ۹۸/);
+await a.tap('[data-go]');
+await a.tap('[data-send]');
+assert.match(await a.locator('[data-count]').textContent(), /Salam/, 'an empty letter gets an answer');
+await a.fill('[name=text]', 'سلام');
+assert.match(await a.locator('[data-count]').textContent(), /فارسی/);
+await a.fill('[name=text]', 'Hi 2 you');
+await a.fill('[name=from]', 'یاسین');
+await fits(a, 'a2');
+await a.tap('[data-send]');
+const link = await a.waitForFunction(() => window.shared?.url).then((x) => x.jsonValue());
+
+const b = await open('#' + link.split('#')[1], phone);
+await fits(b, 'b1');
+await b.tap('[data-go]');
+await b.tap('[data-ch="A"]');
+await fits(b, 'b2');
+for (const c of 'Hiyou') await b.tap(`[data-ch="${c}"]`);
+assert.match(await b.locator('.message').textContent(), /Hi 2 you/);
+await fits(b, 'b3');
+await b.tap('[data-again]');
+await b.tap('[data-open]');
+await b.tap('[data-write]');
+
+const g = await open('#rahnama', { viewport: { width: 1280, height: 720 }, permissions: ['clipboard-read', 'clipboard-write'] });
+await fits(g, 'g1');
+const first = await g.locator('.now b').textContent();
+await g.click('details[open] [data-done]');
+assert.notEqual(await g.locator('.now b').textContent(), first);
+await g.locator('[data-know]').first().check();
+await g.reload();
+assert.notEqual(await g.locator('.now b').textContent(), first);
+assert.ok(await g.locator('[data-know]').first().isChecked());
+if (out) await g.locator('#app').evaluate((x) => (x.style.cssText = 'position:static;height:auto', document.documentElement.style.cssText = document.body.style.cssText = 'height:auto;overflow:visible')), await g.screenshot({ path: `${out}/g2.png`, fullPage: true });
+await g.locator('details', { has: g.locator('[data-move="0"]') }).locator('summary').click();
+await g.click('[data-move="0"]');
+assert.match(await g.evaluate(() => navigator.clipboard.readText()), /8 seconds/);
+const small = await open('#rahnama', phone);
+await fits(small, 'g3');
+assert.deepEqual(errors, []);
+console.log('RESULT=OK extra');
+await browser.close();

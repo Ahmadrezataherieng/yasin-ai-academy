@@ -55,6 +55,14 @@ await teacher.selectOption('.which', 'way');
 await until(phone, () => document.querySelector('[data-p="stop-ai"] .on'));
 await shot('star');
 
+// he was in a studio alone on his phone: the map brings the stars along
+await phone.evaluate(() => localStorage.setItem('dars-labs', '{"maze":2}'));
+await teacher.selectOption('.which', 'box');
+await teacher.waitForTimeout(3100);
+await teacher.selectOption('.which', 'way');
+await until(teacher, () => window.dars.hub.state.g.f['lab-maze'] === 3);
+await shot('studio');
+
 // quiz, every answer by finger
 await teacher.keyboard.press('ArrowLeft');
 await phone.tap('[data-p="m.start-"]');

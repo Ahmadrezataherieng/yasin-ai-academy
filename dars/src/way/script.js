@@ -10,7 +10,7 @@ function map({ g, m }) {
   const lands = landsOf(LESSONS);
   const sum = total(lands, g);
   const next = nextStop(lands, g);
-  const open = next && (next.lesson ? go(WAY_SCREENS[next.s], `بریم: ${next.t}`) : next.lab ? undefined : { label: `بریم: ${next.t}`, action: { type: 'lesson', id: next.id } });
+  const open = next && (next.lesson ? go(WAY_SCREENS[next.s], `بریم: ${next.t}`) : { label: `بریم: ${next.t}`, action: { type: 'lesson', id: next.id } });
   const there = lands.findIndex((x) => x.stops.includes(next));
   return {
     title: sum.stars ? `تا این‌جا ${fa(sum.stars)} ستاره` : 'نقشه‌ی راه',
