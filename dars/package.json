@@ -1,0 +1,15 @@
+{
+  "name": "yasin-dars",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/state.test.mjs test/time.test.mjs test/bits.test.mjs && node test/browser.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/vazirmatn": "^6.0.2",
+    "@fontsource/lalezar": "^6.0.2",
+    "esbuild": "^0.28.2",
+    "three": "^0.180.0"
+  }
+}

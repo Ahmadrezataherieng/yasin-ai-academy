@@ -1,0 +1,68 @@
+/* The studios. Everything starts with .lab, so nothing here touches a lesson. */
+.lab { --pane: #f0f9ff; --btn: #1f62c4; --hot: #b02a10; --cool: #0b6b63; color: var(--ink); user-select: none; -webkit-user-select: none; }
+.lab.open { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--pane); font-size: 16px; }
+.lab header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--sheet); box-shadow: 0 2px 10px #17233f1a; z-index: 1; }
+.lab header h1 { flex: 1; font: 400 24px/1.3 Lalezar, Vazirmatn; color: var(--hot); text-align: center; white-space: nowrap; }
+.lab header button { min-width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; background: var(--well); color: var(--btn); font-weight: 750; font-size: 15px; }
+.lab header button[data-home] { padding: 0 14px 0 8px; flex-direction: row-reverse; }
+.lab header svg { width: 24px; height: 24px; }
+.lab [data-home] svg { transform: scaleX(-1); order: 1; }
+.lab .mute, .lab .off .wave { display: none; } .lab .off .mute { display: inline; }
+.lab .view { position: relative; min-height: 0; overflow: hidden; }
+.lab .view > :is(svg, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lab .view text { font-family: Vazirmatn, Tahoma, sans-serif; }
+.lab section { background: var(--sheet); border-radius: 22px 22px 0 0; box-shadow: 0 -4px 18px #17233f1f; padding: 12px 16px max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.lab h2 { font: 400 23px/1.35 Lalezar, Vazirmatn; color: var(--hot); }
+.lab .text { line-height: 1.7; font-weight: 550; text-wrap: pretty; }
+.lab .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .lab .tools:empty { display: none; }
+.lab .btn { font-size: 16px; padding: 7px 15px; border-radius: 13px; min-height: 44px; }
+.lab .btn.danger { color: #fff; background: #b3200f; }
+.lab .btn.soft { background: var(--well); color: var(--btn); }
+.lab .btn.on { outline: 3px solid var(--ink); outline-offset: 2px; }
+.lab .btn:disabled { opacity: .45; cursor: default; }
+.lab .answer { min-height: 1.7em; line-height: 1.7; font-weight: 750; color: var(--cool); text-wrap: pretty; } .lab .answer[data-kind="bad"] { color: var(--bad); } .lab .answer[data-kind="good"] { color: #17703a; }
+.lab nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.lab nav > button { min-height: 44px; padding: 6px 15px; border-radius: 13px; background: var(--well); color: var(--btn); font-weight: 750; white-space: nowrap; } .lab nav > button:disabled { visibility: hidden; }
+.lab nav > button.lit { background: #17703a; color: #fff; animation: lit .5s; }
+@keyframes lit { 50% { transform: scale(1.1); } }
+.lab .dots { gap: 0; flex: 1; justify-content: center; min-width: 0; }
+.lab .dots button { flex: 0 1 36px; min-width: 0; height: 44px; display: grid; place-items: center; background: none; }
+.lab .dots .now { background: none; width: auto; }
+.lab .dots svg { width: min(22px, 92%); fill: #c9d6ea; } .lab .dots .star svg { fill: #f0a500; } .lab .dots .now svg { stroke: var(--ink); stroke-width: 2.4; overflow: visible; }
+
+.lab.plain { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) !important; } .lab .box { position: relative; min-height: 0; overflow: auto; }
+
+.lab.shelf { overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 16px 40px; background: radial-gradient(circle at 15% 0, #fff3b8, #0000 45%), radial-gradient(circle at 90% 10%, #ffd9ec, #0000 40%), #e6f6ff; }
+.lab.shelf h1 { font: 400 clamp(38px, 7vw, 64px)/1.2 Lalezar, Vazirmatn; color: var(--hot); }
+.lab.shelf p { font-size: 18px; line-height: 1.8; max-width: 32em; text-align: center; }
+.lab .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; width: min(100%, 1080px); }
+.lab .cards button { display: grid; grid-template-columns: 64px 1fr; gap: 0 14px; align-items: center; text-align: start; background: var(--sheet); border-radius: 20px; padding: 16px; box-shadow: 0 6px 0 #17233f1f; transition: transform .15s; } .lab .cards button:active { transform: translateY(4px); }
+.lab .cards svg { width: 64px; height: 64px; grid-row: 1 / 4; } .lab .cards b { font: 400 23px/1.3 Lalezar, Vazirmatn; } .lab .cards span { font-size: 15px; line-height: 1.6; } .lab .cards i { font-style: normal; font-size: 14px; font-weight: 750; color: #8a5600; }
+
+@media (min-width: 900px) and (min-aspect-ratio: 11/10) {
+  .lab.open { grid-template: auto minmax(0, 1fr) / minmax(330px, 34%) minmax(0, 1fr); font-size: 18px; }
+  .lab.open:not(.plain) header { grid-column: 1 / 3; }
+  .lab .view { grid-area: 2 / 2; }
+  .lab section { grid-area: 2 / 1; border-radius: 0; padding: 26px 24px 20px; gap: 16px; box-shadow: none; overflow: auto; }
+  .lab h2 { font-size: 32px; } .lab nav { margin-top: auto; } .lab .btn { font-size: 18px; }
+}
+@media (max-height: 700px) and (max-width: 899px) { .lab section { gap: 5px; padding-top: 8px; } .lab .text { line-height: 1.55; } }
+
+/* gates and the small computer */
+.lab .press { cursor: pointer; outline: none; } .lab .press:focus-visible { filter: drop-shadow(0 0 4px #12b5a5) drop-shadow(0 0 1px #17233f); }
+.lab .rider[hidden] { display: none; }
+.lab .flow { stroke-dasharray: 5 12; animation: flow .55s linear infinite; } @keyframes flow { to { stroke-dashoffset: -17; } }
+@media (prefers-reduced-motion: reduce) { .lab .rider[hidden] { display: none; }
+.lab .flow { animation-duration: 2.5s; } }
+
+/* network */
+.lab .knob { display: grid; grid-template-columns: 2.6em 1fr 2.8em; gap: 10px; align-items: center; width: 100%; font-weight: 750; } .lab .knob input { width: 100%; height: 44px; margin: 0; accent-color: var(--btn); touch-action: none; } .lab .knob b { text-align: center; font-variant-numeric: tabular-nums; }
+.lab .btn.tasty[class] { background: #a65300; color: #fff; } .lab .btn.yuck[class] { background: #1f62c4; color: #fff; }
+
+/* alone between two calls: over the lesson, with one line on top */
+.alonebox { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #e6f6ff; }
+.alonebox .hint { margin: 0; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: #fff1cf; color: #17233f; font-weight: 700; font-size: 15px; line-height: 1.6; text-align: center; }
+.alonebox.back .hint { background: #c9f5cf; font-size: 20px; }
+.alonebox > div { position: relative; min-height: 0; }
+.lab .cards .shut { opacity: .6; filter: grayscale(.8); cursor: default; }
+.no-call .sos, .no-call .talk.guest { display: none !important; }
