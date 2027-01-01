@@ -9,7 +9,7 @@ test('every page of a lesson with a script has all parts to read aloud', () => {
     const s = reduce(initial(), { type: 'lesson', id });
     assert.deepEqual(Object.keys(pages), [...screensOf(s)], id);
     screensOf(s).forEach((screen, i) => {
-      const row = coachOf({ ...s, s: i }, screen, {});
+      const row = coachOf(reduce(s, { type: 'go', s: i }), screen, {});
       for (const key of ['like', 'do', 'ok', 'no', 'mute', 'then']) assert.ok(typeof row[key] === 'string' && row[key].length > 8 && !/undefined|NaN|null/.test(row[key]), `${id} ${screen} ${key}`);
       assert.ok(row.like.length < 330, `${id} ${screen}: too long to read while talking`);
     });

@@ -7,6 +7,7 @@ const { HEROES, GOODS, BADS, pack, unpack, isPicture } = await import('../src/pc
 const { Game, RULES, ALL, newGame, readSnap, giftCode, readGift, giftLink } = await import('../src/pc/game.js');
 const { pcPanel } = await import('../src/pc/panel.js');
 const { pcControls } = await import('../src/pc/teach.js');
+const { coachOf } = await import('../src/panel/coach/index.js');
 const { pcBeat, PC_NOTES } = await import('../src/pc/script.js');
 
 const c = (type, rest) => ({ type: `c.${type}`, ...rest });
@@ -14,7 +15,7 @@ const go = (name) => ({ type: 'go', s: PC_SCREENS.indexOf(name) });
 const play = (s, ...list) => list.reduce(reduce, s);
 function check(s, flags = { greeted: true }) {
   const b = pcBeat(s, flags);
-  for (const text of [pcPanel(s, { cooked: false }), pcPanel(s, { cooked: true }), pcControls(s, {}), b.title, ...b.say, ...(b.hear ?? []).flat(), b.next?.label ?? '']) assert.ok(typeof text === 'string' && !/undefined|NaN|null<|\[object/.test(text), text);
+  for (const text of [...Object.values(coachOf(s, screensOf(s)[s.s], b)).filter((x) => x !== undefined), pcPanel(s, { cooked: false }), pcPanel(s, { cooked: true }), pcControls(s, {}), b.title, ...b.say, ...(b.hear ?? []).flat(), b.next?.label ?? '']) assert.ok(typeof text === 'string' && !/undefined|NaN|null<|\[object/.test(text), text);
   const bytes = JSON.stringify({ k: 'state', v: 123456789, ver: 1798759761, state: forPhones(s) }).length;
   assert.ok(bytes < 3950, String(bytes));
   return b;
