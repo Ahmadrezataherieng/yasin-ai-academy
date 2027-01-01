@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { initial, reduce, forPhones, GUEST_ACTIONS } from '../src/state.js';
 import { NUM_SCREENS, CHOICES, MARKS, NUM_GUEST, SHELF, caught, fakeOf, glow, metres, toNumber, ways } from '../src/num/state.js';
 import { numBeat, NUM_NOTES } from '../src/num/script.js';
+import { coachOf } from '../src/panel/coach/index.js';
 import { numPanel, height } from '../src/num/panel.js';
 import { numControls } from '../src/num/teach.js';
 
@@ -14,7 +15,7 @@ const go = (name) => ({ type: 'go', s: NUM_SCREENS.indexOf(name) });
 function check(s) {
   const beat = numBeat(s);
   assert.ok(beat.title && beat.say.length);
-  for (const text of [numPanel(s), numControls(s), beat.title, ...beat.say, ...(beat.hear ?? []).flat(), beat.next?.label ?? '']) assert.ok(typeof text === 'string' && !/undefined|NaN|\[object|null/.test(text), text);
+  for (const text of [...Object.values(coachOf(s, NUM_SCREENS[s.s], beat)).filter((x) => x !== undefined), numPanel(s), numControls(s), beat.title, ...beat.say, ...(beat.hear ?? []).flat(), beat.next?.label ?? '']) assert.ok(typeof text === 'string' && !/undefined|NaN|\[object|null/.test(text), text);
   assert.ok(JSON.stringify({ k: 'state', v: 999999999, ver: 1799999999, state: forPhones(s) }).length < 3950);
   return beat;
 }
@@ -34,7 +35,7 @@ test('the green button leads through the whole lesson, without a dead end', () =
   }
   assert.equal(screens.size, NUM_SCREENS.length);
   assert.equal(NUM_NOTES.length, NUM_SCREENS.length);
-  assert.ok(beat.next.action.id === 'see' && s.n.id !== null, 'it ends with his card and leads on');
+  assert.ok(beat.next.action.id === 'ai' && s.n.id !== null, 'it ends with his card and leads on');
 });
 
 test('every button that is shown does something', () => {
