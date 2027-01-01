@@ -67,6 +67,7 @@ function phone(room) {
   };
   link.on('line', (how) => {
     bar.hidden = how === 'live' && !!link.state;
+    root.classList.toggle('cut', how === 'lost'); // no sign without a line, see call/sign.js
     bar.textContent = how === 'lost' ? 'اینترنت قطع شد. خودم دوباره وصل می‌شم…' : how === 'slow' ? 'خط یدکی: یه کم دیرتر می‌رسه' : '';
     if (how === 'live') wait();
   });

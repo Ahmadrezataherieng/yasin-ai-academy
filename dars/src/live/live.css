@@ -29,3 +29,5 @@ body:has(.sos p:not([hidden])) .live-call.guest p { bottom: calc(max(5px, env(sa
 .live-call.host .ring-him { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px; border-radius: 99px; background: #1f6f3e; color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; }
 .live-call.host .ring-him i { width: 18px; height: 18px; }
 .live-call.host p { position: absolute; z-index: 10; top: 52px; left: 0; width: max-content; max-width: 420px; }
+/* Both buttons and the sign fit beside the curtain and «may touch» on a laptop without a second line. */
+.teacher .voices { gap: 6px; } .teacher .voices :is(.ring-him, .speak) { padding-inline: 11px; font-size: 15.5px; gap: 5px; } .teacher .gate > button { padding-inline: 9px; font-size: 15px; } .teacher .gate > button span { font-size: 13px; } .teacher .gate .mark { min-width: 76px; padding: 0 5px; }

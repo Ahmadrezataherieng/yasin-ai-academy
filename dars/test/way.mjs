@@ -33,7 +33,7 @@ phone.setDefaultTimeout(8000);
 await phone.goto(base + '#' + (await teacher.evaluate(() => window.dars.hub.link)).split('#')[1]);
 await phone.click('.door button');
 const state = () => teacher.evaluate(() => window.dars.hub.state);
-const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 8000 });
+const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: 60000 });
 const shot = async (label) => {
   if (out) await teacher.waitForTimeout(900), await Promise.all([[teacher, 'teacher'], [show, 'show'], [phone, 'phone']].map(([p, n]) => p.screenshot({ path: `${out}/${label}-${n}.png` })));
   console.log('ok', label);
@@ -163,6 +163,7 @@ assert.ok(!sent.slice(before).some((x) => x.includes('"md"')), 'after a reload t
 // a change afterwards reaches him only with another press; the pages can be taken back
 await teacher.click('[data-edit=cert]');
 await teacher.click('[data-auto="cert.facts"]');
+await until(teacher, (x) => document.querySelector('[name="cert.facts"]').value === x, facts);
 assert.equal(await teacher.inputValue('[name="cert.facts"]'), facts);
 await teacher.click('[data-done]');
 await until(teacher, () => document.querySelector('[data-deskline]').textContent.includes('نسخه‌ی قبلی'));

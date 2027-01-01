@@ -13,6 +13,7 @@ import { initialPaint } from './paint/state.js';
 import { keepDuel } from './duel/state.js';
 import { initialTime } from './time/state.js';
 import { answerOf, noCalls, seeCalls, takeCall } from './call/inbox.js';
+import { Watch } from './call/watch.js';
 import { Collector, dropBlob, forPhone, loadBlob, newId, saveBlob, sendPieces } from './media.js';
 
 const isPaper = (state, id) => Object.values(state?.m?.give ?? {}).includes(id);
@@ -134,6 +135,7 @@ export class Hub extends Emitter {
     this.windows = new Map(); // window -> 'show' | 'preview'
     this.state = this.restore();
     this.calls = this.waiting();
+    this.watch = new Watch();
     this.v = Date.now() % 1e9;
     this.sent = new Map();
     this.shelf = new Map(); // pictures and voices, name -> blob
@@ -173,9 +175,21 @@ export class Hub extends Emitter {
   seen() {
     this.call(seeCalls(this.calls));
   }
+  /** What keeps Yasin from seeing this page, or null. See call/watch.js. */
+  lost() {
+    const { line, watch } = this;
+    if (!line || line.stopped) return null; // another teacher window leads
+    const now = Date.now();
+    watch.online(line.ws.readyState === 1 && navigator.onLine !== false && now - line.heard < 18000, now);
+    return watch.look(now);
+  }
+  leave(kind) {
+    if (kind === 'gone') this.watch.forget(); // one that is only dark comes back and is the same
+  }
 
   async goOnline() {
     const { key, room } = await teacherKey();
+    this.room = room;
     this.link = `${HOME}/?v=${MINE.toString(36)}#y=${room}${local ? `&relay=${local}` : ''}`;
     this.emit('link', this.link);
     this.line = new Line(`room=${room}&key=${key}`);
@@ -189,9 +203,11 @@ export class Hub extends Emitter {
       if (code === 4001) this.emit('replaced');
     });
     this.line.on('message', (m) => {
+      if (m?.k === 'guests') this.watch.count(m.n, Date.now());
+      else if (m && m.k !== 'host') this.watch.heard(m, Date.now());
       if (m?.k === 'guests') this.emit('guests', m.n);
       else if (m?.k === 'voice') this.emit('voice', m); // see voice/
-      else if (m?.k === 'seen') this.newer(m.ver), this.emit('can', m.can), this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
+      else if (m?.k === 'seen') this.newer(m.ver), this.emit('can', m.can), m.v !== -1 && this.emit('delay', this.sent.has(m.v) ? performance.now() - this.sent.get(m.v) : null);
       else if (m?.k === 'point' && m.want) this.serve(m.want);
       else if (m?.k === 'point' && m.got) this.emit('got', m.got);
       else if (m?.k === 'point' && m.md) this.receive(m);
@@ -307,7 +323,8 @@ export class Hub extends Emitter {
     const message = { k: 'state', v: this.v, ver: MINE, state: forPhones(this.state) };
     const help = answerOf(this.calls);
     // the relay hangs up at 4000 letters: a very full page goes without the answer
-    this.line.send(help && JSON.stringify(message).length < 3800 ? { ...message, help } : message);
+    const sent = this.line.send(help && JSON.stringify(message).length < 3800 ? { ...message, help } : message);
+    if (sent) this.watch.shared(this.v, `${this.state.lesson} ${this.state.s}`, Date.now());
   }
 
   point(m, from) {
@@ -357,6 +374,17 @@ export class WindowFollower extends Emitter {
   }
 }
 
+/** The same phone is the same after a reload, or it would look like one that left and another one that came. */
+function myId() {
+  const id = Math.random().toString(36).slice(2, 12).padEnd(4, '0');
+  try {
+    if (!localStorage.getItem('dars-me')) localStorage.setItem('dars-me', id);
+    return localStorage.getItem('dars-me');
+  } catch {
+    return id;
+  }
+}
+
 /** Yasin's phone. Uses the live line, and asks again and again if that is blocked. */
 export class PhoneFollower extends Emitter {
   constructor(room) {
@@ -366,7 +394,11 @@ export class PhoneFollower extends Emitter {
     this.waiting = new Map();
     this.inbox = new Collector();
     setInterval(() => this.askMedia(), 2500);
-    this.me = Math.random().toString(36).slice(2, 12).padEnd(4, '0');
+    this.me = myId();
+    this.taps = 0;
+    addEventListener('pointerdown', () => this.taps++, true);
+    setInterval(() => this.beat(), 5000);
+    document.addEventListener('visibilitychange', () => this.beat());
     this.line = new Line(`room=${room}&id=${this.me}`);
     this.line.on('open', () => {
       clearInterval(this.poll);
@@ -383,6 +415,14 @@ export class PhoneFollower extends Emitter {
     addEventListener('online', () => this.line.wake());
     addEventListener('pageshow', () => this.line.wake());
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.line.wake());
+  }
+  /** What this phone shows. v: the page that has just come, or -1 for «I am still here». */
+  sign(v = -1) {
+    const { state } = this;
+    return { k: 'seen', v, ver: MINE, id: this.me, have: this.v, can: CAN, page: `${state.lesson} ${state.s}`, taps: this.taps, vis: document.visibilityState === 'visible', slow: !!this.poll };
+  }
+  beat() {
+    if (this.state && !this.bag?.length) this.tell(this.sign());
   }
   askAgain() {
     if (this.poll) return;
@@ -436,7 +476,7 @@ export class PhoneFollower extends Emitter {
       this.v = m.v;
       if (m.help) this.emit('help', m.help);
       this.emit('state', (this.state = m.state));
-      this.tell({ k: 'seen', v: m.v, ver: MINE, can: CAN });
+      this.tell(this.sign(m.v));
     }
     if (m?.k === 'point' && m.md) {
       const done = !this.shelf.has(m.md) && this.inbox.take(m);

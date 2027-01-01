@@ -44,6 +44,7 @@ import { wayPanel } from './way/panel.js';
 import { FILES, drawPage, pageJpeg, pagePdf } from './way/paper.js';
 import { names } from './way/desk.js';
 import { timePanel } from './time/panel.js';
+import { signOf } from './call/sign.js';
 import { filmSound, Recorder } from './time/film.js';
 import { TIME_SCREENS } from './time/state.js';
 
@@ -782,6 +783,7 @@ export class Show {
     this.root.classList.toggle('dark', state.lesson === 'box' && this.screen === 'power' && !state.c.on);
     this.root.classList.toggle('mine', !!state.turn);
     this.$('.page b').textContent = `${fa(state.s + 1)} از ${fa(screensOf(state).length)}`;
+    if (this.role === 'phone') this.$('.page b').prepend(Object.assign(document.createElement('i'), { className: 'mark', textContent: signOf(this.link.room, state)[0] }));
     const pc = state.lesson === 'box' ? state.c : null;
     for (const tag of this.tagList) tag.hidden = !pc || pc.in.includes(tag.dataset.id);
     this.tags.hidden = this.screen !== 'build';
