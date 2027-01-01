@@ -1,7 +1,6 @@
-// Pictures drawn in code: the five riddles against the rules, the robot's
-// face, small paper cards with the real drawings.
+// Pictures drawn in code: the powers, the robot's face, lines of light.
 import * as THREE from 'three';
-import { SIDE, drawing } from './mind.js';
+import { SIDE } from './mind.js';
 
 const INK = '#2a2320';
 const PAPER = '#fbf6ea';
@@ -14,10 +13,10 @@ export function texture(c) {
   return map;
 }
 
-/** 28 x 28 dots as a soft pen drawing. */
+/** 28 x 28 dots as a line of light on dark glass. */
 const tiny = canvas(SIDE);
 const soft = canvas(1);
-export function pen(g, rows, x, y, size) {
+export function glowPen(g, rows, x, y, size, color = '#fff6e4') {
   const small = tiny.getContext('2d', { willReadFrequently: true });
   const dots = small.createImageData(SIDE, SIDE);
   for (let i = 0; i < SIDE * SIDE; i++) dots.data[i * 4 + 3] = (rows[Math.floor(i / SIDE)] >> (SIDE - 1 - (i % SIDE))) & 1 ? 255 : 0;
@@ -27,28 +26,29 @@ export function pen(g, rows, x, y, size) {
   s.clearRect(0, 0, size, size);
   s.imageSmoothingEnabled = true;
   s.imageSmoothingQuality = 'high';
+  const blur = size / 52;
+  if ('filter' in s) s.filter = `blur(${blur}px)`; // rounder corners where the browser can
   s.drawImage(tiny, 0, 0, size, size);
+  if ('filter' in s) s.filter = 'none';
   const img = s.getImageData(0, 0, size, size);
+  const [r0, g0, b0] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
   for (let i = 0; i < img.data.length; i += 4) {
-    const v = Math.max(0, Math.min(1, (img.data[i + 3] / 255 - 0.32) * 3.4));
-    img.data[i] = 42; img.data[i + 1] = 35; img.data[i + 2] = 60;
+    const v = Math.max(0, Math.min(1, (img.data[i + 3] / 255 - 0.3) * 4));
+    const core = Math.max(0, Math.min(1, (img.data[i + 3] / 255 - 0.55) * 2.2)) * 0.75; // white hot in the middle
+    img.data[i] = r0 + (255 - r0) * core; img.data[i + 1] = g0 + (255 - g0) * core; img.data[i + 2] = b0 + (255 - b0) * core;
     img.data[i + 3] = v * 255;
   }
   s.putImageData(img, 0, 0);
+  g.save();
+  g.shadowColor = color;
+  g.shadowBlur = size / 14;
   g.drawImage(soft, x, y);
+  g.shadowBlur = size / 40;
+  g.drawImage(soft, x, y);
+  g.restore();
 }
 
-/** All small cards in one picture, `n` x `n` cells. */
-export function sheet(ids, n, cell = 100) {
-  const c = canvas(n * cell);
-  const g = c.getContext('2d');
-  g.fillStyle = PAPER;
-  g.fillRect(0, 0, c.width, c.height);
-  ids.forEach((id, i) => pen(g, drawing(id), (i % n) * cell + cell * 0.09, Math.floor(i / n) * cell + cell * 0.09, Math.round(cell * 0.82)));
-  return texture(c);
-}
-
-// ---- the five big pictures ----
+// ---- drawing in code ----
 export function brush(g) {
   g.lineJoin = g.lineCap = 'round';
   g.strokeStyle = INK;
@@ -78,142 +78,71 @@ export function brush(g) {
   return { shape, oval, poly, path, curve, eye };
 }
 
-const PICTURES = {
-  table(g) {
-    const { poly, oval, curve, shape } = brush(g);
-    for (const x of [120, 370]) poly('#8a5630', [[x, 250], [x + 30, 250], [x + 24, 440], [x + 6, 440]]);
-    for (const x of [70, 420]) poly('#a86a3b', [[x, 262], [x + 34, 262], [x + 27, 470], [x + 7, 470]]);
-    poly('#c98a52', [[110, 190], [410, 190], [480, 262], [40, 262]]);
-    poly('#a86a3b', [[40, 262], [480, 262], [480, 288], [40, 288]]);
-    // a glass of tea
-    oval('#f7f1e4', 262, 226, 62, 15);
-    shape('#c4541f', () => (g.moveTo(228, 132), g.quadraticCurveTo(246, 180, 234, 222), g.lineTo(290, 222), g.quadraticCurveTo(278, 180, 296, 132), g.closePath()));
-    oval('#e07a3a', 262, 132, 34, 9);
-    curve(245, 108, 230, 90, 246, 70, 6);
-    curve(275, 108, 260, 86, 277, 62, 6);
+// ---- the six powers ----
+const ICONS = {
+  fire(g) {
+    const { shape } = brush(g);
+    shape('#ff5a1f', () => (g.moveTo(262, 40), g.bezierCurveTo(300, 150, 420, 210, 400, 340), g.bezierCurveTo(390, 440, 320, 480, 256, 480), g.bezierCurveTo(180, 480, 108, 430, 112, 330), g.bezierCurveTo(114, 260, 160, 230, 176, 160), g.bezierCurveTo(210, 190, 222, 220, 222, 250), g.bezierCurveTo(262, 190, 280, 120, 262, 40)), false);
+    shape('#ffc53d', () => (g.moveTo(262, 230), g.bezierCurveTo(286, 300, 342, 320, 334, 390), g.bezierCurveTo(326, 446, 290, 466, 256, 466), g.bezierCurveTo(214, 466, 178, 440, 182, 384), g.bezierCurveTo(186, 336, 240, 310, 262, 230)), false);
   },
-  grandpa(g) {
-    const { oval, curve, shape, eye } = brush(g);
-    shape('#3c6e8f', () => (g.moveTo(70, 500), g.quadraticCurveTo(90, 385, 256, 385), g.quadraticCurveTo(422, 385, 442, 500)));
-    oval('#e8b48c', 122, 250, 30, 42);
-    oval('#e8b48c', 390, 250, 30, 42);
-    oval('#f1c39c', 256, 240, 130, 158);
-    shape('#eeeae2', () => (g.moveTo(126, 200), g.quadraticCurveTo(100, 250, 134, 290), g.quadraticCurveTo(150, 240, 150, 180), g.closePath()));
-    shape('#eeeae2', () => (g.moveTo(386, 200), g.quadraticCurveTo(412, 250, 378, 290), g.quadraticCurveTo(362, 240, 362, 180), g.closePath()));
-    curve(186, 138, 256, 120, 326, 138, 5);
-    curve(196, 162, 256, 148, 316, 162, 5);
-    eye(206, 232);
-    eye(306, 232);
-    g.lineWidth = 7;
-    oval(null, 206, 232, 42, 38);
-    oval(null, 306, 232, 42, 38);
-    curve(248, 226, 256, 218, 264, 226, 7);
-    oval('#e8a77d', 256, 276, 26, 22);
-    shape('#f4f1ea', () => (g.moveTo(256, 296), g.bezierCurveTo(210, 276, 160, 300, 116, 270), g.bezierCurveTo(130, 350, 220, 360, 256, 322), g.bezierCurveTo(292, 360, 382, 350, 396, 270), g.bezierCurveTo(352, 300, 302, 276, 256, 296)));
-    curve(226, 356, 256, 376, 286, 356, 7);
+  bolt(g) {
+    brush(g).poly('#ffe04d', [[300, 30], [120, 290], [240, 290], [190, 482], [400, 200], [272, 200], [340, 30]], false);
   },
-  bat(g) {
-    const { oval, poly, shape, eye } = brush(g);
-    oval('#f6d977', 400, 90, 52, 52, 0, false);
-    for (const m of [1, -1]) {
-      const X = (x) => 256 + m * x;
-      shape('#5a4b7c', () => (g.moveTo(X(40), 230), g.quadraticCurveTo(X(120), 130, X(236), 150), g.quadraticCurveTo(X(212), 220, X(226), 300), g.quadraticCurveTo(X(170), 262, X(140), 322), g.quadraticCurveTo(X(100), 280, X(46), 340), g.closePath()));
-      poly('#7a68a3', [[X(28), 170], [X(82), 70], [X(92), 196]]);
+  ice(g) {
+    g.strokeStyle = '#8fe6ff';
+    g.lineWidth = 30;
+    for (let i = 0; i < 6; i++) {
+      g.save();
+      g.translate(256, 256);
+      g.rotate((i * Math.PI) / 3);
+      g.beginPath();
+      g.moveTo(0, 0), g.lineTo(0, -212), g.moveTo(-56, -178), g.lineTo(0, -122), g.lineTo(56, -178);
+      g.stroke();
+      g.restore();
     }
-    oval('#7a68a3', 256, 262, 92, 112);
-    oval('#a898cc', 256, 306, 54, 58, 0, false);
-    eye(224, 232, 17);
-    eye(288, 232, 17);
-    oval(INK, 256, 262, 9, 7, 0, false);
-    shape('#a33a3a', () => (g.moveTo(220, 278), g.quadraticCurveTo(256, 322, 292, 278), g.closePath()));
-    poly('#fff', [[236, 284], [250, 286], [243, 304]], false);
-    poly('#fff', [[262, 286], [276, 284], [269, 304]], false);
   },
-  fox(g) {
-    const { oval, poly, shape, eye, path } = brush(g);
-    shape('#e2752b', () => (g.moveTo(350, 400), g.bezierCurveTo(500, 420, 500, 250, 432, 210), g.bezierCurveTo(440, 290, 390, 330, 340, 340), g.closePath()));
-    shape('#fff6e6', () => (g.moveTo(432, 210), g.bezierCurveTo(480, 240, 488, 290, 470, 316), g.quadraticCurveTo(440, 290, 436, 262), g.closePath()));
-    oval('#e2752b', 256, 380, 104, 86);
-    for (const x of [180, 226, 286, 332]) shape('#3b2a22', () => g.roundRect(x - 17, 410, 34, 74, 14));
-    oval('#fff6e6', 256, 386, 50, 56, 0, false);
-    for (const m of [1, -1]) {
-      const X = (x) => 256 + m * x;
-      poly('#e2752b', [[X(40), 120], [X(118), 22], [X(136), 176]]);
-      poly('#3b2a22', [[X(76), 108], [X(108), 58], [X(118), 140]], false);
+  wind(g) {
+    g.strokeStyle = '#a9f5c4';
+    g.lineWidth = 38;
+    for (const [y, x, r, up] of [[190, 300, 66, 1], [270, 380, 60, 1], [350, 270, 54, -1]]) {
+      g.beginPath();
+      g.moveTo(50 + Math.abs(270 - y) * 0.4, y);
+      g.lineTo(x, y);
+      if (up > 0) g.arc(x, y - r, r, Math.PI / 2, -Math.PI * 0.85, true);
+      else g.arc(x, y + r, r, -Math.PI / 2, Math.PI * 0.85);
+      g.stroke();
     }
-    shape('#e2752b', () => (g.moveTo(256, 320), g.quadraticCurveTo(120, 262, 122, 160), g.quadraticCurveTo(256, 60, 390, 160), g.quadraticCurveTo(392, 262, 256, 320)));
-    shape('#fff6e6', () => (g.moveTo(256, 318), g.quadraticCurveTo(150, 270, 130, 206), g.quadraticCurveTo(220, 200, 256, 268), g.quadraticCurveTo(292, 200, 382, 206), g.quadraticCurveTo(362, 270, 256, 318)), false);
-    shape(null, () => (g.moveTo(256, 320), g.quadraticCurveTo(120, 262, 122, 160), g.quadraticCurveTo(256, 60, 390, 160), g.quadraticCurveTo(392, 262, 256, 320)));
-    eye(206, 194, 15);
-    eye(306, 194, 15);
-    oval(INK, 256, 306, 20, 15, 0, false);
-    for (const m of [1, -1]) for (const y of [-14, 0, 14]) path([[256 + m * 44, 282 + y * 0.4], [256 + m * 158, 276 + y * 1.7]], 5);
   },
-  loaf(g) {
-    const { oval, poly, shape, curve, path } = brush(g);
-    oval('#c94f4f', 256, 420, 212, 56);
-    oval('#e07a6c', 256, 404, 186, 40, 0, false);
-    // a cat asleep on its paws: no legs to be seen
-    shape('#e9a14a', () => (g.moveTo(80, 400), g.bezierCurveTo(60, 220, 250, 180, 370, 230), g.bezierCurveTo(460, 270, 460, 370, 430, 404), g.closePath()));
-    for (const x of [300, 340, 380]) curve(x, 226 + (x - 300) * 0.3, x - 8, 262, x + 6, 290, 13);
-    shape('#e9a14a', () => (g.moveTo(420, 400), g.bezierCurveTo(330, 440, 240, 430, 214, 396), g.bezierCurveTo(280, 404, 350, 380, 396, 350)));
-    // ears folded flat
-    poly('#e9a14a', [[92, 262], [60, 238], [140, 232]]);
-    poly('#e9a14a', [[204, 236], [276, 226], [252, 272]]);
-    oval('#f0b263', 168, 312, 102, 84);
-    curve(110, 306, 128, 324, 146, 306, 8);
-    curve(190, 306, 208, 324, 226, 306, 8);
-    poly('#d9707a', [[158, 330], [178, 330], [168, 342]]);
-    curve(168, 344, 156, 358, 144, 348, 6);
-    curve(168, 344, 180, 358, 192, 348, 6);
-    g.fillStyle = INK;
-    for (const [x, y, s] of [[300, 170, 44], [350, 122, 58], [414, 66, 74]]) {
-      path([[x, y], [x + s * 0.6, y], [x, y + s * 0.6], [x + s * 0.6, y + s * 0.6]], s / 8);
+  light(g) {
+    const { oval } = brush(g);
+    g.strokeStyle = '#ffe9a0';
+    g.lineWidth = 34;
+    for (let i = 0; i < 8; i++) {
+      const [c, s] = [Math.cos(i * 0.7854), Math.sin(i * 0.7854)];
+      g.beginPath(), g.moveTo(256 + c * 152, 256 + s * 152), g.lineTo(256 + c * 216, 256 + s * 216), g.stroke();
     }
+    oval('#fff3c4', 256, 256, 104, 104, 0, false);
+  },
+  rock(g) {
+    const { poly } = brush(g);
+    poly('#b98a62', [[90, 400], [60, 270], [150, 130], [300, 86], [430, 190], [456, 340], [380, 430], [200, 450]], false);
+    poly('#dcb186', [[150, 130], [300, 86], [330, 200], [200, 262]], false);
+    poly('#96693f', [[330, 200], [430, 190], [456, 340], [380, 430], [310, 330]], false);
+  },
+  none(g) {
+    g.strokeStyle = '#cfc9e2';
+    g.lineWidth = 46;
+    g.beginPath(), g.arc(256, 256, 176, 0, 7), g.moveTo(132, 132), g.lineTo(380, 380), g.stroke();
   },
 };
-
-/** One big card: picture, and the robot's red stamp. */
-export function poster(name, stamp) {
-  const c = canvas(640, 760);
+/** A power as a picture with a soft light around it. */
+export function icon(id, size = 256) {
+  const c = canvas(size);
   const g = c.getContext('2d');
-  g.fillStyle = PAPER;
-  g.fillRect(0, 0, 640, 760);
-  g.save();
-  g.translate(38, 20);
-  g.scale(1.1, 1.1);
-  PICTURES[name](g);
-  g.restore();
-  g.save();
-  g.translate(320, 664);
-  g.rotate(-0.05);
-  g.strokeStyle = g.fillStyle = '#c4321f';
-  g.lineWidth = 10;
-  g.beginPath();
-  g.roundRect(-250, -62, 500, 124, 20);
-  g.stroke();
-  g.font = '400 92px Lalezar, Vazirmatn, Tahoma';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.direction = 'rtl';
-  g.fillText(stamp, 0, 8, 460);
-  g.restore();
-  return texture(c);
-}
-
-export function back() {
-  const c = canvas(640, 760);
-  const g = c.getContext('2d');
-  g.fillStyle = '#17605a';
-  g.fillRect(0, 0, 640, 760);
-  g.strokeStyle = '#ffc04d';
-  g.lineWidth = 12;
-  g.strokeRect(34, 34, 572, 692);
-  g.fillStyle = '#ffc04d';
-  g.font = '400 470px Lalezar, Vazirmatn, Tahoma';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText('؟', 320, 410);
+  g.scale(size / 512, size / 512);
+  g.translate(51, 51);
+  g.scale(0.8, 0.8);
+  ICONS[id](g);
   return texture(c);
 }
 
@@ -234,25 +163,6 @@ export function strip(text, { ink = INK, paper = PAPER, w = 512, h = 128, size =
   g.direction = 'rtl';
   g.fillText(text, w / 2, h * 0.55, w - 36);
   return texture(c);
-}
-
-export function cork() {
-  const c = canvas(512);
-  const g = c.getContext('2d');
-  g.fillStyle = '#b07f4e';
-  g.fillRect(0, 0, 512, 512);
-  let x = 9;
-  const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 5200; i++) {
-    g.fillStyle = ['#8f6237', '#c99a66', '#a4713f', '#dcb27e', '#7a5029'][Math.floor(rnd() * 5)];
-    g.globalAlpha = 0.25 + rnd() * 0.45;
-    g.beginPath();
-    g.ellipse(rnd() * 512, rnd() * 512, 1 + rnd() * 5, 1 + rnd() * 3, rnd() * 3, 0, 7);
-    g.fill();
-  }
-  const map = texture(c);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  return map;
 }
 
 /** The robot's face on its little screen. */

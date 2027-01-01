@@ -1,95 +1,115 @@
-// The words beside the wall, for every state of "how a machine learns".
-import { AI_SCREENS, KINDS, RULES, SAMPLES, labelsOf, nameOf, finished, isEmpty } from './state.js';
-import { MINE, AMOUNTS, EXAM, brain, guess, heaps, kicks, prizeFor } from './mind.js';
+// The words beside the glass, for every state of "his own AI". The comment at
+// the start names the moment: only a new moment moves the words (show.js).
+import { AI_SCREENS, ROUND, brainOf, hungry, kindName, nameOf, needOf, sayOf } from './state.js';
+import { KNOBS, NONE, SMALL, SIDE, dotAt, isEmpty, unpack } from './mind.js';
+import { POWERS } from './signs.js';
 import { fa, esc } from '../util.js';
 
 const btn = (action, text, kind = '', key = '') =>
   `<button class="btn ${kind}" data-p="${action.type}-${key || (action.i ?? action.id ?? '')}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 const row = (...x) => `<div class="row">${x.join('')}</div>`;
-const meter = (part, text) => `<div class="meter"><i style="width:${Math.round(part * 100)}%"></i><b>${text}</b></div>`;
+export const colorOf = (a, k) => (k === NONE ? '#b9b4cc' : POWERS[a.sp[k]]?.color ?? '#fff6e4');
+const tint = (a, k) => `<b style="color:${colorOf(a, k)}">${kindName(a, k)}</b>`;
 
-export const MISSION = 'توی خونه یا گوشی یه هوش مصنوعی پیدا کن و بگو از کدوم راه یاد گرفته.';
-
-const PUZZLES = [
-  ['چی چهار تا پا داره، ولی گربه نیست؟', 'میز؟!', 'چهار تا پا داره دیگه! پس به قانونِ ما، گربه‌ست.'],
-  ['کی سبیل داره، ولی گربه نیست؟', 'بابابزرگ؟!', 'سبیل داره! حالا باید براش غذای گربه بخریم.'],
-  ['کی گوشِ تیز داره، ولی گربه نیست؟', 'خفاش!', 'گوشش از گربه هم تیزتره.'],
-  ['باشه، هر سه تا با هم! حالا دیگه درسته؟', 'روباه!', 'پا داره، سبیل داره، گوش تیز هم داره. ولی گربه نیست.'],
-  ['خب این یکی چی؟', 'گربه‌ی خوابالو', 'پاش معلوم نیست، گوشش خوابیده. قانون می‌گه گربه نیست. ولی هست!'],
-];
-
-function rule(a) {
-  const nm = esc(nameOf(a));
-  if (a.k >= RULES) return `<h1>گربه توی قانون جا نمی‌شه</h1><p>پس به‌جای قانون، بهش <b class="hot">نمونه</b> نشون می‌دیم و می‌ذاریم خودش راهش رو پیدا کنه.</p><p class="hint">به این می‌گن یادگیری ماشین. هوش مصنوعیِ امروز همینه.</p>`;
-  const [q, name, text] = PUZZLES[a.k];
-  if (!a.open) return `<h1>${q}</h1>${a.k ? '' : `<p>به ${nm} یه قانون یاد دادیم: «هر چی چهار تا پا داره، گربه‌ست.»</p>`}${row(btn({ type: 'a.rule' }, 'برگردون!', 'main'))}`;
-  return `<h1>${name}</h1><p>${text}</p>${row(btn({ type: 'a.rule' }, a.k === RULES - 1 ? 'پس چی‌کار کنیم؟' : 'یه قانون دیگه', 'main'))}`;
-}
-
-const STAGES = ['هیچی یاد نگرفته', 'فقط ۶ تای تو', '۶۰ تا نقاشی', '۵۴۰ تا نقاشی'];
-function teach(a) {
-  const nm = esc(nameOf(a));
-  const i = a.lab.length;
-  if (i < MINE.length) return `<h1>این چیه؟</h1><p>${i ? `${nm} هر چی تو بگی باور می‌کنه.` : `تو معلمی! ${nm} هنوز نمی‌دونه گربه چیه. این‌ها نقاشیِ آدم‌های واقعیه.`}</p>${row(...KINDS.map((name, kind) => btn({ type: 'a.label', i, kind }, name, 'main', `k${kind}`)))}<p class="hint">${fa(i + 1)} از ${fa(MINE.length)}</p>`;
-  if (a.n < 0) return `<h1>دمت گرم، آقا معلم!</h1><p>اول ببینیم ${nm} قبل از یاد گرفتن چند می‌شه. ${fa(EXAM.length)} تا نقاشی که تا حالا ندیده.</p>${row(btn({ type: 'a.train' }, 'امتحان بگیر', 'main'))}`;
-  const { right } = brain(AMOUNTS[a.n], labelsOf(a), a.prank);
-  const mark = meter(right / EXAM.length, `${fa(right)} از ${fa(EXAM.length)}`);
-  if (a.prank) return `<h1>یکی اسم‌ها رو قاطی کرده!</h1>${mark}<p>به گربه گفتن ماهی، به ماهی گفتن گربه. ${nm} همون رو یاد گرفته، تازه خیلی هم مطمئنه.</p>${row(btn({ type: 'a.prank' }, 'درستش کن', 'main'))}`;
-  const next = ['حالا یاد بگیر: ۶ تا', 'حالا ۶۰ تا', 'حالا ۵۴۰ تا'][a.n];
-  const text = ['شانسی یه چیزی می‌گه، مثل وقتی درس نخوندی.', 'با همون شش تای تو!', 'بچه‌های دیگه هم اسم گذاشتن. سوزنِ قرمز یعنی اشتباه.', 'هیچ‌کدوم از این‌ها رو قبلاً ندیده بود.'][a.n];
-  return `<h1>${STAGES[a.n]}</h1>${mark}<p>${text}</p>${row(next ? btn({ type: 'a.train' }, next, 'main') : btn({ type: 'a.prank' }, 'شیطونی: اسم‌ها رو قاطی کن'))}`;
-}
-
-function alone(a) {
-  const nm = esc(nameOf(a));
-  if (a.w < 0) return `<h1>این بار هیچ‌کس اسم‌ها رو نمی‌گه!</h1><p>${fa(27)} تا نقاشی، بدون اسم. ${nm} نمی‌دونه گربه چیه، ماهی چیه. به نظرت می‌تونه مرتبشون کنه؟</p>${row(btn({ type: 'a.round' }, 'اندازه بگیر', 'main'))}`;
-  if (a.w === 0) return `<h1>فقط دو تا اندازه</h1><p>${nm} از هر نقاشی دو چیز می‌پرسه: چقدر پهنه؟ چقدر خط داره؟ شبیه‌ها کنار هم میفتن.</p>${row(btn({ type: 'a.round' }, `${fa(a.c)} تا آهن‌ربا بنداز`, 'main'))}`;
-  if (!finished(a)) return `<h1>دور ${fa(a.w)}</h1><p>هر نقاشی می‌چسبه به نزدیک‌ترین آهن‌ربا. بعد آهن‌ربا میاد وسطِ نقاشی‌های خودش. دوباره!</p>${row(btn({ type: 'a.round' }, 'یه دور دیگه', 'main'))}`;
-  const h = heaps(a.c, a.w);
-  const names = Array.from({ length: a.c }, (_, k) => `<button class="btn heap" style="--c:var(--h${k})" data-p="heap${k}" data-act='${JSON.stringify({ type: 'a.call', k })}'>${a.call[k] ? KINDS[a.call[k] - 1] : `دسته‌ی ${fa(k + 1)}؟`} <small>${fa(h.owner.filter((x) => x === k).length)}</small></button>`);
-  const named = a.call.slice(0, a.c).every(Boolean);
-  return `<h1>${named ? 'اسم رو تو گذاشتی!' : 'خودش دسته کرد!'}</h1><p>${named ? `${nm} فقط فهمید کی شبیهِ کیه. به این می‌گن یادگیری بدون نظارت.` : 'ولی نمی‌دونه اسمشون چیه. روی هر دسته بزن و اسم بذار.'}</p>${row(...names)}${row(...[2, 3, 4].filter((c) => c !== a.c).map((c) => btn({ type: 'a.heaps', c }, `با ${fa(c)} تا آهن‌ربا`, 'small', `c${c}`)))}`;
-}
-
-const SIZES = ['یه ذره', 'متوسط', 'خیلی'];
-const knob = (x) => `<span class="knob" style="--a:${Math.round(x * 130)}deg"></span>`;
-function prize(a, stage) {
-  const nm = esc(nameOf(a));
-  const seen = (list) => list.slice(0, stage?.shots?.length === list.length ? stage.landed : list.length);
-  if (!a.bot) {
-    const done = seen(a.mine);
-    const last = done.length ? prizeFor(done.at(-1) / 5, a.round) : null;
-    const turn = `<div class="turn">${btn({ type: 'a.turn', d: -1 }, '◀', '', 'l')}${knob(a.aim / 5)}${btn({ type: 'a.turn', d: 1 }, '▶', '', 'r')}${btn({ type: 'a.kick' }, '<bdi>شوت!</bdi>', 'main')}</div>`;
-    if (last === 100) return `<h1>صد! خوردی به ستاره!</h1><p>با ${fa(done.length)} تا شوت. حالا نوبت ${nm}ـه. اون هم فقط امتیاز رو می‌شنوه.</p>${row(btn({ type: 'a.bot' }, `${nm}، شوت کن!`, 'main'))}`;
-    return `<h1>${last === null ? 'یه ستاره پشت پرده‌ست' : `${fa(last)} امتیاز`}</h1><p>${last === null ? 'کجاست؟ نمی‌گم! فقط بعد از هر شوت امتیاز می‌گیری. هر چی نزدیک‌تر، بیشتر.' : `${done.length > 1 ? (prizeFor(done.at(-2) / 5, a.round) < last ? 'گرم‌تر شد!' : prizeFor(done.at(-2) / 5, a.round) > last ? 'سردتر شد!' : 'فرقی نکرد.') : 'خوبه یا بد؟ یه جای دیگه رو امتحان کن.'} پیچ رو بچرخون و دوباره بزن.`}</p><div dir="ltr">${turn}</div>`;
+/** A kept drawing as a small picture. */
+const drawnOnce = new Map();
+function mini(text) {
+  if (!drawnOnce.has(text)) {
+    const rows = unpack(text.slice(1));
+    const edge = (SIDE - SMALL) / 2;
+    let d = '';
+    for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) if (dotAt(rows, x, y)) {
+      const from = x;
+      while (dotAt(rows, x + 1, y)) x++;
+      d += `M${from - edge + 1.5} ${y - edge + 1.5}h${x - from + 0.01}`;
+    }
+    drawnOnce.set(text, `<svg viewBox="0 0 22 22" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/></svg>`);
   }
-  const all = kicks(a.size, a.bot, a.round);
-  const done = seen(all);
-  const last = done.at(-1);
-  const hit = last?.prize === 100;
-  const best = done.reduce((s, x) => Math.max(s, x.prize), 0);
-  const sizes = row(...SIZES.map((name, i) => `<button class="btn small" aria-pressed="${a.size === i}" data-p="size${i}" data-act='${JSON.stringify({ type: 'a.size', i })}'>${name}</button>`));
-  const text = hit ? `${a.size === 0 ? 'رسید، ولی چقدر طول کشید!' : 'امتحان کرد، امتیاز گرفت، پیچ رو چرخوند.'} به این می‌گن یادگیری با جایزه.`
-    : a.size === 2 && done.length > 5 ? 'هی از روی ستاره می‌پره! قدمِ گنده هیچ‌وقت به صد نمی‌رسه.'
-      : 'یه کم می‌چرخونه. امتیاز بیشتر شد؟ همون طرف ادامه می‌ده. کمتر شد؟ برمی‌گرده.';
-  return `<h1>${hit ? `صد! با ${fa(done.length)} شوت` : `شوتِ ${fa(done.length)}: ${fa(last?.prize ?? 0)} امتیاز`}</h1>${meter(best / 100, `بهترین: ${fa(best)}`)}<p>${text}</p>${hit || a.bot >= 40 ? '' : row(btn({ type: 'a.bot' }, 'یه شوت', 'main', 'one'), btn({ type: 'a.bot', many: true }, 'ده تا شوت', '', 'ten'))}<p class="hint">هر بار چقدر پیچ رو بچرخونه؟</p>${sizes}`;
+  return drawnOnce.get(text);
 }
+/** Which sign means what. */
+const legend = (a) => `<div class="signs">${a.sp.map((_, k) => `<span style="color:${colorOf(a, k)}">${a.ex[k] ? mini(a.ex[k]) : ''}<b>${kindName(a, k)}</b></span>`).join('')}</div>`;
+const bars = (a, { p, best }) => `<div class="guess">${p.map((x, k) => `<span>${kindName(a, k)}</span><i style="--p:${x.toFixed(3)};--c:${colorOf(a, k)}" class="${k === best ? 'now' : ''}"></i><b>${fa(Math.round(x * 100))}٪</b>`).join('')}</div>`;
+const moment = (key, html) => `<!--${key}-->${html}`;
+const wipe = (a, what = 'یه نمونه‌ی آماده', id) => row(isEmpty(a.ink) ? btn({ type: 'a.sample', ...(id ? { id } : {}) }, what, 'small') : btn({ type: 'a.clean' }, 'پاک کن', 'small'));
 
-export const SAMPLE_NAMES = { cat: 'گربه', apple: 'سیب', fish: 'ماهی', house: 'خونه' };
-/** What the taught brain says about the drawing on the sheet. */
-export const answer = (a) => guess(brain(AMOUNTS.at(-1), labelsOf(a)).net, a.ink);
-export const sampleOn = (a) => Object.keys(SAMPLES).find((id) => SAMPLES[id]().every((r, y) => r === a.ink[y])) ?? null;
-
-function draw(a) {
+const WHICH = ['اولی', 'دومی', 'سومی'];
+function signs(a) {
   const nm = esc(nameOf(a));
-  if (a.end) return `<h1>سه تا راهِ یاد گرفتن</h1><p>هوش مصنوعی برنامه‌ایه که از نمونه‌ها یاد می‌گیره. جادو نیست!</p><div class="mission"><b>مأموریت مخفی</b>${MISSION}</div>`;
-  const tools = row(...Object.keys(SAMPLES).map((id) => btn({ type: 'a.sample', id }, SAMPLE_NAMES[id], 'small')), isEmpty(a.ink) ? '' : btn({ type: 'a.clean' }, 'پاک کن', 'small'));
-  if (isEmpty(a.ink)) return `<h1>بکش تا بگم چیه!</h1><p>با انگشت یا موس روی کاغذ بکش: گربه، سیب یا ماهی. مغزِ ${nm} همونه که خودت یادش دادی.</p>${tools}`;
-  const { p, best } = answer(a);
-  const sure = p[best];
-  const house = sampleOn(a) === 'house';
-  return `<h1>${house ? `خونه؟ می‌گه ${KINDS[best]}!` : sure > 0.85 ? `${KINDS[best]}!` : sure > 0.6 ? `فکر کنم ${KINDS[best]}` : 'مطمئن نیستم…'}</h1><div class="guess">${KINDS.map((name, i) => `<span>${name}</span><i style="--p:${p[i].toFixed(3)}" class="${i === best ? 'now' : ''}"></i><b>${fa(Math.round(p[i] * 100))}٪</b>`).join('')}</div><p>${house ? 'چون فقط سه تا کلمه بلده. چیزی که یادش ندادیم رو نمی‌شناسه، ولی با اعتمادبه‌نفس جواب می‌ده!' : 'با هر خط که می‌کشی، نظرش عوض می‌شه.'}</p>${tools}`;
+  const i = a.ex.length;
+  if (a.sp.length === i && i < 3) {
+    return moment(`power${i}`, `<h1>${i ? `قدرتِ ${WHICH[i]}؟` : 'سه تا قدرت، سه تا علامتِ سری'}</h1><p>${i ? 'این یکی چی باشه؟' : `${nm} نگهبانِ قلعه‌ست. تو علامت می‌کشی، اون باید بفهمه کدوم قدرت رو بزنه. اولیش چی باشه؟`}</p>${row(...POWERS.map(({ name, color }, k) => (a.sp.includes(k) ? '' : `<button class="btn power" style="--c:${color}" data-p="power${k}" data-act='${JSON.stringify({ type: 'a.power', i: k })}'>${name}</button>`)))}${i && !a.tr ? row(btn({ type: 'a.back' }, 'قبلی رو عوض کن', 'small')) : ''}`);
+  }
+  if (i < 3) {
+    return moment(`draw${i}`, `<h1>علامتِ سریِ ${tint(a, i)}</h1><p>${i ? 'یه شکلِ دیگه، که با قبلی قاطی نشه.' : 'از خودت دربیار! هر شکلی دوست داری، فقط ساده باشه که بعداً تند بکشیش.'} روی شیشه بکش.</p>${isEmpty(a.ink) ? '' : row(btn({ type: 'a.keep' }, 'همین خوبه', 'main'))}${wipe(a)}`);
+  }
+  if (isEmpty(a.ink)) return moment('quiz', `<h1>این‌ها رو فقط تو بلدی</h1>${legend(a)}<p>هیچ هوش مصنوعی‌ای توی دنیا این علامت‌ها رو ندیده. یکیشون رو دوباره بکش، ببین ${nm} می‌شناسه؟</p>${wipe(a)}`);
+  if (a.tr) return moment('known', `<h1>می‌گه: ${tint(a, sayOf(a).best)}</h1>${bars(a, sayOf(a))}${wipe(a)}`);
+  return moment('blank', `<h1>نمی‌دونه!</h1>${bars(a, sayOf(a))}<p>فقط شانسی یه چیزی می‌گه. مغزش ${fa(4000)} تا پیچِ ریز داره، ولی هنوز هیچ‌کس تنظیمشون نکرده.</p>${wipe(a)}`);
 }
 
-const PANELS = { rule, teach, alone, prize, draw };
+const version = (a) => (a.ok + a.no ? `<p class="hint">مغزِ شماره‌ی ${fa(a.ver)}: ${fa(a.ok)} تا درست، ${fa(a.no)} تا غلط</p>` : '');
+const learnBtn = (text) => row(btn({ type: 'a.train' }, text, 'main'));
+const learning = (a) => moment(`learn${a.ver}`, `<h1>داره یاد می‌گیره…</h1><div class="meter"><i data-learn style="width:0"></i><b data-learned></b></div><p>یه نمونه می‌بینه، جواب می‌ده، اشتباهش رو می‌بینه و همه‌ی پیچ‌ها رو یه ذره می‌چرخونه. بعد نمونه‌ی بعدی. همین!</p><p class="hint">فیلم نیست. همین الان، روی همین دستگاه داره یاد می‌گیره.</p>`);
+
+/** He drew something and the brain has answered: he tells the truth. */
+function told(a, kinds) {
+  const say = sayOf(a);
+  return moment('told', `<h1>${say.p[say.best] > 0.85 ? '' : say.p[say.best] > 0.6 ? 'فکر کنم ' : 'شاید '}${tint(a, say.best)}${say.p[say.best] > 0.85 ? '!' : '؟'}</h1>${bars(a, say)}<p>راستش چی بود؟</p>${row(...kinds.map((k) => `<button class="btn truth" style="--c:${colorOf(a, k)}" data-p="tell${k}" data-act='${JSON.stringify({ type: 'a.tell', k })}'>${kindName(a, k)}</button>`), btn({ type: 'a.clean' }, 'پاک کن', 'small'))}`);
+}
+const last = (a) => (a.v ? (a.v[0] === a.v[1] ? 'درست گفت!' : `گول خورد! ${kindName(a, a.v[0])} بود، گفت ${kindName(a, a.v[1])}.`) : '');
+
+function teach(a, stage) {
+  const nm = esc(nameOf(a));
+  if (stage?.learning != null) return learning(a);
+  if (!a.tr) return moment('empty', `<h1>کلاسِ ${nm}</h1>${legend(a)}<p>سه تا نمونه داریم، از هر علامت یکی. قانون لازم نیست! فقط نشونش می‌دیم و می‌گیم کدوم، کدومه.</p>${learnBtn('یاد بگیر!')}`);
+  if (!isEmpty(a.ink)) return told(a, [0, 1, 2]);
+  const more = a.ex.length - a.tr;
+  return moment(`test${a.ok + a.no}`, `<h1>${last(a) || 'امتحانش کن!'}</h1>${legend(a)}<p>${a.v ? `${more ? `این هم رفت توی نمونه‌هاش. الان ${fa(a.ex.length)} تا داره.` : ''} یکی دیگه بکش، یه کم فرق داشته باشه.` : 'یکی از علامت‌هات رو دوباره بکش. لازم نیست مثلِ قبلی باشه.'}</p>${version(a)}${more > 1 ? row(btn({ type: 'a.train' }, `با ${fa(a.ex.length)} تا نمونه دوباره یاد بگیر`, '')) : ''}${wipe(a)}`);
+}
+
+function fool(a, stage) {
+  const nm = esc(nameOf(a));
+  if (stage?.learning != null) return learning(a);
+  if (!isEmpty(a.ink)) return told(a, [0, 1, 2, NONE]);
+  if (a.st === 3 && !a.box) return moment('box', `<h1>«هیچ‌کدوم» هم جوابه!</h1><p>${nm} اصلاً نمی‌دونست می‌شه بگه «هیچ‌کدوم». ولی یه نمونه کمه. یه جعبه داریم با ۱۱۴ تا نقاشیِ آدم‌های دیگه: خونه، کلید، چتر… همه‌ش «هیچ‌کدوم»!</p>${row(btn({ type: 'a.box' }, 'جعبه رو باز کن', 'main'))}`);
+  if (hungry(a) && (a.v?.[0] !== a.v?.[1] || a.box !== a.bx)) {
+    return a.box !== a.bx
+      ? moment('boxed', `<h1>${fa(a.ex.length + 114)} تا نمونه!</h1><p>علامت‌های خودت و نقاشی‌های مردم. حالا باید فرقشون رو پیدا کنه.</p>${learnBtn('یاد بگیر!')}`)
+      : moment(`fooled${a.ex.length}`, `<h1>${last(a)}</h1><p>تقصیرِ ${nm} نیست، تا حالا این‌جوریش رو ندیده بود. حالا رفت توی نمونه‌هاش.</p>${version(a)}${learnBtn('با نمونه‌ی تازه یاد بگیر')}`);
+  }
+  const text = [
+    ['گولش بزن!', 'یکی از علامت‌ها رو کج بکش، خیلی ریز، یا چپه. هر کی گولش بزنه، یه امتیاز!', 'یه علامتِ چرخیده', 'odd'],
+    [last(a) || 'دوباره همون!', 'همون جوری دوباره بکش. این بار می‌فهمه؟', 'یه علامتِ چرخیده', 'odd'],
+    [last(a), 'حالا یه چیزِ بی‌ربط بکش که اصلاً علامتِ ما نیست: خونه، قلب، صورتک…', 'یه نقاشیِ بی‌ربط', 'strange'],
+    [last(a), 'یه چیزِ بی‌ربطِ دیگه بکش.', 'یه نقاشیِ بی‌ربط', 'strange'],
+    [last(a) || 'حالا زرنگ شد', 'باز هم گولش بزن، یا برید سراغِ قلعه!', 'یه نقاشیِ بی‌ربط', 'strange'],
+  ][a.bx && a.st < 4 ? 3 : a.st];
+  return moment(`trick${a.st}${a.ok + a.no}`, `<h1>${text[0]}</h1>${legend(a)}<p>${text[1]}</p>${version(a)}${wipe(a, text[2], text[3])}`);
+}
+
+const WHO = ['یاسین', 'داداش'];
+const results = (a) => (a.best.some((x) => x !== null) ? `<div class="score">${a.best.map((x, w) => `<span><b>${x === null ? '—' : `${fa(x)} از ${fa(ROUND)}`}</b>${WHO[w]}</span>`).join('')}</div>` : '');
+function game(a) {
+  const nm = esc(nameOf(a));
+  const { g } = a;
+  const start = a.gift ? row(btn({ type: 'a.go', w: 0 }, g ? 'دوباره' : 'شروع', 'main', 'w0')) : row(btn({ type: 'a.go', w: 0 }, 'یاسین بازی کنه', a.best[0] === null ? 'main' : '', 'w0'), btn({ type: 'a.go', w: 1 }, 'داداش بازی کنه', a.best[0] !== null && a.best[1] === null ? 'main' : '', 'w1'));
+  if (!g) return moment('gate', `<h1>${a.gift ? `هوش مصنوعیِ یاسین: ${nm}` : 'هیولاها دارن میان!'}</h1>${legend(a)}<p>${a.gift ? 'یاسین این علامت‌ها رو از خودش درآورده و خودش به این ربات یاد داده.' : ''} بالای سرِ هر هیولا نوشته از چی می‌ترسه. علامتش رو بکش و دستت رو بردار، ${nm} می‌زنه.</p>${results(a.gift ? { best: [] } : a)}${start}`);
+  if (g.n >= ROUND) return moment('over', `<h1>${g.hits === ROUND ? 'قلعه نجات پیدا کرد!' : g.hits > ROUND / 2 ? 'قلعه هنوز سرِ پاست!' : 'هیولاها پیتزاها رو خوردن!'}</h1><p>${a.gift ? 'تو' : WHO[g.w]} ${fa(g.hits)} تا از ${fa(ROUND)} هیولا رو فراری ${a.gift ? 'دادی' : 'داد'}.</p>${a.gift ? '' : results(a)}${start}${a.gift ? row('<button class="btn" data-own>من هم یکی می‌سازم</button>') : ''}`);
+  const need = needOf(g.id, g.n);
+  const [no, spell, right] = g.last;
+  const says = !no ? 'دستت رو که برداری، می‌زنه.' : spell === -2 ? 'رسید به دروازه! بعدی…' : spell === -1 ? 'مطمئن نیستم چی کشیدی. یه بار دیگه!' : right ? `${kindName(a, spell)}! خورد بهش!` : `زدم ${kindName(a, spell)}، خوشش اومد! دوباره بکش.`;
+  return moment(`war${g.id}${g.n}`, `<h1>از ${tint(a, need)} می‌ترسه!</h1>${legend(a)}<p class="${no && !right ? 'miss' : 'hint'}">${nm}: ${says}</p><p>هیولای ${fa(g.n + 1)} از ${fa(ROUND)}، فراری: ${fa(g.hits)}</p>`);
+}
+
+export const MISSION = 'لینک رو برای دو نفر بفرست. خطِ اون‌ها رو هم می‌خونه؟';
+function gift(a) {
+  const nm = esc(nameOf(a));
+  if (a.end) return moment('ways', `<h1>سه جور یاد گرفتن</h1><p><b class="hot">با نظارت:</b> تو گفتی کدوم، کدومه. مغزِ ${nm} همینه.</p><p><b class="hot">بدون نظارت:</b> هیچ‌کس اسم نمی‌گه، خودش شبیه‌ها رو دسته می‌کنه. مثل مرتب کردنِ لگو.</p><p><b class="hot">با پاداش:</b> امتحان می‌کنه و امتیاز می‌گیره. مثل تو، وقتی یه بازیِ تازه می‌کنی.</p>${row(btn({ type: 'a.end' }, 'برگرد', 'small'))}`);
+  const own = a.ex.slice(0, a.tr).filter((x) => +x[0] !== NONE).length;
+  const { box } = brainOf(a);
+  return moment('gift', `<h1>${nm}، ساختِ یاسین</h1><p>${fa(own)} تا نمونه از دستِ خودت${box ? `، ${fa(box)} تا از جعبه` : ''} و ${fa(KNOBS)} تا پیچ. هر کی لینک رو باز کنه، همون لحظه از نمونه‌های تو یاد می‌گیره.</p>${row('<button class="btn main" data-brain data-p="brain">لینکش رو بده</button>')}<p class="mission"><b>مأموریت</b>${MISSION}</p>`);
+}
+
+const PANELS = { sign: signs, teach, fool, game, gift };
 export const aiPanel = (state, stage) => PANELS[AI_SCREENS[state.s]](state.a, stage);

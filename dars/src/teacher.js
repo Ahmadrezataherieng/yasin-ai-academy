@@ -20,6 +20,7 @@ import { bitsControls } from './bits/teach.js';
 import { letterLink } from './bits/letters.js';
 import { aiBeat, AI_NOTES } from './ai/script.js';
 import { aiControls } from './ai/teach.js';
+import { brainCode, brainLink } from './ai/state.js';
 import { talkBeat, TALK_NOTES } from './talk/script.js';
 import { talkControls } from './talk/teach.js';
 import { paintBeat, PAINT_NOTES } from './paint/script.js';
@@ -29,14 +30,14 @@ import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعی', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
+const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعیِ خودم', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 /** The buttons that make sense right now. */
 function controls(state, more) {
   if (state.lesson === 'time') return timeControls(state, more);
   if (state.lesson === 'bits') return bitsControls(state);
-  if (state.lesson === 'ai') return aiControls(state);
+  if (state.lesson === 'ai') return aiControls(state, more);
   if (state.lesson === 'talk') return talkControls(state);
   if (state.lesson === 'paint') return paintControls(state);
   if (state.lesson === 'duel') return duelControls(state);
@@ -203,7 +204,7 @@ export function teacher(root, hub) {
   let page = '';
   let buttons = '';
   function draw(state) {
-    const html = controls(state, { mic, used: painted(), day: DAY_PICTURES, old: !!older(), oldPc: !!olderPc() });
+    const html = controls(state, { mic, used: painted(), day: DAY_PICTURES, old: !!older(), oldPc: !!olderPc(), oldAi: !!localStorage.getItem('dars-ai') });
     if (html !== buttons) {
       // somebody may be writing in one field while another part changes
       const typing = $('.do').contains(document.activeElement) && document.activeElement.tagName === 'INPUT' ? document.activeElement : null;
@@ -289,6 +290,7 @@ export function teacher(root, hub) {
   const render = (state) => {
     if (filled(state.t) || state.t.mach) localStorage.setItem('dars-film', JSON.stringify(state.t));
     if (state.lesson === 'box' && state.c.game?.r) localStorage.setItem('dars-pc', JSON.stringify({ game: state.c.game, disk: state.c.disk, name: state.c.name, led: state.c.led }));
+    if (state.lesson === 'ai' && state.a.tr && state.s > 0) localStorage.setItem('dars-ai', brainCode(state.a));
     draw(state);
     speak(state);
     root.querySelectorAll('[data-score]').forEach((o) => (o.textContent = fa(scoreOf(state)[+o.dataset.score])));
@@ -311,7 +313,7 @@ export function teacher(root, hub) {
     if (!greeted) sessionStorage.removeItem('dars-greeted');
     hub.dispatch({ type: 'lesson', id });
   }
-  const dispatch = (a) => a.type === 'lesson' ? lesson(a.id) : hub.dispatch(a.type === 'c.load' ? { ...a, c: olderPc() } : a);
+  const dispatch = (a) => a.type === 'lesson' ? lesson(a.id) : hub.dispatch(a.type === 'c.load' ? { ...a, c: olderPc() } : a.type === 'a.load' ? { ...a, code: localStorage.getItem('dars-ai') } : a);
   if (!sessionStorage.getItem('dars-state')) hub.dispatch({ type: 'lesson', id: 'time' });
   hub.on('state', render);
   render(hub.state);
@@ -355,6 +357,10 @@ export function teacher(root, hub) {
       const { msg: text, pic, rgb, q } = hub.state.b;
       const url = letterLink({ text, pic, rgb, from: q?.w ? 'داداشِ یاسین' : 'یاسین' });
       await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک نامه:', url));
+    }
+    if ('brain' in b.dataset) {
+      const url = brainLink(hub.state.a);
+      await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک هوش مصنوعی:', url));
     }
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));

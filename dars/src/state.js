@@ -12,12 +12,12 @@ import { DUEL_SCREENS, DUEL_GUEST, initialDuel, enterDuel, reduceDuel, judged } 
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
 export const LESSONS = ['time', 'box', 'bits', 'ai', 'talk', 'paint', 'duel']; // in the order of the call
-const HANDS_ON = ['time', 'box', 'bits']; // lessons in which he makes something with his own hands
+const HANDS_ON = ['time', 'box', 'bits', 'ai']; // lessons in which he makes something with his own hands
 export const initial = () => ({
-  lesson: 'box', // 'box' = build a computer and a game for it, 'time' = the time machine, 'bits' = zero and one, 'ai' = how a machine learns, 'talk' = how an AI talks, 'paint' = how an AI paints and films, 'duel' = the duel with school questions
+  lesson: 'box', // 'box' = build a computer and a game for it, 'time' = the time machine, 'bits' = zero and one, 'ai' = his own AI, 'talk' = how an AI talks, 'paint' = how an AI paints and films, 'duel' = the duel with school questions
   t: initialTime(), // everything of the time machine
   b: initialBits(), // everything of zero and one
-  a: initialAi(), // everything of how a machine learns; a.name is the robot's name in every lesson
+  a: initialAi(), // everything of his own AI; a.name is the robot's name in every lesson
   w: initialTalk(), // everything of how an AI talks
   p: initialPaint(), // everything of how an AI paints and films
   d: initialDuel(), // everything of the duel
@@ -77,8 +77,9 @@ export function reduce(state, action) {
   if (action?.type === 'lesson') {
     if (!LESSONS.includes(action.id) || action.id === state.lesson) return state;
     const { t, score, a } = state;
-    // where he makes things himself Yasin's phone may press from the start
-    const turn = [...HANDS_ON, 'duel'].includes(action.id) || (state.turn && !HANDS_ON.includes(state.lesson));
+    // where he makes things himself Yasin's phone may press from the start; after his own AI
+    // it stays that way, because he goes on writing and drawing in the next lessons
+    const turn = [...HANDS_ON, 'duel'].includes(action.id) || (state.turn && (state.lesson === 'ai' || !HANDS_ON.includes(state.lesson)));
     return { ...initial(), turn, score, lesson: action.id, t: { ...t, busy: null, rec: false, wait: false, film: 0, play: null }, a: { ...initialAi(), name: a.name } };
   }
   if (state.lesson === 'time' && String(action?.type).startsWith('t.')) {

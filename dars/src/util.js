@@ -42,6 +42,9 @@ export class Sound {
       off: () => this.tone(340, 0.9, { to: 32, type: 'sawtooth', gain: 0.1 }),
       thud: () => (this.tone(150, 0.3, { to: 45, gain: 0.3 }), this.tone(700, 0.05, { type: 'square', gain: 0.03 })),
       on: () => this.tone(90, 0.9, { to: 440, type: 'triangle', gain: 0.1 }),
+      tick: () => this.tone(700 + Math.random() * 900, 0.05, { type: 'triangle', gain: 0.05 }),
+      zap: () => (this.tone(240, 0.38, { to: 1500, type: 'sawtooth', gain: 0.05 }), this.tone(1800, 0.3, { to: 300, type: 'triangle', gain: 0.1, delay: 0.3 })),
+      off1: () => this.tone(300, 0.3, { to: 180, type: 'triangle', gain: 0.12 }),
       open: () => [0, 0.12, 0.24, 0.36].forEach((d) => this.tone(1300 + d * 900, 0.05, { delay: d, type: 'square', gain: 0.04 })),
     };
     s[name]?.();

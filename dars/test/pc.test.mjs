@@ -152,7 +152,8 @@ test('after the longest time machine everything still fits through the relay', (
   assert.equal(s.turn, true);
   check(s);
   assert.equal(play(s, { type: 'lesson', id: 'bits' }).turn, true); // there he builds, too
-  assert.equal(play(s, { type: 'lesson', id: 'ai' }).turn, false);
+  assert.equal(play(s, { type: 'lesson', id: 'ai' }, { type: 'lesson', id: 'talk' }).turn, true);
+  assert.equal(play(s, { type: 'lesson', id: 'talk' }).turn, false);
   assert.equal(forPhones(s).t, undefined);
   for (const id of ['bits', 'ai', 'talk', 'paint', 'duel', 'time']) assert.ok(forPhones(play(s, { type: 'lesson', id })).a);
 });

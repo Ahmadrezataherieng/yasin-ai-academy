@@ -19,6 +19,7 @@ import { letterLink } from './bits/letters.js';
 import { bitsPanel } from './bits/panel.js';
 import { AiStage } from './ai/stage.js';
 import { aiPanel } from './ai/panel.js';
+import { brainLink, nameOf } from './ai/state.js';
 import { TalkStage } from './talk/stage.js';
 import { talkPanel } from './talk/panel.js';
 import { PaintStage } from './paint/stage.js';
@@ -105,7 +106,7 @@ export class Show {
       this.stage = lesson === 'time'
         ? new FilmStage(canvas, { small, calm, pictures: this.pictures, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
-        : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write() })
+        : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name), onMiss: (x) => this.act({ type: 'a.miss', ...x }) })
         : lesson === 'talk' ? new TalkStage(canvas, { small, calm, onChange: () => (this.sound.play('hop'), this.write()) })
         : lesson === 'paint' ? new PaintStage(canvas, { small, calm, onChange: () => (this.sound.play('brush'), this.write()), onSound: (name) => this.sound.play(name) })
         : lesson === 'duel' ? new DuelStage(canvas, { small, calm, onSound: (name) => this.sound.play(name) })
@@ -239,6 +240,7 @@ export class Show {
     if (e.target.closest('[data-mic]')) return void this.record();
     if (e.target.closest('[data-sheet]')) return void saveSheet(this.state.t, this.pictures);
     if (e.target.closest('[data-gift]')) return void this.gift(e.target.closest('[data-gift]'));
+    if (e.target.closest('[data-brain]')) return void this.mind(e.target.closest('[data-brain]'));
     if (e.target.closest('[data-letter]')) return void this.letter(e.target.closest('[data-letter]'));
     const paper = e.target.closest('[data-paper]');
     if (paper) return void savePaper(paper.dataset.paper, this.state);
@@ -312,6 +314,18 @@ export class Show {
       if (dots.length) this.act({ type: this.lesson === 'paint' ? 'p.ink' : 'a.ink', d: dots });
       dots = [];
     };
+    // in the game the robot fires by itself as soon as the hand rests
+    let fire = null;
+    const rest = () => {
+      if (last < 0 || this.lesson !== 'ai' || this.screen !== 'game') return;
+      const { g } = this.state.a;
+      clearTimeout(fire);
+      fire = setTimeout(() => {
+        clearTimeout(timer);
+        send();
+        if (g && this.state.a.g?.id === g.id && this.state.a.g.n === g.n) this.act({ type: 'a.cast', id: g.id, n: g.n });
+      }, 900);
+    };
     const stroke = (e) => {
       const i = (this.lesson === 'ai' || this.lesson === 'paint') && this.stage && e.target.tagName === 'CANVAS' && this.allowed() ? this.stage.dotUnder(e.offsetX, e.offsetY) : -1;
       if (i < 0) return (last = -1);
@@ -330,10 +344,11 @@ export class Show {
     };
     this.root.addEventListener('pointerdown', (e) => {
       last = -1;
+      clearTimeout(fire);
       stroke(e);
     });
     this.root.addEventListener('pointermove', (e) => last >= 0 && e.buttons && stroke(e));
-    addEventListener('pointerup', () => (last = -1));
+    for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => (rest(), (last = -1)));
   }
 
   // ---- the computer he builds: carrying parts, drawing dots, playing ----
@@ -471,6 +486,11 @@ export class Show {
     const { msg: text, pic, rgb, q } = this.state.b;
     return this.give(button, { title: 'نامه‌ی مخفی', text: 'برات یه نامه‌ی مخفی نوشتم. می‌تونی رمزش رو باز کنی؟', url: letterLink({ text, pic, rgb, from: q?.w ? 'داداشِ یاسین' : 'یاسین' }) });
   }
+  /** His own AI as a link. */
+  mind(button) {
+    const { a } = this.state;
+    return this.give(button, { title: nameOf(a), text: `${nameOf(a)} رو خودم ساختم و خودم بهش یاد دادم! ببین خطِ تو رو هم می‌خونه؟`, url: brainLink(a) });
+  }
   async give(button, what) {
     const { url } = what;
     try {
@@ -554,12 +574,11 @@ export class Show {
     if (now.lesson === 'ai') {
       const [a, b] = [old.a, now.a];
       if (old.s !== now.s || a === b) return;
-      if (b.ink !== a.ink) return void (b.ink.every((r) => !r) && p('click'));
-      if (b.mine.length > a.mine.length || b.bot > a.bot) p('thud');
-      else if (b.prank && !a.prank) p('off');
-      else if (b.n > a.n || (b.k > a.k && b.k === 5) || (b.end && !a.end)) p('good');
-      else if (b.open && !a.open) p('bad');
-      else p('click');
+      if (b.g || a.g) return; // the field makes its own sounds
+      if (b.v && b.v !== a.v) return p(b.v[0] === b.v[1] ? 'good' : 'bad');
+      if (b.ex.length > a.ex.length || b.box !== a.box) p('open');
+      else if (b.sp.length > a.sp.length) p('hop');
+      else if (b.ink === a.ink || b.ink.every((r) => !r) || b.q !== a.q) p('click');
       return;
     }
     if (now.lesson === 'talk') {
@@ -609,6 +628,10 @@ export class Show {
     this.panel.innerHTML = html;
     const field = typed !== null && this.panel.querySelector('[name=q]');
     if (field) (field.value = typed), field.focus();
+    // some panels name their moment: numbers may change without the words jumping
+    const moment = html.match(/^<!--(.*?)-->/)?.[1];
+    if (moment && moment === this.moment) return;
+    this.moment = moment;
     this.panel.classList.remove('in');
     void this.panel.offsetWidth;
     this.panel.classList.add('in');
@@ -705,6 +728,13 @@ export class Show {
     }
     this.placeHand(dt);
     this.play(dt);
+    if (this.stage?.learning != null) {
+      const bar = this.panel.querySelector('[data-learn]');
+      if (bar) {
+        bar.style.width = `${(this.stage.learning * 100).toFixed(1)}%`;
+        bar.nextElementSibling.textContent = `${fa(Math.round(this.stage.learned * 100))}٪ از نمونه‌ها درست`;
+      }
+    }
     const heat = this.stage?.heat && this.panel.querySelector('[data-heat]');
     if (heat) heat.textContent = fa(Math.round(this.stage.heat));
   }

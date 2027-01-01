@@ -6,6 +6,8 @@ import { readGift } from './pc/game.js';
 import { giftPage } from './pc/gift.js';
 import { readLetter } from './bits/letters.js';
 import { letterPage } from './bits/letter.js';
+import { initial } from './state.js';
+import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
 
 const root = document.getElementById('app');
 const hash = new URLSearchParams(location.hash.slice(1));
@@ -47,10 +49,28 @@ function phone(room) {
   link.on('state', () => (bar.hidden = !bar.textContent.startsWith('خط')));
 }
 
+/** What a friend sees who opens the link of Yasin's AI: the game at the gate, with that brain. */
+function brainPage(mind) {
+  const hub = new Solo();
+  hub.visit = true; // a visit does not touch a lesson that is open in this browser
+  hub.state = { ...initial(), lesson: 'ai', s: AI_SCREENS.indexOf('game'), a: { ...initialAi(), ...mind, gift: true } };
+  document.title = `${mind.name}، هوش مصنوعیِ یاسین`;
+  const show = new Show(root, hub, 'solo');
+  root.classList.add('gifted');
+  root.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-own]')) return;
+    location.hash = '#solo&lesson=ai';
+    location.reload();
+  });
+  window.dars = { hub, show };
+}
+
 async function start() {
   const present = hash.has('bazi') && readGift(hash.get('bazi'));
   if (present) return giftPage(root, present);
   if (hash.has('nameh')) return letterPage(root, readLetter(hash.get('nameh')));
+  const mind = hash.has('jadu') && readBrain(hash.get('jadu'));
+  if (mind) return brainPage(mind);
   const room = hash.get('y');
   if (room && /^[0-9a-f]{16}$/.test(room)) {
     if (sessionStorage.getItem('dars-in') !== '1') await door('سلام یاسین!', 'بزن تا وصل شی. بعدش هر کاری احمدرضا بکنه، همین‌جا می‌بینی.', [['go', 'بزن بریم!']]);
@@ -74,7 +94,7 @@ async function start() {
         ['time', 'فیلمِ ماشین زمان', 'فقط خودِ درس، بدون یادداشت'],
         ['box', 'کامپیوترِ خودم', 'فقط خودِ درس، بدون یادداشت'],
         ['bits', 'صفر و یک', 'فقط خودِ درس، بدون یادداشت'],
-        ['ai', 'هوش مصنوعی', 'فقط خودِ درس، بدون یادداشت'],
+        ['ai', 'هوش مصنوعیِ خودم', 'فقط خودِ درس، بدون یادداشت'],
         ['talk', 'چطور حرف می‌زنه', 'فقط خودِ درس، بدون یادداشت'],
         ['paint', 'چطور نقاشی می‌کشه', 'فقط خودِ درس، بدون یادداشت'],
         ['duel', 'دوئلِ بزرگ', 'سؤال‌های مدرسه، دو نفره'],

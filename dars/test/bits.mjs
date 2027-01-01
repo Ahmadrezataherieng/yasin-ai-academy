@@ -202,7 +202,7 @@ await friend.close();
 await teacher.focus('body');
 await teacher.keyboard.press('Enter');
 await until(() => window.dars.hub.state.lesson === 'ai');
-assert.equal((await now()).turn, false);
+assert.equal((await now()).turn, true); // there he builds, too
 assert.deepEqual(errors.filter((x) => !x.includes('ERR_INTERNET_DISCONNECTED')), []); // it was offline on purpose
 console.log('RESULT=OK bits');
 await browser.close();

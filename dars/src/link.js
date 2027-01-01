@@ -244,7 +244,7 @@ export class Hub extends Emitter {
     if (this.line?.stopped && action.type !== 't.ai') this.line.connect(); // the teacher window that is used is the real one
     if (next === this.state) return;
     this.state = next;
-    try {
+    if (!this.visit) try {
       sessionStorage.setItem('dars-state', JSON.stringify(next));
     } catch {}
     this.share();

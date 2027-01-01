@@ -22,6 +22,7 @@ node relay/relay.test.mjs && node test/browser.mjs     # three windows at once
 node test/follow.mjs                                   # does the phone always follow?
 node test/pc.mjs                                       # builds the computer and the game with real hands, with 3D (about 2 min)
 node test/bits.mjs                                     # the secret letter with real hands, and its link
+node test/ai.mjs                                       # his own AI, taught and played by hand, and its link
 node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments of the computer lesson
 node test/film.mjs /tmp/pic [pictures for the painter]  # the time machine film: three windows, made-up painter and microphone
 ```
@@ -59,13 +60,15 @@ The third lesson, `state.lesson === 'bits'`; its state is `state.b`, its actions
 - In this lesson the phone may press from the start.
 - Tests: `test/bits.test.mjs`, `test/bits.mjs` (three windows and the link, about 4 min), pictures: `test/bits-pictures.mjs`.
 
-## How a machine learns (`src/ai/`)
+## His own AI (`src/ai/`)
 
-The fourth lesson, `state.lesson === 'ai'`; its state is `state.a`, its actions start with `a.`. Five screens: rules that fail, supervised (six drawings named by the child, then a real exam), unsupervised (heaps), reward (penalty kicks at a hidden star), drawing.
+The fourth lesson, `state.lesson === 'ai'`; its state is `state.a`, its actions start with `a.`. He invents three secret signs and teaches a robot to read them; at the end the robot guards a castle with them, and he can send it as a link. Five screens: `sign` (pick powers, draw the signs, an untaught brain only guesses) · `teach` (learn from three examples, test, tell the truth; every test becomes an example) · `fool` (a turned sign, a stranger, the fourth answer "none of them", a box with drawings of other people) · `game` (six monsters, draw what they fear, the robot fires when the hand rests) · `gift` (the link, and the three ways of learning).
 
-- `mind.js` is real learning, calculated on every device from the same seed: a network 196-20-3, k-means on two measurements, a robot with one knob. `drawings.js`: 600 drawings from Google's Quick, Draw! dataset (CC BY 4.0).
-- `art.js`, `robot.js`, `stage.js`: pictures, the robot, the cork wall and the pitch. Strokes are shown at once on the device that draws (`wetInk`) and sent in bundles (`a.ink`).
-- `panel.js`, `teach.js`, `script.js` as in the other lessons. Test: `test/ai.test.mjs`, pictures: `test/ai-pictures.mjs`.
+- `mind.js` is real learning, calculated on every device from the same seed and the same examples: a network 196-20-4. So the state holds only the examples (67 letters each), never the 4,024 numbers, and every window gets the same brain. `drawings.js`: 114 drawings from Google's Quick, Draw! dataset (CC BY 4.0); those that look like one of his signs stay out of the box.
+- `signs.js`: the six powers and ready signs for the green button. `monster.js`, `robot.js`, `art.js`, `stage.js`: pictures and 3D. Strokes are shown at once on the device that draws (`wetInk`) and sent in bundles (`a.ink`).
+- `#jadu=1.<three powers><box 0/1>.<examples>.<name>` opens his robot and the game for anybody, without an account. Old links must keep working: the first number is the format. Changing `mind.js` changes what a link knows, so the unit test checks that it still reads the signs.
+- His phone may press from the start; that stays on for the lessons after it. The last robot is kept in the teacher's browser (`dars-ai`).
+- Tests: `test/ai.test.mjs`, `test/ai.mjs` (three windows, a real finger, the link; several minutes, run it in the background), pictures: `test/ai-pictures.mjs`.
 
 ## How an AI talks (`src/talk/`)
 

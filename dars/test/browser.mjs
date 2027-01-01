@@ -109,36 +109,23 @@ await teacher.fill('.do [name="v"]', 'بابا');
 await teacher.keyboard.press('Enter');
 await teacher.waitForFunction(() => window.dars.hub.state.b.q?.t === 'بابا');
 await same('6-word');
-// the fourth lesson: chosen in the list, taught and drawn from the phone
+// the fourth lesson: chosen in the list, taught from the phone (with real drawing: test/ai.mjs)
 await teacher.selectOption('.which', 'ai');
-await press(teacher, { type: 'turn' }); // from here on his brother decides who may press
 await teacher.fill('.do [name="v"]', 'پشمک');
 await teacher.keyboard.press('Enter');
 await teacher.waitForFunction(() => window.dars.hub.state.a.name === 'پشمک');
+for (let i = 0; i < 3; i++) {
+  await press(phone, { type: 'a.power', i });
+  await teacher.waitForFunction((n) => window.dars.hub.state.a.sp.length === n + 1, i);
+  await phone.locator('[data-p="a.sample-"]').dispatchEvent('click');
+  await phone.locator('[data-p="a.keep-"]').dispatchEvent('click');
+  await teacher.waitForFunction((n) => window.dars.hub.state.a.ex.length === n + 1, i);
+}
+await same('7-signs');
 await teacher.click('[data-s="1"]');
-for (const [i, kind] of [0, 1, 2, 0, 2, 1].entries()) {
-  await phone.locator(`[data-p="a.label-k${kind}"]`).dispatchEvent('click');
-  await teacher.waitForFunction((n) => window.dars.hub.state.a.lab.length === n + 1, i);
-}
-for (let i = 0; i < 4; i++) await teacher.keyboard.press('Enter');
-await teacher.waitForFunction(() => window.dars.hub.state.a.n === 3);
-await same('7-exam');
-await teacher.click('[data-s="4"]');
-if (out) { // a finger needs the 3D world
-  await phone.waitForFunction(() => window.dars.show.stage.paper?.visible);
-  const spots = await phone.evaluate(() => {
-    const { stage } = window.dars.show;
-    return Array.from({ length: 41 }, (_, i) => stage.toScreen([0.95 + 2.2 * Math.cos((i / 40) * 6.283), 0.3 + 2.1 * Math.sin((i / 40) * 6.283), 0]));
-  });
-  await phone.mouse.move(spots[0].x, spots[0].y);
-  await phone.mouse.down();
-  for (const p of spots) await phone.mouse.move(p.x, p.y);
-  await phone.mouse.up();
-  await teacher.waitForFunction(() => window.dars.hub.state.a.ink.filter(Boolean).length > 15);
-  await phone.waitForTimeout(600);
-  assert.equal(await phone.evaluate(() => window.dars.show.state.a.ink.join()), await teacher.evaluate(() => window.dars.hub.state.a.ink.join()));
-  await same('7-drawing');
-}
+await press(phone, { type: 'a.train' });
+await teacher.waitForFunction(() => window.dars.hub.state.a.ver === 1);
+await same('7-taught');
 // the fifth lesson: the name comes along, Yasin writes a sentence and picks a word on his phone
 await teacher.selectOption('.which', 'talk');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'talk' && window.dars.hub.state.a.name === 'پشمک');
