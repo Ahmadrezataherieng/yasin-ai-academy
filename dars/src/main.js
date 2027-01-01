@@ -18,6 +18,7 @@ import { LESSON_NAMES } from './names.js';
 import { aloneTime } from './lab/alone.js';
 import { helpButton } from './call/button.js';
 import { talkButton } from './voice/button.js';
+import { answerCard } from './live/button.js';
 import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { LEARN, LEARN_LESSONS } from './learn/index.js';
@@ -49,7 +50,8 @@ function phone(room) {
   const link = new PhoneFollower(room);
   watchScreen(link, root);
   helpButton(link);
-  document.body.append(talkButton(link, 'guest', `room=${room}`));
+  const talk = talkButton(link, 'guest', `room=${room}`);
+  document.body.append(talk, answerCard(link, `room=${room}&id=${link.me}`, talk));
   const show = new Show(root, link, 'phone');
   countStars();
   bringStars(link);

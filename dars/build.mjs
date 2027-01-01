@@ -15,8 +15,11 @@ const painter = await build({ entryPoints: ['src/paint/worker.js'], bundle: true
 // Sends the computer screen, also while the teacher window is hidden.
 const share = await build({ entryPoints: ['src/share/worker.js'], bundle: true, minify: true, format: 'iife', target: 'es2021', write: false });
 
+// The sound thread of the live call.
+const call = await build({ entryPoints: ['src/live/worklet.js'], bundle: true, minify: true, format: 'iife', target: 'es2021', write: false });
+
 const [js, css, ...fonts] = await Promise.all([
-  build({ entryPoints: ['src/main.js'], bundle: true, loader: { '.webp': 'dataurl' }, minify: true, define: { SHARE_WORKER: JSON.stringify(share.outputFiles[0].text), PAINT_WORKER: JSON.stringify(painter.outputFiles[0].text), VERSION: String(Math.floor(Date.now() / 1000)) }, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
+  build({ entryPoints: ['src/main.js'], bundle: true, loader: { '.webp': 'dataurl' }, minify: true, define: { CALL_WORKLET: JSON.stringify(call.outputFiles[0].text), SHARE_WORKER: JSON.stringify(share.outputFiles[0].text), PAINT_WORKER: JSON.stringify(painter.outputFiles[0].text), VERSION: String(Math.floor(Date.now() / 1000)) }, format: 'iife', target: 'es2021', write: false, charset: 'utf8', legalComments: 'none' }),
   build({ entryPoints: ['src/style.css'], bundle: true, minify: true, write: false }),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2', ARABIC),
   face('Vazirmatn', '100 900', '@fontsource-variable/vazirmatn/files/vazirmatn-latin-wght-normal.woff2', 'U+0000-00FF'),

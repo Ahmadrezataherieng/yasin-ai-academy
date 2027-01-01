@@ -2,6 +2,7 @@
 // copy of the show that can be used like the show itself.
 import { renew, teacherKey } from './link.js';
 import { talkButton } from './voice/button.js';
+import { callButton } from './live/button.js';
 import { helpAlert } from './call/alert.js';
 import { signOf } from './call/sign.js';
 import { lostAlert } from './call/lost.js';
@@ -141,7 +142,14 @@ export function teacher(root, hub) {
     <aside class="drawer" data-for="guide" hidden><button class="shut" data-shut aria-label="بستن">✕</button><div data-guide></div></aside>`;
   const $ = (q) => root.querySelector(q);
   $('[data-slot="share"]').append(shareButton(hub));
-  teacherKey().then(({ key, room }) => $('.gate').append(talkButton(hub, 'host', `room=${room}&key=${key}`)));
+  teacherKey().then(({ key, room }) => {
+    const who = `room=${room}&key=${key}`;
+    const talk = talkButton(hub, 'host', who);
+    const both = document.createElement('div');
+    both.className = 'voices';
+    both.append(callButton(hub, who, talk), talk);
+    $('.gate').append(both);
+  });
   const base = `${location.href.split(/[?#]/)[0]}?v=${Date.now().toString(36)}`; // the small copy and the big window: never an old page out of the browser's cache
   const extra = new URLSearchParams(location.hash.slice(1)).get('relay');
   const tail = extra ? `&relay=${extra}` : '';
