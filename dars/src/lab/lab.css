@@ -65,3 +65,4 @@
 .alonebox.back .hint { background: #c9f5cf; font-size: 20px; }
 .alonebox > div { position: relative; min-height: 0; }
 .lab .cards .shut { opacity: .6; filter: grayscale(.8); cursor: default; }
+.no-call .sos, .no-call .talk.guest { display: none !important; }

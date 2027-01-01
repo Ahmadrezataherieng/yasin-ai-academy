@@ -53,6 +53,21 @@ The button «صفحه‌ام رو نشون بده» in the teacher window (`[dat
 - **The relay changed too**: to go live, upload `relay/worker.js` as well as the new `PAGE_REF`. With the old relay the button says «خطِ تصویر وصل نشد».
 - Tests: `test/share.test.mjs`, `relay/relay.test.mjs`, `test/share.mjs` (real screen capture over a good, a weak and a filtered line; halves with `ONLY=video` and `ONLY=plain`).
 
+## The help button (`src/call/`)
+Yasin's phone has one button «کمک» at the bottom left, over the curtain and the shared screen, also with «only watch». Five choices in `words.js`. The teacher window shows a red row (and a tone and the tab title) until «دیدم» is pressed.
+- Phone to teacher: `{k:'act', a:{type:'help', id, what, ago}}`, again every 4 seconds until it is answered, for one minute. `inbox.js` keeps one line for each kind and ignores copies and calls older than 3 minutes.
+- Teacher to phone: `help: {got, seen}` beside the lesson in the state message, so it also arrives through `/state`. It is not a part of the lesson state. The relay is unchanged.
+- «Does he still see it?» `watch.js` decides, `lost.js` shows it above the lesson with a tone and in the tab title: his own line gone, Yasin gone, another app or a dark phone, an old page. The phone says every 5 seconds `{k:'seen', v:-1, id, have, page, taps, vis, slow}`. The device that is pressed most counts, so a TV may come and go. Times are at the top of `watch.js`. Tests: `test/watch.test.mjs`, `test/lost.mjs` (40 s).
+- The sign (`sign.js`): a picture beside the page number on the phone and above the small copy in the teacher window. Same call and same page = same picture.
+- Tests: `test/call.test.mjs`, `test/call.mjs` (35 s, local relay); the last part looks for buttons and words under it on every page.
+
+## Push to talk (`src/voice/`)
+For when the call drops out: «حرف بزن» in the teacher window (over the small copy) and on Yasin's phone (right beside «کمک»). One tap starts, one tap sends, at most 90 seconds. The other side plays the voice when all of it is there: a little late, never broken up.
+- Everything goes over plain requests to `/voice` of the relay (**relay/worker.js and the page belong together, publish both**), also where live lines are blocked. The voice goes out while it is spoken, in pieces counted in bytes; after a break it goes on from the last byte. `{k:'voice', id, from, size, end, mark}` on the live line, and `voices` in `/state`, say what is there. The relay keeps a voice two minutes in memory and never writes it.
+- Opus, one channel, 48 kHz, 96 kbit/s at the start; 128 on a good line, down to 32 on a bad one (`nextRate`). Phones that know no webm (`can` in `seen`) get mp4. Loudness is brought up when it is played.
+- Nothing plays while the microphone is open; what was cut off plays again afterwards. The marks got, wait, play, done are what the speaker reads. «wait» = the phone wants a tap before it may play.
+- Tests: `test/voice.test.mjs`, `relay/relay.test.mjs`, `test/voice.mjs` (made-up microphone; `ONLY=good` 40 s, `ONLY=weak` 2 min, side by side), `test/voice-places.mjs` (covers no button on any page).
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).
@@ -179,6 +194,16 @@ Six lessons of five or six screens: `see` (what 1, an apple and a cat are for a 
 The story: `src/way/story.js` makes one series out of the lessons («رازِ نقاشِ بی‌چشم», Yasin plays the lead). One row is one call: its lessons, his role, the first and last sentence, the surprise, the clue. The map, the teacher window and the guide read it. Lessons in no row are extras (`extra: true` in `way/list.js`): the way, the total of stars and «next lesson» pass them. A new lesson goes into a row or into the land `more`; `test/story.test.mjs` checks that order and list agree.
 
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `names.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).
+
+## Between two calls (`src/lab/alone.js`)
+
+When the relay says that the teacher window is gone, Yasin's phone opens the studios by itself over the lesson (5 s after a cold start, 12 s in the middle of a call) and goes back by itself when the teacher window is there again. Lessons stay for the call.
+
+- **Locks**: map page of the teacher window, «قفلِ درس‌ها و استودیوها». `state.g.lock` = ids of `way/list.js`, action `m.lock`, kept with the stars. The phone keeps the closed studios in `dars-locks`, so they stay closed without a call. A closed lesson has a lock on the map and «next lesson» skips it; the list on top still opens it.
+- **The question from last time**: `state.m.re`, actions `m.recap`, `m.skip`. Offered once when a call starts with stars from an earlier one; about the lesson he finished last (`state.g.last`), another question each time (`state.g.re`).
+- **Help when he is stuck**: `src/panel/stuck.js`, one line per page, shown only in the teacher window after a minute without any change while he may press. A new page needs its line there.
+- **Only this lesson from the start**: `{ type: 'reset', one: true }`; also takes the stars of this lesson, never those of others.
+- Tests: `test/alone.test.mjs`, `test/alone.mjs` (with the local relay).
 
 ## The way (`src/way/`)
 

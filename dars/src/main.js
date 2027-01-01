@@ -16,6 +16,8 @@ import { countStars, labPage } from './lab/frame.js';
 import { initial } from './state.js';
 import { LESSON_NAMES } from './names.js';
 import { aloneTime } from './lab/alone.js';
+import { helpButton } from './call/button.js';
+import { talkButton } from './voice/button.js';
 import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { LEARN, LEARN_LESSONS } from './learn/index.js';
@@ -46,6 +48,8 @@ function door(title, text, choices) {
 function phone(room) {
   const link = new PhoneFollower(room);
   watchScreen(link, root);
+  helpButton(link);
+  document.body.append(talkButton(link, 'guest', `room=${room}`));
   const show = new Show(root, link, 'phone');
   countStars();
   bringStars(link);
@@ -59,6 +63,7 @@ function phone(room) {
   };
   link.on('line', (how) => {
     bar.hidden = how === 'live' && !!link.state;
+    root.classList.toggle('cut', how === 'lost'); // no sign without a line, see call/sign.js
     bar.textContent = how === 'lost' ? 'اینترنت قطع شد. خودم دوباره وصل می‌شم…' : how === 'slow' ? 'خط یدکی: یه کم دیرتر می‌رسه' : '';
     if (how === 'live') wait();
   });

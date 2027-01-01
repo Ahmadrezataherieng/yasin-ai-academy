@@ -52,6 +52,27 @@ const back = await open('&id=poll1'); // its live line is back: still one phone,
 assert.deepEqual(JSON.parse(await host.next()), { k: 'guests', n: 2 });
 back.close();
 assert.deepEqual(JSON.parse(await host.next()), { k: 'guests', n: 1 });
+// push to talk: pieces, twice the same piece, a wrong place, the listener's answer, nothing for strangers
+const voice = (q, body) => fetch(`${base}/voice?room=${room}&${q}`, body ? { method: 'POST', body } : undefined);
+const mark = (q) => voice(q, new Uint8Array());
+assert.equal((await voice('id=voice1&at=0&key=wrong', Uint8Array.of(1))).status, 403);
+assert.equal((await voice('id=voice1&at=5', Uint8Array.of(1))).status, 409);
+assert.deepEqual(await (await voice('id=voice1&at=0&y=audio%2Fmp4', Uint8Array.of(1, 2, 3))).json(), { have: 3 });
+assert.deepEqual(JSON.parse(await host.next()), { k: 'voice', id: 'voice1', from: 'guest', y: 'audio/mp4', size: 3, end: false, mark: '' });
+assert.deepEqual(await (await voice('id=voice1&at=1&end=1', Uint8Array.of(2, 3, 4))).json(), { have: 4 });
+assert.equal(JSON.parse(await host.next()).end, true);
+assert.deepEqual([...new Uint8Array(await (await voice('id=voice1&at=1')).arrayBuffer())], [2, 3, 4]);
+assert.equal((await mark('id=voice1&mark=got')).status, 404, 'only the other side can say that it heard');
+const mine = `key=${encodeURIComponent(key)}`;
+assert.equal((await mark(`${mine}&id=voice1&mark=play`)).status, 200);
+assert.equal(JSON.parse(await host.next()).mark, 'play');
+await mark(`${mine}&id=voice1&mark=got`); // too late, changes nothing
+assert.equal((await (await fetch(`${base}/state?room=${room}`)).json()).voices[0].mark, 'play');
+assert.equal((await voice('id=voice2&at=0', new Uint8Array(2500001))).status, 413);
+assert.equal((await mark('id=voice1&mark=drop')).status, 200);
+assert.equal(JSON.parse(await host.next()).mark, 'drop');
+assert.equal((await voice('id=voice1')).status, 404);
+while (!guest.quiet()) await guest.next();
 // his computer screen: another pair of sockets in the same room
 await assert.rejects(open('&key=wrong', '/screen'), 'a stranger cannot show a screen');
 const text = async (ws) => JSON.parse(await ws.next());
