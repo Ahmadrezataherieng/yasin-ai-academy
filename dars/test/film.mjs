@@ -125,6 +125,7 @@ await phone.setInputFiles('.panel [data-pick]', { name: 'paper.jpg', mimeType: '
 await until(() => window.dars.hub.state.t.shots[1].pic);
 await seen((await t()).shots[1].pic);
 await enter();
+await until(() => window.dars.hub.state.t.i === 2); // the key may come through the small copy
 // the painter fails, then the ready picture
 broken = 'budget';
 await teacher.evaluate(() => window.dars.hub.dispatch({ type: 't.say', text: 'کارگرها داشتن یه ستونِ گنده می‌بردن بالا' }));
