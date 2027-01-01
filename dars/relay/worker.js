@@ -1,6 +1,7 @@
 // The small post office between the teacher's laptop and Yasin's phone.
 // It forwards tiny messages ("page 2", "key ی", "pointer here"). On /screen it also
 // forwards pictures of his computer screen while he shares it; they are never stored.
+// On /call it passes on the sound of a live call, both ways, without keeping any of it (dars/src/live/).
 // On /voice it passes on what one of the two says (push to talk, see dars/src/voice/).
 // A voice stays only in memory, for two minutes, and is never written anywhere.
 //
@@ -13,6 +14,8 @@ import { DurableObject } from 'cloudflare:workers';
 const MAX_MESSAGE = 4000;
 const MAX_PICTURE = 200000; // one piece of a picture, see dars/src/share/wire.js
 const HEAD = 14;
+const MAX_SOUND = 6000; // one message of a live call, 60 ms
+const MAX_TALK = 20000; // what two devices tell each other to find the direct way
 const MAX_GUESTS = 8;
 const POLL_MS = 7000; // a phone that asked /state within this time is there
 const MAX_VOICE = 2500000; // bytes of one voice: 90 seconds at the best quality are about 1.1 million
@@ -42,10 +45,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method !== 'GET' && !(request.method === 'POST' && ['/say', '/voice'].includes(url.pathname))) return new Response('GET only', { status: 405 });
-    if (['/live', '/state', '/say', '/screen', '/voice'].includes(url.pathname)) {
+    if (['/live', '/state', '/say', '/screen', '/voice', '/call'].includes(url.pathname)) {
       const room = url.searchParams.get('room') ?? '';
       if (!ROOM.test(room)) return json({ error: 'room' }, 400);
-      if (['/live', '/voice'].includes(url.pathname) || (url.pathname === '/screen' && request.headers.has('Upgrade'))) {
+      if (['/live', '/voice', '/call'].includes(url.pathname) || (url.pathname === '/screen' && request.headers.has('Upgrade'))) {
         if (url.pathname !== '/voice' && request.headers.get('Upgrade') !== 'websocket') return json({ error: 'websocket expected' }, 426);
         const key = url.searchParams.get('key');
         if (key !== null && (await roomOf(key)) !== room) return json({ error: 'key' }, 403);
@@ -93,11 +96,12 @@ export class Room extends DurableObject {
     const url = new URL(request.url);
     if (url.pathname === '/state') {
       this.polled(url.searchParams.get('id'));
-      return json({ state: (await this.ctx.storage.get('state')) ?? null, screen: this.shown, host: this.hosted(), voices: this.voiceSigns() });
+      return json({ state: (await this.ctx.storage.get('state')) ?? null, screen: this.shown, host: this.hosted(), voices: this.voiceSigns(), ring: this.ringSign() });
     }
     if (url.pathname === '/say') return this.say(request);
     if (url.pathname === '/screen') return this.screen(request, url);
     if (url.pathname === '/voice') return this.voice(request, url);
+    if (url.pathname === '/call') return this.call(url);
 
     const host = url.searchParams.has('key');
     if (host) for (const old of this.ctx.getWebSockets('host')) old.close(4001, 'replaced');
@@ -109,6 +113,8 @@ export class Room extends DurableObject {
       const last = await this.ctx.storage.get('state');
       if (last) server.send(last);
       if (this.shown) server.send('{"k":"screen","on":true}');
+      const ring = this.ringSign();
+      if (ring.on) server.send(JSON.stringify(ring));
       server.send(JSON.stringify({ k: 'host', on: this.hosted() }));
       this.forget(url.searchParams.get('id')); // its live line is back
     } else this.send('guest', '{"k":"host","on":true}');
@@ -218,6 +224,43 @@ export class Room extends DurableObject {
     this.voices.delete(v.id);
   }
 
+  // ---- the live call: he rings, one phone answers, then everything goes straight across ----
+
+  one(tag) {
+    return this.ctx.getWebSockets(tag).find((ws) => ws.readyState === 1 && !ws.deserializeAttachment()?.replaced);
+  }
+  /** `id`: the phone that has answered. */
+  ringSign() {
+    return { k: 'ring', on: !!this.one('ringer'), id: this.one('callee')?.deserializeAttachment()?.id ?? '' };
+  }
+  call(url) {
+    const host = url.searchParams.has('key');
+    const id = (url.searchParams.get('id') ?? '').replace(/[^0-9a-z]/g, '').slice(0, 12);
+    if (!host && !id) return json({ error: 'id' }, 400);
+    const tag = host ? 'ringer' : 'callee';
+    for (const ws of this.ctx.getWebSockets(tag)) ws.serializeAttachment({ replaced: true }), ws.close(4001, 'replaced');
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server, [tag]);
+    server.serializeAttachment({ id });
+    const other = this.one(host ? 'callee' : 'ringer');
+    if (other) other.send(host ? '{"k":"on"}' : '{"k":"in"}');
+    server.send(other ? '{"k":"on"}' : '{"k":"off"}');
+    this.send('guest', JSON.stringify(this.ringSign()));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  across(tags, message) {
+    const sound = typeof message !== 'string';
+    if (sound ? message.byteLength > MAX_SOUND : message.length > MAX_TALK) return;
+    if (!sound) {
+      try {
+        if (!['rtc', 'way', 'mute', 'bye'].includes(JSON.parse(message)?.k)) return;
+      } catch {
+        return;
+      }
+    }
+    this.send(tags.includes('ringer') ? 'callee' : 'ringer', message);
+  }
+
   /** Is the teacher window there? */
   hosted(leaving) {
     return this.ctx.getWebSockets('host').some((ws) => ws !== leaving && ws.readyState === 1);
@@ -282,6 +325,7 @@ export class Room extends DurableObject {
 
   async webSocketMessage(ws, message) {
     const tags = this.ctx.getTags(ws);
+    if (tags.includes('ringer') || tags.includes('callee')) return this.across(tags, message);
     if (tags.includes('screen')) return typeof message === 'string' ? undefined : this.picture(message);
     if (typeof message !== 'string' || message.length > MAX_MESSAGE) return ws.close(1009, 'too big');
     let kind;
@@ -322,7 +366,11 @@ export class Room extends DurableObject {
     const tags = this.ctx.getTags(ws);
     const me = ws.deserializeAttachment();
     if (me?.replaced) return;
-    if (tags.includes('watch')) this.send('screen', JSON.stringify({ k: 'out', id: me?.id }));
+    if (tags.includes('ringer') || tags.includes('callee')) {
+      ws.serializeAttachment({ replaced: true }); // it is no longer the one
+      if (tags.includes('ringer')) this.send('callee', '{"k":"off"}');
+      this.send('guest', JSON.stringify(this.ringSign()));
+    } else if (tags.includes('watch')) this.send('screen', JSON.stringify({ k: 'out', id: me?.id }));
     else if (tags.includes('screen')) {
       this.whole = this.pieces = null;
       this.send('watch', '{"k":"off"}');

@@ -57,7 +57,7 @@ await teacher.click('.drawer[data-for="locks"] [data-shut]');
 await phone.waitForSelector('[data-p="stop-time"].shut');
 assert.match(await teacher.textContent('.leave'), /درسِ بعدی/);
 assert.equal(await teacher.evaluate(() => window.dars.hub.state.g.lock.join()), 'time,lab-cpu');
-await phone.tap('[data-p="m.land-3"]');
+await phone.tap('[data-p="m.land-2"]');
 await phone.waitForSelector('[data-p="stop-lab-cpu"].shut:not([data-lab])');
 await phone.waitForTimeout(500);
 await shot(phone, '3-map');

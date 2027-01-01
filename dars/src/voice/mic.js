@@ -11,10 +11,16 @@ export function why(e) {
   return 'ضبط شروع نشد. یه بار دیگه بزن.';
 }
 /** iPhones play loud and also with the silent switch on only when the page says what it does. */
+let held = null;
 export const session = (type) => {
   try {
-    navigator.audioSession.type = type;
+    navigator.audioSession.type = held ?? type;
   } catch {}
+};
+/** During a live call (see live/) nothing else may change it. */
+export const hold = (type) => {
+  held = type;
+  session('playback');
 };
 
 export class Mic {

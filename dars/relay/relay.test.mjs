@@ -101,5 +101,33 @@ host.close();
 await new Promise((r) => setTimeout(r, 500));
 assert.deepEqual(guest.hosts, [true, false], 'the phone hears that the teacher window is gone');
 guest.close();
+// the live call: a ring on every phone, one answers, sound both ways and to nobody else
+{
+  const until = async (ws, k) => { for (;;) { const m = await ws.next(); if (typeof m === 'string' && JSON.parse(m).k === k) return JSON.parse(m); } };
+  const k = '&key=' + encodeURIComponent(key);
+  await assert.rejects(open('&key=wrong', '/call'));
+  await assert.rejects(open('', '/call'), 'a phone must say who it is');
+  const phone = await open('&id=aaaa');
+  const ringer = await open(k, '/call');
+  assert.equal((await until(ringer, 'off')).k, 'off');
+  assert.deepEqual(await until(phone, 'ring'), { k: 'ring', on: true, id: '' });
+  assert.deepEqual((await (await fetch(`${base}/state?room=${room}`)).json()).ring, { k: 'ring', on: true, id: '' });
+  const callee = await open('&id=aaaa', '/call');
+  await until(ringer, 'in'), await until(callee, 'on');
+  assert.equal((await until(phone, 'ring')).id, 'aaaa');
+  ringer.send(Uint8Array.of(1, 2)), callee.send(Uint8Array.of(3));
+  assert.deepEqual([...new Uint8Array(await callee.next())], [1, 2]);
+  assert.deepEqual([...new Uint8Array(await ringer.next())], [3]);
+  ringer.send(new Uint8Array(7000)), send(ringer, { k: 'state', s: 1 }), send(ringer, { k: 'mute', on: true });
+  assert.equal(JSON.parse(await callee.next()).k, 'mute', 'nothing big and nothing strange');
+  const again = await open('&id=aaaa', '/call'); // the phone was away for a moment
+  await until(ringer, 'in'), await until(again, 'on');
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal((await (await fetch(`${base}/state?room=${room}`)).json()).ring.id, 'aaaa', 'the old line closing changes nothing');
+  ringer.close();
+  await until(again, 'off');
+  assert.equal((await (await fetch(`${base}/state?room=${room}`)).json()).ring.on, false);
+  again.close(), phone.close();
+}
 console.log('RESULT=OK relay');
 process.exit(0);
