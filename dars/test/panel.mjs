@@ -84,7 +84,7 @@ await phone.waitForSelector('.notice:not([hidden])');
 await picture('5-help');
 await teacher.click('[data-drawer="guide"]');
 assert.equal(await teacher.locator('.drawer[data-for="help"]').isVisible(), false);
-assert.ok((await teacher.locator('[data-guide] [data-text]').count()) >= 8);
+assert.ok((await teacher.locator('[data-guide] :is([data-text], [data-move])').count()) >= 8);
 assert.equal(await teacher.locator('[data-guide] .site').count(), 5);
 await picture('6-guide');
 await teacher.keyboard.press('Escape');
