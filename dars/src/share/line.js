@@ -21,7 +21,7 @@ export class Line {
       this.heard = Date.now();
       this.beat = setInterval(() => {
         if (Date.now() - this.heard > 25000) return this.lost(4000);
-        ws.send('ping');
+        if (ws.readyState === 1) ws.send('ping'); // a line that is just closing says nothing
       }, 8000);
       this.on.open?.();
     };

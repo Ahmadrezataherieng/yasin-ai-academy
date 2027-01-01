@@ -80,7 +80,7 @@ class Line extends Emitter {
       this.heard = Date.now();
       this.beat = setInterval(() => {
         if (Date.now() - this.heard > 32000) return ws.close();
-        ws.send('ping');
+        if (ws.readyState === 1) ws.send('ping'); // a line that is just closing says nothing
       }, 10000);
       this.emit('open');
     };
