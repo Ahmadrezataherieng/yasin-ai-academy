@@ -53,6 +53,19 @@ The button «صفحه‌ام رو نشون بده» in the teacher window (`[dat
 - **The relay changed too**: to go live, upload `relay/worker.js` as well as the new `PAGE_REF`. With the old relay the button says «خطِ تصویر وصل نشد».
 - Tests: `test/share.test.mjs`, `relay/relay.test.mjs`, `test/share.mjs` (real screen capture over a good, a weak and a filtered line; halves with `ONLY=video` and `ONLY=plain`).
 
+## The help button (`src/call/`)
+Yasin's phone has one button «کمک» at the bottom left, over the curtain and the shared screen, also with «only watch». Five choices in `words.js`. The teacher window shows a red row (and a tone and the tab title) until «دیدم» is pressed.
+- Phone to teacher: `{k:'act', a:{type:'help', id, what, ago}}`, again every 4 seconds until it is answered, for one minute. `inbox.js` keeps one line for each kind and ignores copies and calls older than 3 minutes.
+- Teacher to phone: `help: {got, seen}` beside the lesson in the state message, so it also arrives through `/state`. It is not a part of the lesson state. The relay is unchanged.
+- Tests: `test/call.test.mjs`, `test/call.mjs` (35 s, local relay); the last part looks for buttons and words under it on every page.
+
+## Push to talk (`src/voice/`)
+For when the call drops out: «حرف بزن» in the teacher window (over the small copy) and on Yasin's phone (right beside «کمک»). One tap starts, one tap sends, at most 90 seconds. The other side plays the voice when all of it is there: a little late, never broken up.
+- Everything goes over plain requests to `/voice` of the relay (**relay/worker.js and the page belong together, publish both**), also where live lines are blocked. The voice goes out while it is spoken, in pieces counted in bytes; after a break it goes on from the last byte. `{k:'voice', id, from, size, end, mark}` on the live line, and `voices` in `/state`, say what is there. The relay keeps a voice two minutes in memory and never writes it.
+- Opus, one channel, 48 kHz, 96 kbit/s at the start; 128 on a good line, down to 32 on a bad one (`nextRate`). Phones that know no webm (`can` in `seen`) get mp4. Loudness is brought up when it is played.
+- Nothing plays while the microphone is open; what was cut off plays again afterwards. The marks got, wait, play, done are what the speaker reads. «wait» = the phone wants a tap before it may play.
+- Tests: `test/voice.test.mjs`, `relay/relay.test.mjs`, `test/voice.mjs` (made-up microphone; `ONLY=good` 40 s, `ONLY=weak` 2 min, side by side), `test/voice-places.mjs` (covers no button on any page).
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).

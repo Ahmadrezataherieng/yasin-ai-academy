@@ -1,0 +1,21 @@
+/* Yasin's phone: the help button. Over the curtain (20) and over the computer screen (40). */
+.sos { position: fixed; z-index: 50; left: max(8px, env(safe-area-inset-left)); bottom: max(5px, env(safe-area-inset-bottom)); direction: rtl; font: 700 17px/1.6 Vazirmatn, Tahoma, sans-serif; color: #17233f; user-select: none; -webkit-user-select: none; }
+.sos.open { inset: 0; background: #17233f80; }
+.sos .ask-help { height: 40px; min-width: 64px; padding: 0 14px; border-radius: 99px; background: #fff; color: #a3260f; border: 2px solid #c2402a; font-weight: 800; font-size: 16px; }
+.sos.open .ask-help { display: none; }
+.sos p { position: absolute; left: 0; bottom: 46px; width: max-content; max-width: min(84vw, 320px); padding: 8px 16px; border-radius: 16px; background: #17233f; color: #fff; box-shadow: 0 0 0 2px #ffffff8c; pointer-events: none; }
+.sos[data-how="there"] p, .sos[data-how="seen"] p { background: #1f6f3e; } .sos[data-how="lost"] p { background: #a3260f; }
+.sos.open p { display: none; }
+.sos .ways { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(94vw, 420px); max-height: 96vh; overflow: auto; display: grid; gap: 9px; padding: 14px; border-radius: 24px; background: #fff; text-align: center; }
+.sos .ways b { font: 400 26px/1.4 Lalezar, Vazirmatn; }
+.sos .ways button { min-height: 54px; border-radius: 16px; background: #1c5cb0; color: #fff; font-weight: 800; font-size: 20px; }
+.sos .ways .no { min-height: 46px; background: #e4ecf7; color: #17233f; font-size: 17px; }
+@media (max-height: 480px) { .sos .ways { width: min(94vw, 640px); grid-template-columns: 1fr 1fr; } .sos .ways b { grid-column: 1 / -1; } }
+
+/* The teacher window: a row of its own, so that it covers nothing. */
+.teacher.called { grid-template-rows: auto auto 1fr auto; }
+.calls { display: flex; align-items: center; gap: 12px; padding: 9px 20px; background: #a3260f; color: #fff; }
+.calls ul { flex: 1; list-style: none; padding: 0; margin: 0; } .calls li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; }
+.calls b { font-size: 21px; } .calls em { font-style: normal; font-weight: 700; } .calls button { background: #fff; color: #8f2408; font-weight: 750; padding: 8px 18px; white-space: nowrap; } .calls .main { background: #ffc04d; color: #2a1703; }
+.teacher.called .drawer { top: 150px; }
+@media (max-width: 900px) { .teacher.called { grid-template-rows: auto auto auto auto; } .calls { position: sticky; top: 0; z-index: 7; flex-wrap: wrap; } .calls ul { flex-basis: 100%; } }
