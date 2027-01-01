@@ -66,6 +66,16 @@ For when the call drops out: «حرف بزن» in the teacher window (over the s
 - Nothing plays while the microphone is open; what was cut off plays again afterwards. The marks got, wait, play, done are what the speaker reads. «wait» = the phone wants a tap before it may play.
 - Tests: `test/voice.test.mjs`, `relay/relay.test.mjs`, `test/voice.mjs` (made-up microphone; `ONLY=good` 40 s, `ONLY=weak` 2 min, side by side), `test/voice-places.mjs` (covers no button on any page).
 
+## The live call (`src/live/`)
+«زنگ بزن» in the teacher window rings on Yasin's phone; he taps «جواب بده» and both can speak at once. During the call «حرف بزن» is hidden (one holder of the microphone), its place on the phone is taken by the bar of the call. «حرف بزن» stays the fallback for lines and phones that cannot.
+- Over the relay first: path `/call`, a socket of its own (**relay/worker.js and the page belong together, publish both**). The relay only passes messages on, nothing is kept. The ring is `{k:'ring', on, id}` on the live line and `ring` in `/state`; `id` is the phone that answered, the newest answer wins. The phone says no with `act` of type `nocall` (`no`, `line`, `old`, `mic`).
+- `wire.js`: 60 ms of Opus in one message, 16 to 96 kbit/s by how late the answers come (`Pace`). Never more than about a second is on the way: what would only come later is left out. `Buffer` waits 80 to 900 ms before the loudspeaker, more on a bad line, and leaves out quiet moments when it is behind.
+- `direct.js`: WebRTC beside it, free STUN without key, no TURN. Each side listens there only after three good seconds and tells the other, whose relay sound then rests; when it gets bad the relay takes over.
+- Cost: both sides together send about 33 messages a second, counted 20 to 1: one hour is about 6000 requests and 450 GB-s of Durable Objects, of 100,000 and 13,000 free each day (looked up 1.1.2027).
+- Needs WebCodecs audio: Chrome, Edge, Samsung Internet, Firefox 130, Safari and iPhone from 26. Others get a hint to «حرف بزن».
+- Not tried: real phones, a real line from Iran, the echo canceller with loudspeakers, a second recording in a lesson during a call on an iPhone.
+- Tests: `test/live.test.mjs`, `relay/relay.test.mjs`, `test/live.mjs` (`ONLY=good`, `ONLY=weak`, side by side, about 60 s each).
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).

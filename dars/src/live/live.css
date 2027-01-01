@@ -1,0 +1,31 @@
+/* The live call. On the phone its bar stands exactly where «حرف بزن» is, and looks like its twin (voice/voice.css). */
+.live-call { direction: rtl; font: 700 16px/1.6 Vazirmatn, Tahoma, sans-serif; color: #17233f; user-select: none; -webkit-user-select: none; }
+.live-call [hidden] { display: none !important; }
+.live-call svg { width: 100%; height: 100%; }
+.live-call .row { direction: ltr; display: flex; align-items: center; gap: 5px; height: 40px; }
+.live-call .round { display: grid; place-items: center; width: 40px; height: 40px; padding: 8px; border-radius: 99px; background: #fff; color: #17508f; border: 2px solid #1c5cb0; box-shadow: 0 0 0 calc(var(--level, 0) * 7px) #1c5cb04d; }
+.live-call .round[aria-pressed="true"] { background: #ffc04d; color: #2a1703; border-color: #b26a00; }
+.live-call .down { background: #c2402a; border-color: #c2402a; color: #fff; box-shadow: none; padding: 6px; }
+.live-call .row b { min-width: 56px; height: 32px; padding: 0 8px; box-sizing: border-box; border-radius: 99px; background: #1f6f3e; color: #fff; text-align: center; font-size: 16px; line-height: 32px; font-variant-numeric: tabular-nums; }
+.live-call:is([data-state="ring"], [data-state="ask"]) .row b { background: #17508f; } .live-call[data-state="weak"] .row b { background: #8a5200; } .live-call[data-state="gap"] .row b { background: #a3260f; }
+.live-call p { margin: 0; padding: 8px 16px; border-radius: 16px; background: #17233f; color: #fff; box-shadow: 0 0 0 2px #ffffff8c; pointer-events: none; }
+.live-call p[data-how="bad"] { background: #a3260f; } .live-call p[data-how="good"] { background: #1f6f3e; } .live-call p[data-how="on"] { background: #17508f; } .live-call p[data-how="weak"] { background: #8a5200; }
+.in-call .talk .row { display: none; }
+
+.live-call.guest { position: fixed; z-index: 49; left: calc(max(8px, env(safe-area-inset-left)) + 69px); bottom: max(5px, env(safe-area-inset-bottom)); }
+.live-call.guest p { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: calc(max(5px, env(safe-area-inset-bottom)) + 48px); width: max-content; max-width: min(84vw, 340px); box-sizing: border-box; }
+body:has(.sos p:not([hidden])) .live-call.guest p { bottom: calc(max(5px, env(safe-area-inset-bottom)) + 96px); }
+.ring-card { position: fixed; z-index: 51; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88vw, 380px); max-height: 94vh; overflow: auto; box-sizing: border-box; display: grid; grid-template-columns: 1fr; justify-items: center; gap: 12px; padding: 24px 20px; border-radius: 28px; background: #fff; text-align: center; box-shadow: 0 0 0 100vmax #17233f99; }
+.ring-card i { display: block; width: 64px; height: 64px; padding: 16px; box-sizing: border-box; border-radius: 99px; background: #1f6f3e; color: #fff; animation: ring-call 1.3s ease-in-out infinite; }
+.ring-card b { font: 400 27px/1.4 Lalezar, Vazirmatn; }
+.ring-card button { width: 100%; border-radius: 18px; font-weight: 800; }
+.ring-card .yes { min-height: 68px; background: #1f6f3e; color: #fff; font-size: 25px; } .ring-card .no { min-height: 46px; background: #e4ecf7; color: #17233f; font-size: 17px; }
+@media (max-height: 420px) { .ring-card { width: min(92vw, 560px); grid-template-columns: 64px 1fr; gap: 10px 16px; padding: 16px; } .ring-card .yes { grid-column: 1 / -1; } .ring-card .no { grid-column: 1 / -1; } }
+@keyframes ring-call { 0%, 60%, 100% { rotate: 0deg; } 15%, 45% { rotate: 14deg; } 30% { rotate: -14deg; } }
+@media (prefers-reduced-motion: reduce) { .ring-card i { animation: none; } }
+
+.voices { display: flex; align-items: center; gap: 8px; }
+.live-call.host { position: relative; }
+.live-call.host .ring-him { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px; border-radius: 99px; background: #1f6f3e; color: #fff; font-weight: 800; font-size: 17px; white-space: nowrap; }
+.live-call.host .ring-him i { width: 18px; height: 18px; }
+.live-call.host p { position: absolute; z-index: 10; top: 52px; left: 0; width: max-content; max-width: 420px; }

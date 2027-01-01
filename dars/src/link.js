@@ -197,6 +197,7 @@ export class Hub extends Emitter {
       else if (m?.k === 'point' && m.md) this.receive(m);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
       else if (m?.k === 'act' && m.a?.type === 'help') this.call(takeCall(this.calls, m.a));
+      else if (m?.k === 'act' && m.a?.type === 'nocall') this.emit('nocall', m.a.why); // see live/
       else if (m?.k === 'act' && this.state.turn && !this.state.hold && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(/^d\.|^c\.claim/.test(m.a.type) ? { ...m.a, w: 0 } : m.a); // in the duel and in the game the phone is always Yasin
     });
   }
@@ -398,6 +399,7 @@ export class PhoneFollower extends Emitter {
       if ('host' in answer) this.emit('host', answer.host);
       for (const v of answer.voices ?? []) this.emit('voice', v);
       if (answer.screen) this.emit('screen', true);
+      this.emit('ring', answer.ring ?? { on: false }); // see live/
       this.take(read(answer.state));
     } catch {
       if (this.poll) this.emit('line', 'lost');
@@ -427,6 +429,7 @@ export class PhoneFollower extends Emitter {
   take(m) {
     if (m?.k === 'host') this.emit('host', m.on);
     if (m?.k === 'voice') this.emit('voice', m); // see voice/
+    if (m?.k === 'ring') this.emit('ring', m); // see live/
     if (m?.k === 'screen') this.emit('screen', m.on); // see share/viewer.js
     if (m?.k === 'state') {
       if (keepUp(m.ver) || m.v === this.v) return;
