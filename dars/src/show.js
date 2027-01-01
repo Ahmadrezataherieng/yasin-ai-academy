@@ -57,7 +57,7 @@ export class Show {
     root.innerHTML = `<canvas class="world"></canvas><div class="tags"></div>
       <section class="panel" data-p="panel" aria-live="polite"></section>
       <nav class="page"><button data-go="1" aria-label="${B.next}">${arrow}</button><b></b><button data-go="-1" aria-label="${B.prev}">${arrow}</button></nav>
-      <div class="hand" hidden>${hand}</div><div class="curtain"></div><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
+      <div class="hand" hidden>${hand}</div><div class="curtain"></div><div class="held" role="status" hidden><b>یه لحظه…</b><span>احمدرضا داره یه چیزی آماده می‌کنه</span></div><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
     this.root = root;
     this.$ = (q) => root.querySelector(q);
     this.panel = this.$('.panel');
@@ -88,6 +88,7 @@ export class Show {
     this.parts();
     this.player();
 
+    if (role === 'preview') setInterval(() => this.report(), 300);
     link.on('state', (s) => this.render(s)).on('point', (m) => this.point(m));
     if (link.state) this.render(link.state);
     new ResizeObserver(() => this.layout()).observe(root);
@@ -727,8 +728,20 @@ export class Show {
     else document.documentElement.requestFullscreen?.().catch(() => {});
   }
 
+  /** The small copy tells the teacher window which buttons it has, so that nothing stands there twice. */
+  report() {
+    const list = [...this.root.querySelectorAll('.panel [data-act], .panel [data-send], .tags [data-act]')].filter((b) => b.offsetWidth && !b.disabled).map((b) => b.dataset.act ?? b.dataset.send);
+    if (String(list) === this.told) return;
+    this.told = String(list);
+    this.link.post({ k: 'has', list });
+  }
+
   render(state) {
     const old = this.state;
+    const held = !!state.hold && (this.role === 'phone' || this.role === 'show');
+    this.$('.held').hidden = !held;
+    if (held !== !!this.dimmed) this.sound.on = !held; // M still switches the sound off by hand
+    this.dimmed = held;
     this.state = state;
     if (old?.lesson === 'talk' && state.lesson !== 'talk') this.mouth.stop(), this.reel?.();
     this.world(state.lesson);
@@ -750,6 +763,7 @@ export class Show {
     if (!pc?.run || pc.run.id !== this.game?.id) this.game = null;
     if (pc?.run?.by === this.me && !this.game) this.game = Object.assign(new Game(pc.game), { id: pc.run.id, want: this.want ?? 0.5 });
     if (old) this.hear(old, state);
+    if (this.role === 'preview') this.report();
   }
 
   playVoice(id) {

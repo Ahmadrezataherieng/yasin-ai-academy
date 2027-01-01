@@ -31,6 +31,17 @@ node test/news.mjs                                     # the strange newspaper: 
 
 Every build carries its time as a version (`build.mjs`). A phone or show window that is older than the teacher window renews itself; an older teacher window gets a button. If two teacher windows are open, the one that is used leads.
 
+## The teacher window (`src/teacher.js`, `src/panel/`)
+
+One thing, one place. Right: what to say, what to watch for, the green button (the next step inside the lesson, also Enter), what to know. Left: the curtain, the turn, the small copy, and below it only what the copy does not have. Bottom: one page back, the dots of the lesson, and the only way to the next lesson (`[data-leave]`; in the middle of a lesson it asks once).
+
+- **Curtain**: `state.hold`, action `{type:'hold'}`. The phone and the big monitor show a curtain and no sound, the phone's actions are refused; the lesson goes on behind it. It stays down from lesson to lesson and is up after a reload.
+- **Nothing twice**: the small copy reports its visible buttons (`Show.report`, message `has`); `unique()` hides the same `data-act` / `data-send` in `.do`, and what the green button does. So a lesson may keep its full `teach.js`.
+- A beat whose `next` is an action `lesson` shows «this lesson is over» and lights the button at the bottom; Enter never changes the lesson.
+- **A new lesson** needs: its id in `LESSONS` and `screensOf` (`state.js`), its name in `LESSON_NAMES` (`names.js`), its beat, notes and controls in `teacher.js`. The family line is taken from the last page only, `site` of a note goes to the guide.
+- **Places for other parts**: `[data-slot="share"]` in the header for the screen button; «راهنما» opens the guide (`src/extra/guide.js`), with the texts to copy and the outside links (`src/panel/guide.js`) at its end.
+- Test: `test/panel.mjs` (with the local relay).
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).
@@ -114,4 +125,11 @@ Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, it
 - `paper.js` draws the board, the certificate and the sheet, and saves them as pictures (`data-paper`). `stage.js` is the ring with rope, players and pool.
 - Tests: `test/duel.test.mjs`, `test/duel.mjs` (three windows, a real finger, the link; about 1 min), pictures: `test/duel-pictures.mjs`.
 
-A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).
+## The guide, the second letter, the creativity round (`src/extra/`)
+
+- `guide.js`: where to start and how far to go, for the brother only. In the teacher window («راهنما») and alone behind `#rahnama`. `plan.js` is its data: one row per call (why, closing question, good answer, homework) and the list of what Yasin knows at the end; **a new lesson needs a row there**, rows without a lesson in `LESSONS` stay hidden. Its ticks stay in the browser (`dars-rahnama`). It also holds the steps for Veo in Google Flow with the order and the picture of every scene; prices are Google's of November 2026.
+- `ascii.js`: secret letter, stage 2, behind `#nameh2=1.<base64url of the text>.<name>`; real ASCII bytes, lamp 32 turns A into a. Old links must keep working: the first number is the format. `#nameh2` alone starts with the trick, then writing. Sent by the brother after the numbers lesson.
+- `wild.js`: screen `wild` of the duel, state `d.m`. A mad question, both write in secret, the father gives one to three stars, each a point; two rounds. Nobody's window shows an answer before both are there (tested).
+- Tests: `test/extra.test.mjs`, `test/extra.mjs`.
+
+A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `names.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).

@@ -159,7 +159,7 @@ await teacher.selectOption('.which', 'talk');
 await has(() => window.dars.hub.state.lesson === 'talk' && window.dars.hub.state.w.vo.filter(Boolean).length === 13);
 
 // the link: the robot without the voice; a friend gives it an own one
-await teacher.click('[data-s="5"]');
+await teacher.selectOption('.where', '5');
 await teacher.click('.do [data-radio]');
 const radio = await teacher.evaluate(() => navigator.clipboard.readText());
 assert.match(radio, /^https:\/\/dars\.ahmadreza\.de\/#radio=1\./);

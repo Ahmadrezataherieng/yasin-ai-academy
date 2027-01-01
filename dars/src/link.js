@@ -139,7 +139,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, notice: '', c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, n: { ...initialNum(), ...saved.n }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p, busy: null }, d: keepDuel(saved.d) };
+      if (saved) return { ...initial(), ...saved, notice: '', hold: false, c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, n: { ...initialNum(), ...saved.n }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p, busy: null }, d: keepDuel(saved.d) };
     } catch {}
     return initial();
   }
@@ -164,7 +164,7 @@ export class Hub extends Emitter {
       else if (m?.k === 'point' && m.want) this.serve(m.want);
       else if (m?.k === 'point' && m.md) this.receive(m);
       else if (m?.k === 'point') this.point({ ...m, who: 'guest' }, null);
-      else if (m?.k === 'act' && this.state.turn && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(/^d\.|^c\.claim/.test(m.a.type) ? { ...m.a, w: 0 } : m.a); // in the duel and in the game the phone is always Yasin
+      else if (m?.k === 'act' && this.state.turn && !this.state.hold && GUEST_ACTIONS.has(m.a?.type)) this.dispatch(/^d\.|^c\.claim/.test(m.a.type) ? { ...m.a, w: 0 } : m.a); // in the duel and in the game the phone is always Yasin
     });
   }
 
@@ -179,6 +179,7 @@ export class Hub extends Emitter {
       this.emit('windows', this.count('show'));
     } else if (this.windows.has(e.source)) {
       if (m.k === 'act') this.dispatch(m.a);
+      if (m.k === 'has') this.emit('has', m.list);
       if (m.k === 'want') this.media(m.id).then((blob) => blob && this.post(e.source, { k: 'media', id: m.id, blob }));
       if (m.k === 'offer') this.offer(m.blob, m.a);
       if (m.k === 'point') this.point({ ...m, app: undefined, who: 'teacher' }, e.source);

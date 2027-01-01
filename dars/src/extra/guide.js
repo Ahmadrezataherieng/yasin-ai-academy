@@ -1,10 +1,9 @@
 // «راهنمای احمدرضا»: where to start, how far to go, how to make the film with
 // Veo, and the links and texts for him alone. Ticks stay in this browser.
-import { LESSONS } from '../state.js';
-import { initialTime, filled } from '../time/state.js';
+import { LESSONS, initial } from '../state.js';
+import { filled } from '../time/state.js';
 import { moveOrder } from '../time/words.js';
-import { copies } from '../time/script.js';
-import { TIME_SCREENS } from '../time/state.js';
+import { guideHtml, orders } from '../panel/guide.js';
 import { loadBlob } from '../media.js';
 import { fa, esc } from '../util.js';
 import { LESSON_NAMES } from '../names.js';
@@ -15,18 +14,22 @@ const KEY = 'dars-rahnama';
 const there = (x) => LESSONS.includes(x.id);
 export const calls = () => STAGES.map((s) => ({ ...s, rows: s.rows.filter(there) })).filter((s) => s.rows.length);
 
-const LINKS = [
-  ['https://teachablemachine.withgoogle.com/', 'Teachable Machine', 'با دوربین مدل یاد بده، مالِ گوگل.'],
-  ['https://quickdraw.withgoogle.com/', 'Quick, Draw!', 'بکش تا هوش مصنوعی حدس بزنه. نقاشی‌های درسِ خودمون هم از همین‌جاست.'],
-  ['https://platform.openai.com/tokenizer', 'Tokenizer', 'ببین ChatGPT یه جمله رو چند تیکه می‌کنه. از ایران شاید باز نشه.'],
-  ['https://poloclub.github.io/diffusion-explainer/', 'Diffusion Explainer', 'نقاش چجوری از برفک عکس درمیاره. انگلیسی، برای خودت.'],
-  ['https://www.edinburghzoo.org.uk/news/sir-nils-olav-promoted-edinburgh-zoo', 'پنگوئنِ ژنرال', 'خبرِ عجیبی که راسته، از خودِ باغ‌وحش.'],
-];
-
+/** The page alone, behind #rahnama; the film comes from this browser. */
 export function guidePage(root) {
-  extraStyle();
   document.title = 'راهنمای احمدرضا';
   root.className = 'guide';
+  const state = initial();
+  try {
+    const old = JSON.parse(localStorage.getItem('dars-film'));
+    if (Array.isArray(old?.shots) && old.shots.length === state.t.shots.length) state.t = { ...state.t, ...old };
+  } catch {}
+  mountGuide(root, () => state)();
+}
+
+/** Puts the guide into el, as a page or as a drawer of the teacher window. Returns the function that draws it. */
+export function mountGuide(el, stateNow) {
+  extraStyle();
+  if (!el.classList.contains('guide')) el.classList.add('guide', 'inside');
   let keep = { done: [], know: [] };
   try {
     keep = { ...keep, ...JSON.parse(localStorage.getItem(KEY)) };
@@ -36,16 +39,10 @@ export function guidePage(root) {
       localStorage.setItem(KEY, JSON.stringify(keep));
     } catch {}
   };
-  let film = initialTime();
-  try {
-    const old = JSON.parse(localStorage.getItem('dars-film'));
-    if (Array.isArray(old?.shots) && old.shots.length === film.shots.length) film = { ...film, ...old };
-  } catch {}
   const stages = calls();
   const rows = stages.flatMap((s) => s.rows);
-  const orders = film.shots.map((_, i) => moveOrder(film, i));
-  const brain = copies({ t: film, s: TIME_SCREENS.indexOf('mind') });
-  const texts = [...orders, ...brain.map((x) => x[2])];
+  let film;
+  let moves;
 
   const row = (x, now) => {
     const done = keep.done.includes(x.id);
@@ -55,8 +52,10 @@ export function guidePage(root) {
   };
   function draw() {
     const now = rows.find((x) => !keep.done.includes(x.id));
-    const at = root.scrollTop;
-    root.innerHTML = `<h1>راهنمای تو</h1>
+    const at = el.scrollTop;
+    film = stateNow().t;
+    moves = film.shots.map((_, i) => moveOrder(film, i));
+    el.innerHTML = `<h1>راهنمای تو</h1>
       <p>از کجا شروع کنی، هر تماس چی‌کار کنی، و کِی تمومه. فقط برای خودته، یاسین این صفحه رو نمی‌بینه.</p>
       <div class="now"><b>${now ? `تماسِ بعدی: ${LESSON_NAMES[now.id]}` : 'همه‌ی تماس‌ها تموم شد!'}</b>${now ? `تماسِ ${fa(rows.indexOf(now) + 1)} از ${fa(rows.length)}. توی صفحه‌ی معلم، بالا، از لیست انتخابش کن.` : 'حالا لیستِ «آخرش یاسین چی بلده» رو با هم تیک بزنید.'}</div>
 
@@ -89,25 +88,21 @@ export function guidePage(root) {
       <tr><td dir="ltr">Veo 3.1 Lite</td><td>${fa(10)} اعتبار</td><td>${fa(50)}</td></tr><tr><td dir="ltr">Veo 3.1 Fast</td><td>${fa(20)}</td><td>${fa(100)}</td></tr><tr><td dir="ltr">Veo 3.1 Quality</td><td>${fa(100)}</td><td>${fa(500)}</td></tr></table>
       <p>هر حساب روزی ${fa(50)} اعتبارِ مجانی داره و <bdi dir="ltr">Google AI Pro</bdi> ماهی ${fa(1000)} تا. این‌ها از راهنمای گوگله، نوامبر ۲۰۲۶، و ممکنه عوض بشن: قبل از <bdi dir="ltr">Generate</bdi>، عددِ واقعی توی <bdi dir="ltr">Settings</bdi>ِ جعبه‌ی نوشتنه.</p>
       ${filled(film) ? '' : '<p><b>هنوز فیلمی توی این مرورگر نیست.</b> اول درسِ «فیلمِ ماشین زمان» رو با یاسین بسازید، عکس‌ها خودشون میان این‌جا.</p>'}
-      ${film.shots.map((x, i) => `<details><summary><i>${fa(i + 1)}</i>صحنه‌ی ${fa(i + 1)}<em>${x.pic ? 'عکسش آماده‌ست' : 'هنوز عکس نداره'}</em></summary><div class="in">${x.w ? `<p>${esc(x.w)}</p>` : ''}<pre dir="ltr">${esc(orders[i])}</pre><button data-copy="${i}">کپیِ دستور</button>${x.pic && x.pic !== 'ready' ? `<button data-pic="${i}">دانلودِ عکس</button>` : ''}</div></details>`).join('')}
+      ${film.shots.map((x, i) => `<details><summary><i>${fa(i + 1)}</i>صحنه‌ی ${fa(i + 1)}<em>${x.pic ? 'عکسش آماده‌ست' : 'هنوز عکس نداره'}</em></summary><div class="in">${x.w ? `<p>${esc(x.w)}</p>` : ''}<pre dir="ltr">${esc(moves[i])}</pre><button data-move="${i}">کپیِ دستور</button>${x.pic && x.pic !== 'ready' ? `<button data-pic="${i}">دانلودِ عکس</button>` : ''}</div></details>`).join('')}
 
-      <h2>متن‌های آماده برای خودت</h2>
-      ${brain.map(([title, how, text], i) => `<details><summary>${title}</summary><div class="in"><p>${how}</p><pre dir="ltr">${esc(text)}</pre><button data-copy="${orders.length + i}">کپی</button></div></details>`).join('')}
-
-      <h2>پنج تا لینکِ خوب</h2>
-      <ul>${LINKS.map(([url, name, text]) => `<li><a href="${url}" target="_blank" rel="noopener noreferrer"><bdi>${name}</bdi></a>: ${text}</li>`).join('')}</ul>
-      <p><a class="go" href="#teacher">برو به صفحه‌ی معلم</a></p>`;
-    root.scrollTop = at;
+      ${guideHtml(stateNow())}`;
+    el.scrollTop = at;
   }
-  root.addEventListener('change', (e) => {
+  el.addEventListener('change', (e) => {
     const id = e.target.dataset.know;
     if (!id) return;
     keep.know = e.target.checked ? [...keep.know, id] : keep.know.filter((x) => x !== id);
     save();
   });
-  root.addEventListener('click', async (e) => {
+  el.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    e.stopPropagation(); // these buttons are not those of the teacher window
     if (b.dataset.done) {
       const id = b.dataset.done;
       keep.done = keep.done.includes(id) ? keep.done.filter((x) => x !== id) : [...keep.done, id];
@@ -116,8 +111,8 @@ export function guidePage(root) {
     }
     const label = b.textContent;
     const say = (text) => ((b.textContent = text), setTimeout(() => (b.textContent = label), 2500));
-    if (b.dataset.copy) {
-      const text = texts[+b.dataset.copy];
+    if (b.dataset.text || b.dataset.move) {
+      const text = b.dataset.text ? orders(stateNow())[+b.dataset.text][2] : moves[+b.dataset.move];
       await navigator.clipboard.writeText(text).then(() => say('کپی شد!'), () => (getSelection().selectAllChildren(b.parentElement.querySelector('pre')), say('با Ctrl+C کپی کن')));
     }
     if (b.dataset.pic) {
@@ -130,5 +125,5 @@ export function guidePage(root) {
       say(video ? 'این یکی قبلاً کلیپ شده!' : 'توی دانلودهاست!');
     }
   });
-  draw();
+  return draw;
 }

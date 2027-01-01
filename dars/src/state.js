@@ -27,6 +27,7 @@ export const initial = () => ({
   c: initialPc(), // everything of the computer he builds
   notice: '', // a line for everybody, for when the voice is gone
   score: [0, 0], // points from the judge: Yasin, his brother
+  hold: false, // is the curtain down? Then Yasin's phone and the big monitor show nothing of the lesson
   turn: false, // may Yasin's phone press things?
 });
 
@@ -88,7 +89,7 @@ export function reduce(state, action) {
     // where he makes things himself Yasin's phone may press from the start; after his own AI
     // it stays that way, because he goes on writing and drawing in the next lessons
     const turn = [...HANDS_ON, 'duel'].includes(action.id) || (state.turn && (['ai', 'talk'].includes(state.lesson) || !HANDS_ON.includes(state.lesson)));
-    return { ...initial(), turn, score, lesson: action.id, t: { ...t, busy: null, rec: false, wait: false, film: 0, play: null }, a: { ...initialAi(), name: a.name }, w: keepTalk(state.w), p: keepPaint(state.p) };
+    return { ...initial(), turn, score, hold: state.hold, lesson: action.id, t: { ...t, busy: null, rec: false, wait: false, film: 0, play: null }, a: { ...initialAi(), name: a.name }, w: keepTalk(state.w), p: keepPaint(state.p) };
   }
   if (state.lesson === 'time' && String(action?.type).startsWith('t.')) {
     const { to, ...t } = reduceTime(state.t, TIME_SCREENS[state.s], action);
@@ -130,6 +131,8 @@ export function reduce(state, action) {
       return goTo(state, action.s);
     case 'turn':
       return { ...state, turn: !state.turn };
+    case 'hold':
+      return { ...state, hold: !state.hold };
     case 'reset':
       return { ...initial(), turn: state.turn || HANDS_ON.includes(state.lesson), lesson: state.lesson, t: { ...initialTime(), ai: state.t.ai }, p: { ...initialPaint(), ai: state.p.ai } };
     case 'score': {

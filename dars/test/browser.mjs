@@ -87,7 +87,7 @@ await phone.waitForSelector('.hand:not([hidden])');
 // a phone that loses the line is right again when it is back
 await mobile.setOffline(true);
 await phone.evaluate(() => window.dars.link.line.ws.close());
-await teacher.click('[data-s="4"]');
+await teacher.selectOption('.where', '4');
 await mobile.setOffline(false);
 await same('5-end');
 await press(show, { type: 'c.play' });
@@ -96,15 +96,15 @@ await press(teacher, { type: 'c.stop' });
 await teacher.evaluate(() => window.dars.hub.dispatch({ type: 'c.play' }));
 await teacher.evaluate(() => { const { hub } = window.dars; hub.dispatch({ type: 'c.claim', by: 'x', w: 0 }); hub.dispatch({ type: 'c.done', id: hub.state.c.run.id, score: 5 }); });
 // the green button goes on to the third lesson; lamps can be painted from the phone
-await teacher.keyboard.press('Enter');
+await teacher.click('[data-leave]');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'bits');
 assert.equal(await teacher.evaluate(() => window.dars.hub.state.turn), true); // here he builds, too
 await same('6-lamp');
-await teacher.click('[data-s="3"]');
+await teacher.selectOption('.where', '3');
 await press(phone, { type: 'b.pic', id: 'heart' });
 await teacher.waitForFunction(() => window.dars.hub.state.b.pic[2] === 255);
 await same('6-heart');
-await teacher.click('[data-s="2"]');
+await teacher.selectOption('.where', '2');
 await teacher.fill('.do [name="v"]', 'بابا');
 await teacher.keyboard.press('Enter');
 await teacher.waitForFunction(() => window.dars.hub.state.b.q?.t === 'بابا');
@@ -122,21 +122,21 @@ for (let i = 0; i < 3; i++) {
   await teacher.waitForFunction((n) => window.dars.hub.state.a.ex.length === n + 1, i);
 }
 await same('7-signs');
-await teacher.click('[data-s="1"]');
+await teacher.selectOption('.where', '1');
 await press(phone, { type: 'a.train' });
 await teacher.waitForFunction(() => window.dars.hub.state.a.ver === 1);
 await same('7-taught');
 // the fifth lesson: the name comes along, Yasin writes and the robot speaks
 await teacher.selectOption('.which', 'talk');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'talk' && window.dars.hub.state.a.name === 'پشمک');
-await teacher.click('[data-s="1"]');
+await teacher.selectOption('.where', '1');
 await phone.fill('.ask input', 'گربه');
 await phone.click('.ask button');
 await teacher.waitForFunction(() => window.dars.hub.state.w.bk[0] === 'گربه');
 await teacher.keyboard.press('Enter');
 await teacher.waitForFunction(() => window.dars.hub.state.w.bk.length === 2);
 await same('8-book');
-await teacher.click('[data-s="3"]');
+await teacher.selectOption('.where', '3');
 await press(phone, { type: 'w.run' });
 await teacher.waitForFunction(() => window.dars.hub.state.w.say.length === 3);
 await same('8-story');
@@ -147,21 +147,21 @@ const act = (action) => phone.evaluate((x) => window.dars.show.act(x), action);
 await act({ type: 'p.hide' });
 await teacher.waitForFunction(() => window.dars.hub.state.p.hid);
 await same('9-snow');
-await teacher.click('[data-s="1"]');
+await teacher.selectOption('.where', '1');
 await press(phone, { type: 'p.say', i: 2 });
 await teacher.waitForFunction(() => window.dars.hub.state.p.w === 2);
 await same('9-find');
-await teacher.click('[data-s="2"]');
+await teacher.selectOption('.where', '2');
 await phone.waitForFunction(() => window.dars.show.state.s === 2);
 for (const type of ['p.bd', 'p.ad', 'p.nm', 'p.ok', 'p.own']) await act({ type });
 await teacher.waitForFunction(() => window.dars.hub.state.p.pic === 'own');
 await same('9-alive');
-await teacher.click('[data-s="3"]');
+await teacher.selectOption('.where', '3');
 await phone.waitForFunction(() => window.dars.show.state.s === 3);
 for (const type of ['p.pl', 'p.dd', 'p.own']) await act({ type });
 await teacher.waitForFunction(() => window.dars.hub.state.p.np === 'own');
 await same('9-newspaper');
-await teacher.click('[data-s="4"]');
+await teacher.selectOption('.where', '4');
 await phone.waitForFunction(() => window.dars.show.state.s === 4);
 await act({ type: 'p.vote', v: true });
 await teacher.waitForFunction(() => window.dars.hub.state.p.hits === 1);
@@ -169,13 +169,13 @@ await same('9-detective');
 // the duel, in short; all of it is in test/duel.mjs
 await teacher.selectOption('.which', 'duel');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'duel' && window.dars.hub.state.turn);
-await teacher.click('[data-s="1"]');
+await teacher.selectOption('.where', '1');
 await teacher.keyboard.press('Enter'); // now!
 for (const i of [1, 2, 4]) await act({ type: 'd.tap', w: 1, i }); // the phone is always Yasin
 await teacher.waitForFunction(() => window.dars.hub.state.d.r[1].open);
 await same('10-open');
 assert.deepEqual(await teacher.evaluate(() => window.dars.hub.state.d.pts), [2, 0]);
-await teacher.click('[data-s="5"]');
+await teacher.selectOption('.where', '5');
 await teacher.keyboard.press('Enter');
 await same('10-end');
 for (const [kind, name] of [['cert', 'govahi-yasin.png'], ['sheet', 'barge-madrese.png']]) {

@@ -9,6 +9,7 @@ const CSS = `
 .nameh2 .bin { font: 600 15px/1.7 ui-monospace, Consolas, monospace; text-align: center; max-width: min(100%, 560px); max-height: 32vh; overflow: auto; user-select: text; -webkit-user-select: text; } .nameh2 .bin:empty { display: none; }
 .nameh2 .row { gap: 10px; } .nameh2 .btn { min-height: 48px; }
 .guide { height: 100%; overflow: auto; background: linear-gradient(#d3efff, #effaff); color: #17233f; padding: 24px 16px 60px; line-height: 1.9; font-size: 17px; }
+.guide.inside { height: auto; padding: 0; background: none; font-size: 16px; } .guide.inside details { background: #eef4fb; padding: 0; border: 0; } .guide.inside h2 { margin-top: 28px; }
 .guide > * { max-width: 760px; margin-inline: auto; }
 .guide h1 { font: 400 clamp(36px, 7vw, 56px)/1.3 Lalezar, Vazirmatn; color: #b3261e; }
 .guide h2 { font: 400 30px/1.4 Lalezar, Vazirmatn; margin-top: 38px; }
