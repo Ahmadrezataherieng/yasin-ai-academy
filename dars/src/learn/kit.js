@@ -23,8 +23,8 @@ export function quiz({ id, title, cards, end, beat, note, draw }) {
     id, note, cards,
     start: () => ({ g: 0, hit: null }),
     on: {
-      pick: (l, { i }) => (now(l) && l.hit !== now(l).ok && whole(i, 0, now(l).a.length - 1) ? { ...l, hit: i } : l),
-      next: (l) => (now(l) && l.hit === now(l).ok ? { ...l, g: l.g + 1, hit: null } : l),
+      pick: (l, { i, told }) => (now(l) && l.hit !== now(l).ok && whole(i, 0, now(l).a.length - 1) ? { ...l, hit: i, ...(told ? { told: true } : {}) } : l),
+      next: (l) => (now(l) && l.hit === now(l).ok ? { g: l.g + 1, hit: null } : l),
     },
     good: (l) => !!now(l) && l.hit === now(l).ok,
     bad: (l) => !!now(l) && l.hit !== null && l.hit !== now(l).ok,
@@ -33,15 +33,15 @@ export function quiz({ id, title, cards, end, beat, note, draw }) {
       const c = now(l);
       if (!c) return words(end[0], end[1]);
       const right = l.hit === c.ok;
-      return `<p class="hint">${title} ${fa(l.g + 1)} از ${fa(cards.length)}</p><p class="say">${c.q}</p>` +
+      return `<p class="hint">${title}${cards.length > 1 ? ` ${fa(l.g + 1)} از ${fa(cards.length)}` : ''}</p><p class="say">${c.q}</p>` +
         (right ? `<p>${c.why}</p>${row(btn(act('next'), l.g < cards.length - 1 ? 'بعدی' : 'تموم شد', 'main'))}`
           : `${row(...c.a.map((t, i) => btn(act('pick', { i }), t, '', l.hit === i)))}${l.hit === null ? '' : miss(c.no?.[l.hit] ?? 'نه، یه بار دیگه فکر کن.')}`);
     },
     beat(l) {
       const c = now(l);
       if (!c) return beat;
-      if (l.hit === c.ok) return { title: 'آره!', say: [c.why, ...(c.more ? [c.more] : [])], next: press('بعدی', 'next') };
-      return { title: `${title} ${fa(l.g + 1)}`, say: [l.hit === null ? c.q : 'نه کاملاً. یه بار دیگه بخونش.', '> اول بذار بگه چرا، بعد بزنه.'], next: press('جواب رو نشون بده', 'pick', { i: c.ok }) };
+      if (l.hit === c.ok) return { title: l.told ? 'جواب این بود' : 'آره!', say: [c.why, ...(c.more ? [c.more] : [])], next: press('بعدی', 'next') };
+      return { title: cards.length > 1 ? `${title} ${fa(l.g + 1)}` : title, say: [l.hit === null ? c.q : 'نه کاملاً. یه بار دیگه بخونش.', '> اول بذار بگه چرا، بعد بزنه.'], next: press('جواب رو نشون بده', 'pick', { i: c.ok, told: true }) };
     },
     draw,
   };

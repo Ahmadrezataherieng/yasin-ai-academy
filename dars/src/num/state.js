@@ -121,7 +121,7 @@ export function reduceNum(n, screen, a) {
       return screen === 'fold' ? { ...n, h: 0 } : n;
     // ---- which phone is a fake? ----
     case 'n.pick':
-      return screen === 'phone' && n.g < SHELF.length - 1 && !caught(n) && whole(a.i, 0, 3) ? { ...n, hit: a.i, no: a.i === fakeOf(n.g) ? n.no : n.no + 1 } : n;
+      return screen === 'phone' && n.g < SHELF.length - 1 && !caught(n) && whole(a.i, 0, 3) ? { ...n, hit: a.i, told: !!a.told, no: a.i === fakeOf(n.g) ? n.no : n.no + 1 } : n;
     // ---- bit to terabyte ----
     case 'n.up':
       return screen === 'units' && n.u < LAST_UNIT ? { ...n, u: n.u + 1 } : n;

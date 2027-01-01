@@ -280,6 +280,6 @@ function mount(ctx) {
 }
 
 export const net = {
-  id: 'net', title: 'شبکه‌ی عصبی', text: 'یه مغزِ کوچیک که جلوی چشمت مزه‌ها رو یاد می‌گیره.', tasks, mount,
+  id: 'net', title: 'شبکه‌ی یادگیر', text: 'یه مغزِ کوچیک که جلوی چشمت مزه‌ها رو یاد می‌گیره.', tasks, mount,
   icon: '<path d="M9 14 24 9l15 15M9 34l15 5 15-15M9 14l15 30M9 34 24 9M9 14l15 10 15 0M9 34l15-10" stroke="#8a9bb8" stroke-width="2.5" fill="none"/><g stroke="#17233f" stroke-width="2"><circle cx="9" cy="14" r="5" fill="#fff"/><circle cx="9" cy="34" r="5" fill="#fff"/><circle cx="24" cy="9" r="5" fill="#ffc22e"/><circle cx="24" cy="24" r="5" fill="#a9c8f5"/><circle cx="24" cy="39" r="5" fill="#ffc22e"/><circle cx="39" cy="24" r="6" fill="#12b5a5"/></g>',
 };

@@ -87,7 +87,7 @@ export function mountGuide(el, stateNow) {
       <table><tr><th>مدل</th><th>هر کلیپِ ۸ ثانیه‌ای</th><th>پنج صحنه</th></tr>
       <tr><td dir="ltr">Veo 3.1 Lite</td><td>${fa(10)} اعتبار</td><td>${fa(50)}</td></tr><tr><td dir="ltr">Veo 3.1 Fast</td><td>${fa(20)}</td><td>${fa(100)}</td></tr><tr><td dir="ltr">Veo 3.1 Quality</td><td>${fa(100)}</td><td>${fa(500)}</td></tr></table>
       <p>هر حساب روزی ${fa(50)} اعتبارِ مجانی داره و <bdi dir="ltr">Google AI Pro</bdi> ماهی ${fa(1000)} تا. این‌ها از راهنمای گوگله، نوامبر ۲۰۲۶، و ممکنه عوض بشن: قبل از <bdi dir="ltr">Generate</bdi>، عددِ واقعی توی <bdi dir="ltr">Settings</bdi>ِ جعبه‌ی نوشتنه.</p>
-      ${filled(film) ? '' : '<p><b>هنوز فیلمی توی این مرورگر نیست.</b> اول درسِ «فیلمِ ماشین زمان» رو با یاسین بسازید، عکس‌ها خودشون میان این‌جا.</p>'}
+      ${filled(film) ? '' : '<p><b>هنوز فیلمی توی این مرورگر نیست.</b> اول درسِ «ماشینِ زمان» رو با یاسین بسازید، عکس‌ها خودشون میان این‌جا.</p>'}
       ${film.shots.map((x, i) => `<details><summary><i>${fa(i + 1)}</i>صحنه‌ی ${fa(i + 1)}<em>${x.pic ? 'عکسش آماده‌ست' : 'هنوز عکس نداره'}</em></summary><div class="in">${x.w ? `<p>${esc(x.w)}</p>` : ''}<pre dir="ltr">${esc(moves[i])}</pre><button data-move="${i}">کپیِ دستور</button>${x.pic && x.pic !== 'ready' ? `<button data-pic="${i}">دانلودِ عکس</button>` : ''}</div></details>`).join('')}
 
       ${guideHtml(stateNow())}`;
