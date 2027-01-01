@@ -91,7 +91,7 @@ await shot('5-asked');
 await show.click('[data-p="d.guess-true"]');
 await until(() => window.dars.hub.state.d.pts[0] === 5);
 await write('گوشیِ من از کامپیوترِ ماه قوی‌تره', true);
-await teacher.click('.do [data-act*="d.guess"]');
+await teacher.frameLocator('iframe').locator('[data-act*="d.guess"]').first().click(); // it is in the small copy, so not below it again
 await until(() => window.dars.hub.state.d.pts[1] === 3);
 await phone.tap('[data-p="d.idea-"]');
 await phone.tap('[data-p="d.truth-true"]');

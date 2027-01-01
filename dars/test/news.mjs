@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { write } from './write.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const [out, ...files] = process.argv.slice(2);
@@ -115,8 +116,7 @@ for (const [key, text] of [['bd', 'لاک‌پشت'], ['ad', 'چرخِ مساب�
   await phone.click('.ask button');
   await until((k) => window.dars.hub.state.p[k], key);
 }
-await teacher.fill('.do [data-send="p.nm"] input', 'لاکی‌توربو');
-await teacher.keyboard.press('Enter');
+await write(teacher, 'p.nm', 'لاکی‌توربو');
 await until(() => window.dars.hub.state.p.nm === 'لاکی‌توربو');
 await until(() => window.dars.show.state.p.nm, null, phone);
 await phone.click('[data-p="p.pen-3"]');
@@ -150,8 +150,7 @@ assert.match(calls.filter((c) => c[0] === 'talk').at(-1)[1].messages[0].content,
 
 // the news, with the same creature as a model
 await teacher.keyboard.press('Enter');
-await teacher.fill('.do [data-send="p.pl"] input', 'توی کوچه‌ی ما');
-await teacher.keyboard.press('Enter');
+await write(teacher, 'p.pl', 'توی کوچه‌ی ما');
 await until(() => window.dars.hub.state.p.pl === 'کوچه‌ی ما');
 await until(() => window.dars.show.state.p.pl, null, phone);
 await phone.fill('.ask input', 'گل می‌زد');
