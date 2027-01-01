@@ -12,7 +12,7 @@ import { TALK_SCREENS, TALK_GUEST, initialTalk, enterTalk, keepTalk, reduceTalk 
 import { PAINT_SCREENS, PAINT_GUEST, initialPaint, enterPaint, keepPaint, reducePaint } from './paint/state.js';
 import { DUEL_SCREENS, DUEL_GUEST, initialDuel, enterDuel, reduceDuel, judged } from './duel/state.js';
 import { LANG_GUEST, LANG_LESSONS, LANG_SCREENS, enterLang, initialLang, isLang, reduceLang } from './lang/index.js';
-import { WAY_SCREENS, WAY_GUEST, initialWay, initialGot, landOf, reduceWay, watch } from './way/state.js';
+import { WAY_SCREENS, WAY_GUEST, initialWay, initialGot, forgetLesson, landOf, reduceWay, watch } from './way/state.js';
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
 export const LESSONS = ['way', 'time', 'box', 'bits', 'num', 'see', 'ai', 'ways', 'fair', 'over', 'net', 'eye', 'talk', 'paint', ...LANG_LESSONS, 'duel']; // in the order of the call
@@ -85,7 +85,7 @@ function goLang(state, index) {
 function goTo(state, index) {
   if (state.lesson === 'way') {
     const s = Math.max(0, Math.min(WAY_SCREENS.length - 1, index | 0));
-    return s === state.s ? state : { ...state, s, m: { ...state.m, big: '' } };
+    return s === state.s ? state : { ...state, s, m: { ...state.m, big: '', re: state.m.re && { ...state.m.re, end: true } } };
   }
   if (isLang(state.lesson)) return goLang(state, index);
   if (state.lesson === 'duel') return goDuel(state, index);
@@ -108,8 +108,8 @@ export function reduce(state, action) {
   }
   const next = step(state, action);
   if (next === state) return state;
-  const m = next.m === state.m || action.type === 'go' || next.lesson === state.lesson ? next.m : next.lesson === 'way' ? { ...state.m, land: landOf(LESSONS, state.lesson), big: '' } : state.m;
-  const now = next.g === state.g && m === next.m ? next : { ...next, m, g: state.g };
+  const m = next.m === state.m || action.type === 'go' || next.lesson === state.lesson ? next.m : next.lesson === 'way' ? { ...state.m, land: landOf(LESSONS, state.lesson), big: '', re: state.m.re && { ...state.m.re, end: true } } : state.m;
+  const now = next.g === state.g && m === next.m ? next : { ...next, m, g: action.type === 'reset' && action.one ? forgetLesson(state.g, state.lesson) : state.g };
   const g = watch(now, screensOf(now).length);
   return g === now.g ? now : { ...now, g };
 }
@@ -170,8 +170,8 @@ function step(state, action) {
       return { ...state, turn: !state.turn };
     case 'hold':
       return { ...state, hold: !state.hold };
-    case 'reset':
-      return { ...initial(), turn: state.turn || HANDS_ON.includes(state.lesson), lesson: state.lesson, learn: startLearn(state.lesson), l: initialLang(state.lesson), t: { ...initialTime(), ai: state.t.ai }, p: { ...initialPaint(), ai: state.p.ai } };
+    case 'reset': // one = only this lesson: what he has from the others stays
+      return { ...initial(), turn: state.turn || HANDS_ON.includes(state.lesson), lesson: state.lesson, learn: startLearn(state.lesson), l: initialLang(state.lesson), t: { ...initialTime(), ai: state.t.ai }, p: { ...initialPaint(), ai: state.p.ai }, ...(action.one ? kept(state) : {}) };
     case 'score': {
       if (![0, 1].includes(action.i) || ![1, -1].includes(action.d)) return state;
       if (state.lesson === 'duel') return { ...state, d: judged(state.d, action.i, action.d) };
@@ -186,6 +186,17 @@ function step(state, action) {
     default:
       return state;
   }
+}
+
+/** What a new start of one lesson leaves alone: points, the curtain, the map, and the work of the other lessons. */
+function kept({ lesson, score, hold, m, t, a, w, p }) {
+  return {
+    score, hold, m,
+    ...(lesson === 'time' ? {} : { t }),
+    ...(lesson === 'ai' ? {} : { a: { ...initialAi(), name: a.name } }),
+    ...(lesson === 'talk' ? {} : { w: keepTalk(w) }),
+    ...(lesson === 'paint' ? {} : { p: keepPaint(p) }),
+  };
 }
 
 /** What Yasin's phone may do when it is his turn. Pages are always turned by the teacher. */

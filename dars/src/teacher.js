@@ -40,7 +40,8 @@ import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { quizLink } from './duel/state.js';
 import { wayBeat, WAY_NOTES } from './way/script.js';
-import { landsOf, nextStop } from './way/state.js';
+import { canLock, isLocked, landsOf, nextStop } from './way/state.js';
+import { STUCK_MS, hintFor } from './panel/stuck.js';
 import { wayControls } from './way/teach.js';
 import { desk } from './way/desk.js';
 import { timeControls } from './time/teach.js';
@@ -52,7 +53,7 @@ const act = (action, text, kind = '') => `<button class="${kind}" data-act='${es
 
 /** The lesson after this one. The map leads to the next stop, and the last lesson back to the map, for the big quiz. */
 function afterOf(state) {
-  if (state.lesson !== 'way') return LESSONS[LESSONS.indexOf(state.lesson) + 1] ?? 'way';
+  if (state.lesson !== 'way') return LESSONS.slice(LESSONS.indexOf(state.lesson) + 1).find((id) => !isLocked(id, state.g)) ?? 'way';
   const next = nextStop(landsOf(LESSONS), state.g);
   return next && !next.lesson ? next.id : null;
 }
@@ -79,7 +80,7 @@ export function teacher(root, hub) {
       <p class="knock" role="status" hidden>یاسین زد روی صفحه</p>
       <select class="which" aria-label="کدوم درس">${LESSONS.map((id, i) => `<option value="${id}">${fa(i + 1)}. ${LESSON_NAMES[id]}</option>`).join('')}</select>
       <select class="where" aria-label="کدوم صفحه"></select>
-      <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart title="همه‌ی درس‌ها، جواب‌ها، امتیازها و تیک‌ها برمی‌گرده به اول، روی گوشیِ یاسین هم">همه از اول</button></div>
+      <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart title="همه‌ی درس‌ها، جواب‌ها، امتیازها و تیک‌ها برمی‌گرده به اول، روی گوشیِ یاسین هم">همه از اول</button><button data-again>فقط این درس</button></div>
       <div class="links">
         <button class="chip" data-renew data-kind="warn" hidden><i></i><span>نسخه‌ی تازه اومده، بزن</span></button>
         <button class="chip" data-open><i></i><span>مانیتور بزرگ رو باز کن</span></button>
@@ -99,7 +100,7 @@ export function teacher(root, hub) {
         <div class="do"></div>
         <p class="judge" hidden><b>امتیازِ بابا</b>${['یاسین', 'من'].map((name, i) => `<span>${name}${act({ type: 'score', i, d: -1 }, '−')}<output data-score="${i}">۰</output>${act({ type: 'score', i, d: 1 }, '+')}</span>`).join('')}</p>
       </section>
-      <section class="notes"><div class="speech"></div><div class="extra"></div></section>
+      <section class="notes"><p class="stuck" role="status" hidden></p><div class="speech"></div><div class="extra"></div></section>
     </main>
     <footer class="road">
       <div class="turns">
@@ -114,6 +115,12 @@ export function teacher(root, hub) {
       <h2>چیزی خراب شد؟</h2>${RESCUE.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
       <h2>روی گوشی یاسین بنویس</h2>
       <form class="message">${NOTICES.map((x) => `<button type="button" data-notice>${x}</button>`).join('')}<input name="text" maxlength="90" aria-label="پیام خودت" placeholder="پیام خودت، بعد Enter"><button type="button" class="main" data-notice-off hidden>پیام رو بردار</button></form>
+    </aside>
+    <aside class="drawer" data-for="locks" hidden>
+      <button class="shut" data-shut aria-label="بستن">✕</button>
+      <h2>چی برای یاسین باز باشه؟</h2>
+      <p>استودیوی قفل رو یاسین نمی‌تونه باز کنه، نه تنهایی و نه وسطِ تماس. درسِ قفل روی نقشه قفل داره و «درسِ بعدی» ازش رد می‌شه؛ خودت از فهرستِ بالا همیشه می‌تونی بازش کنی. همین‌جوری می‌مونه تا خودت عوضش کنی.</p>
+      <div data-locks></div>
     </aside>
     <aside class="drawer" data-for="guide" hidden><button class="shut" data-shut aria-label="بستن">✕</button><div data-guide></div></aside>`;
   const $ = (q) => root.querySelector(q);
@@ -285,6 +292,10 @@ export function teacher(root, hub) {
     $('.where').innerHTML = notes.map((x, i) => `<option value="${i}">صفحه‌ی ${fa(i + 1)} از ${fa(notes.length)}: ${x.name}</option>`).join('');
     $('.where').value = state.s;
     $('.steps').innerHTML = notes.map((x, i) => `<li class="${i < state.s ? 'past' : ''}" ${i === state.s ? 'aria-current="step"' : ''} title="${x.name}">${i === state.s ? x.name : ''}</li>`).join('');
+    const again = $('[data-again]');
+    again.hidden = state.lesson === 'way';
+    again.title = `فقط «${LESSON_NAMES[state.lesson]}» و ستاره‌هاش برمی‌گرده به اول. بقیه‌ی درس‌ها و ستاره‌ها می‌مونن`;
+    if (again.classList.contains('sure')) calmAgain();
     const after = afterOf(state);
     unsure();
     $('.leave').disabled = !after;
@@ -321,6 +332,7 @@ export function teacher(root, hub) {
     const next = over ? null : b.next;
     nextAction = next?.quiet ? undefined : next?.action; // quiet: a click, never just Enter
     $('.leave').classList.toggle('ready', over);
+    stuck();
     const line = (x) => (x.startsWith('>') ? `<p class="way"><b>حواست باشه:</b> ${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2><p class="label">این رو بگو</p>${b.say.map(line).join('')}
       ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : state.s === screensOf(state).length - 1 ? 'این صفحه‌ی آخرِ این درسه. کارش که تموم شد، پایینِ صفحه «درسِ بعدی» رو بزن.' : 'صبر کن تا یاسین کارِ این صفحه رو بکنه. اگه خواستی ازش بگذری، «صفحه‌ی بعدی» رو بزن.'}</p>`}
@@ -333,6 +345,24 @@ export function teacher(root, hub) {
     if (b.title !== box.dataset.title) $('.notes').scrollTop = 0;
     box.dataset.title = b.title;
   }
+  // ---- Yasin has done nothing for a minute: one sentence that helps, only here ----
+  let moved = Date.now();
+  let tapped = false;
+  let help = '';
+  function stuck() {
+    const text = guests && Date.now() - moved >= STUCK_MS ? hintFor(hub.state, screensOf(hub.state)[hub.state.s], nextAction) : '';
+    if (text === help) return;
+    help = text;
+    $('.stuck').hidden = !text;
+    $('.stuck').innerHTML = text && `<b>${tapped ? 'یاسین می‌زنه، ولی یه دقیقه‌ست جلو نمی‌ره' : 'یاسین یه دقیقه‌ست کاری نکرده'}</b>بهش بگو: «${text}»<button data-calm aria-label="باشه، دیدم">باشه</button>`;
+  }
+  function busy() {
+    moved = Date.now();
+    tapped = false;
+    stuck();
+  }
+  hub.on('state', busy);
+  setInterval(stuck, 1000);
   function forward() {
     if (nextAction) return dispatch(nextAction);
     if (nextAction === null) {
@@ -382,6 +412,40 @@ export function teacher(root, hub) {
     root.querySelector('.drawer[data-for="guide"] > div').dataset.guide = '';
     guide = undefined;
   }
+  const calmAgain = () => {
+    const b = $('[data-again]');
+    b.textContent = 'فقط این درس';
+    b.classList.remove('sure');
+  };
+  /** Only this lesson from the start, after a second click. */
+  function again() {
+    const b = $('[data-again]');
+    if (!b.classList.contains('sure')) {
+      b.textContent = 'این درس پاک بشه؟ بزن';
+      b.classList.add('sure');
+      clearTimeout(b.timer);
+      b.timer = setTimeout(calmAgain, 6000);
+      return;
+    }
+    calmAgain();
+    hub.dispatch({ type: 'reset', one: true });
+  }
+  // ---- what is open for Yasin ----
+  let locked = '';
+  function locks({ g }) {
+    const now = String(g.lock ?? '');
+    if (locked === now && $('[data-locks]').firstChild) return;
+    locked = now;
+    $('[data-locks]').innerHTML = landsOf(LESSONS).map((land) => {
+      const stops = land.stops.filter(canLock);
+      const open = stops.some((x) => !isLocked(x.id, g));
+      return `<section style="--land:${land.color}"><h3>${land.t}${act({ type: 'm.lock', ids: stops.map((x) => x.id), on: open }, open ? 'همه رو قفل کن' : 'همه رو باز کن')}</h3><div>${stops.map((x) => {
+        const shut = isLocked(x.id, g);
+        return `<button class="${shut ? 'shut2' : ''}" aria-pressed="${!shut}" data-lock="${x.id}" data-act='${JSON.stringify({ type: 'm.lock', id: x.id })}'><span>${x.t}</span><em>${shut ? 'قفل' : 'باز'}</em></button>`;
+      }).join('')}</div></section>`;
+    }).join('');
+    page = ''; // the next lesson may be another one now
+  }
   function restart() {
     const b = $('[data-restart]');
     if (Date.now() - sure > 6000) { // nothing is thrown away by one click
@@ -409,6 +473,7 @@ export function teacher(root, hub) {
     if (filled(state.t) || state.t.mach) localStorage.setItem('dars-film', JSON.stringify(state.t));
     if (state.lesson === 'box' && state.c.game?.r) localStorage.setItem('dars-pc', JSON.stringify({ game: state.c.game, disk: state.c.disk, name: state.c.name, led: state.c.led }));
     if (state.lesson === 'ai' && state.a.tr && state.s > 0) localStorage.setItem('dars-ai', brainCode(state.a));
+    locks(state);
     draw(state);
     speak(state);
     root.querySelectorAll('[data-score]').forEach((o) => (o.textContent = fa(scoreOf(state)[+o.dataset.score])));
@@ -418,6 +483,7 @@ export function teacher(root, hub) {
   let knock;
   hub.on('point', (m) => {
     if (m.who !== 'guest' || !m.d) return;
+    tapped = true;
     $('.knock').hidden = false;
     clearTimeout(knock);
     knock = setTimeout(() => ($('.knock').hidden = true), 4000);
@@ -511,6 +577,8 @@ export function teacher(root, hub) {
     if ('notice' in b.dataset) dispatch({ type: 'notice', text: b.textContent });
     if ('noticeOff' in b.dataset) dispatch({ type: 'notice', text: hub.state.notice });
     if ('restart' in b.dataset) restart();
+    if ('again' in b.dataset) again();
+    if ('calm' in b.dataset) busy();
   });
   addEventListener('keydown', (e) => {
     if (['INPUT', 'SELECT'].includes(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;

@@ -2,7 +2,7 @@
 import { LESSONS } from '../state.js';
 import { STUDIOS } from '../lab/studios.js';
 import { PICS } from './pics.js';
-import { WAY_SCREENS, hasStars, landsOf, nextStop, questionOf, questionsFor, starsOf, total } from './state.js';
+import { WAY_SCREENS, hasStars, isLocked, landsOf, nextStop, questionOf, questionsFor, recapOn, starsOf, total } from './state.js';
 import { fa, esc } from '../util.js';
 
 const act = (action, text, kind = '', more = '') => `<button class="btn ${kind}" data-p="${action.type}-${action.i ?? action.id ?? ''}" data-act='${esc(JSON.stringify(action))}' ${more}>${text}</button>`;
@@ -53,8 +53,9 @@ function map({ m, g }) {
   const tabs = lands.map((x, i) => `<button class="${i === m.land ? 'now' : ''}" style="--land:${x.color}" data-p="m.land-${i}" data-act='{"type":"m.land","i":${i}}' aria-label="${x.t}"><i></i><span>${x.t}</span></button>`).join('');
   const list = land.stops.map((x, i) => {
     const [a, b] = [wide.at[i], tall.at[i]];
-    const go = x.lab ? `data-lab="${x.lab}"` : `data-act='${JSON.stringify(x.lesson ? { type: 'go', s: x.s } : { type: 'lesson', id: x.id })}'`;
-    return `<button class="stop ${next?.id === x.id ? 'here' : ''} ${lit[i] ? 'lit' : ''}" data-p="stop-${x.id}" ${go} style="--x:${b.x};--y:${b.y};--wx:${a.x};--wy:${a.y}"><img src="${x.lab ? icon(x.lab) : PICS[x.pic] ?? PICS.hero}" alt="" draggable="false"><b>${x.t}</b>${hasStars(x) ? stars(starsOf(x.id, g)) : ''}</button>`;
+    const shut = isLocked(x.id, g);
+    const go = shut && x.lab ? 'aria-disabled="true"' : x.lab ? `data-lab="${x.lab}"` : `data-act='${JSON.stringify(x.lesson ? { type: 'go', s: x.s } : { type: 'lesson', id: x.id })}'`;
+    return `<button class="stop ${next?.id === x.id ? 'here' : ''} ${lit[i] ? 'lit' : ''} ${shut ? 'shut' : ''}" data-p="stop-${x.id}" ${go} style="--x:${b.x};--y:${b.y};--wx:${a.x};--wy:${a.y}"><img src="${x.lab ? icon(x.lab) : PICS[x.pic] ?? PICS.hero}" alt="" draggable="false"><b>${x.t}</b>${shut ? '<em class="lock" aria-label="هنوز قفله"></em>' : hasStars(x) ? stars(starsOf(x.id, g)) : ''}</button>`;
   }).join('');
   return `<!--map ${m.land}--><div class="top"><h1>${land.t}</h1><p class="sum2"><span><i class="star"></i>${fa(sum.stars)} از ${fa(sum.of)}</span><span>${fa(sum.points)} امتیاز</span></p></div>
     <div class="land" style="--land:${land.color};--d:${tall.d};--wd:${wide.d}">${way(tall, lit, 'tall')}${way(wide, lit, 'broad')}${list}</div>
@@ -75,10 +76,17 @@ function quiz({ m: { q }, g }) {
     const n = starsOf('quiz', { q: [q.ok, all] });
     return `<!--quiz end--><img class="round big" src="${PICS.ch14}" alt=""><h1>${fa(q.ok)} از ${fa(all)}</h1>${stars(n)}<p>${n === 3 ? 'عالی! دیگه می‌تونی اینا رو به بقیه یاد بدی.' : n === 2 ? 'خیلی خوب بود! یکی دو تا رو دوباره نگاه کنیم، کامل می‌شه.' : 'تا آخرش رفتی، آفرین. یه بارِ دیگه بزنی خیلی بهتر می‌شه.'}</p><div class="row">${act({ type: 'go', s: WAY_SCREENS.indexOf('papers') }, 'گواهی‌نامه رو ببینیم', 'main teacher')}${act({ type: 'm.start' }, 'یه بارِ دیگه')}</div>`;
   }
+  return question(q, stops, `<em>${fa(q.i + 1)} از ${fa(all)}</em>`, `quiz ${q.i}`, q.i < all - 1 ? 'بعدی' : 'نتیجه');
+}
+
+/** The one question from last time, before the map. */
+const recap = ({ m: { re } }) => question(re, landsOf(LESSONS).flatMap((x) => x.stops), '<em>از دفعه‌ی قبل</em>', 'recap', 'بریم سراغِ نقشه');
+
+function question(q, stops, mark, name, on) {
   const x = questionOf(q);
   const stop = stops.find((y) => y.id === x.of);
   const kind = x.kind ?? 'pick';
-  const head = `<p class="of"><img class="round" src="${PICS[stop?.pic] ?? PICS.hero}" alt=""><span>${stop?.t ?? ''}</span><em>${fa(q.i + 1)} از ${fa(all)}</em></p><h1>${x.q}</h1>`;
+  const head = `<p class="of"><img class="round" src="${PICS[stop?.pic] ?? PICS.hero}" alt=""><span>${stop?.t ?? ''}</span>${mark}</p><h1>${x.q}</h1>`;
   let body;
   if (kind === 'lamps') {
     body = `<div class="lampsb">${Array.from({ length: x.n }, (_, i) => LAMP(2 ** i, q.x & (1 << i), i)).join('')}</div>${q.r ? '' : act({ type: 'm.check' }, 'همینه!', 'main')}${!q.r && q.no.includes(q.x) ? `<p class="miss">الان ${fa(q.x)} شده. یه بارِ دیگه حساب کن.</p>` : ''}`;
@@ -91,7 +99,7 @@ function quiz({ m: { q }, g }) {
       return `<button class="answer ${good ? 'good' : bad ? 'bad' : ''}" data-p="m.tap-${i}" data-act='{"type":"m.tap","i":${i}}' ${q.r || good || (bad && kind === 'pick') ? 'disabled' : ''}>${kind === 'order' ? `<i>${at >= 0 ? fa(at + 1) : ''}</i>` : ''}<span>${t}</span></button>`;
     }).join('')}</div>${!q.r && q.no.length ? `<p class="miss">${kind === 'order' ? 'این یکی هنوز نوبتش نیست.' : 'این نبود. یکی دیگه رو امتحان کن.'}</p>` : ''}`;
   }
-  return `<!--quiz ${q.i} ${q.r}-->${head}${body}${q.r ? `<p class="why">${q.no.length ? '' : '<b>آفرین!</b> '}${x.why}</p>${act({ type: 'm.next' }, q.i < all - 1 ? 'بعدی' : 'نتیجه', 'main')}` : ''}`;
+  return `<!--${name} ${q.r}-->${head}${body}${q.r ? `<p class="why">${q.no.length ? '' : '<b>آفرین!</b> '}${x.why}</p>${act({ type: 'm.next' }, on, 'main')}` : ''}`;
 }
 
 /** He sees the pages when his brother has given them to him, never while they are still being written. */
@@ -103,4 +111,4 @@ function papers({ m }, role) {
   return `<!--papers--><h1>اینا مالِ خودته، یاسین!</h1><div class="docs">${both.cert}${both.sheet}</div>`;
 }
 
-export const wayPanel = (state, role) => ({ map, quiz, papers })[WAY_SCREENS[state.s]](state, role);
+export const wayPanel = (state, role) => recapOn(state) ? recap(state) : ({ map, quiz, papers })[WAY_SCREENS[state.s]](state, role);

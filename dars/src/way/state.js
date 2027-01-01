@@ -10,11 +10,14 @@ const [OPENED, FINISHED, MADE] = [1, 2, 4];
 
 export const initialWay = () => ({
   land: 0, // the land of the map that is shown
+  re: null, // the one question from last time, at the start of a call; the same form as `q`, `end` = it is over
+  old: false, // there was a call before this one, so that question can be asked
   q: null, // the quiz: l = questions, i = which one, ok = right at once, no = wrong taps, x = lamps or order so far, r = solved?, end
   give: null, // the finished pages he has got: { cert, sheet } = names of the files in media.js; null = he waits
   big: '', // the page that is shown large: 'cert' or 'sheet'
 });
-/** f = flags by stop, p = pages seen by lesson (bits), q = best quiz [right, of]. */
+/** f = flags by stop, p = pages seen by lesson (bits), q = best quiz [right, of].
+ *  Only when there is one: last = the lesson he finished last, re = the question asked last, lock = stops his brother has closed. */
 export const initialGot = () => ({ f: {}, p: {}, q: null });
 
 /** Lands with the stops that can be opened. `lessons` = LESSONS of ../state.js. */
@@ -28,6 +31,8 @@ export function starsOf(id, g) {
   const part = g.q[0] / g.q[1];
   return 1 + (part >= 0.6) + (part >= 0.85);
 }
+export const isLocked = (id, g) => !!g.lock?.includes(id);
+export const canLock = (stop) => !!stop && !['quiz', 'papers'].includes(stop.id);
 export const hasStars = (stop) => stop.id !== 'papers';
 export function total(lands, g) {
   const stops = lands.flatMap((land) => land.stops).filter(hasStars);
@@ -35,7 +40,7 @@ export function total(lands, g) {
   return { stars, of: stops.length * 3, points: stars * 10 + (g.q?.[0] ?? 0) * 5 };
 }
 /** Where he goes next: the first stop that is not finished. Studios are for the time between calls. */
-export const nextStop = (lands, g) => lands.flatMap((land) => land.stops).find((x) => !x.lab && (x.id === 'quiz' ? !g.q : x.id === 'papers' || !(g.f[x.id] & (FINISHED | MADE)))) ?? null;
+export const nextStop = (lands, g) => lands.flatMap((land) => land.stops).find((x) => !x.lab && !isLocked(x.id, g) && (x.id === 'quiz' ? !g.q : x.id === 'papers' || !(g.f[x.id] & (FINISHED | MADE)))) ?? null;
 /** Stops that go on the school sheet: what he finished or made himself. */
 export const learned = (lands, g) => lands.map((land) => ({ ...land, stops: land.stops.filter((x) => x.learn && (g.f[x.id] & (FINISHED | MADE))) })).filter((land) => land.stops.length);
 
@@ -49,7 +54,9 @@ export function watch(state, pages) {
   const seen = (state.g.p[id] ?? 0) | (1 << state.s);
   let g = seen === state.g.p[id] ? state.g : { ...state.g, p: { ...state.g.p, [id]: seen } };
   const whole = seen === 2 ** pages - 1;
-  return flag(g, id, OPENED | (state.s === pages - 1 && pages > 1 ? FINISHED : 0) | ((did ? did(state) : whole) ? MADE : 0));
+  const now = (state.s === pages - 1 && pages > 1 ? FINISHED : 0) | ((did ? did(state) : whole) ? MADE : 0);
+  g = flag(g, id, OPENED | now);
+  return now && g.last !== id && QUESTIONS.some((x) => x.of === id) ? { ...g, last: id } : g;
 }
 
 /** What was kept in a browser and what is there now: nothing gets lost. */
@@ -61,7 +68,10 @@ function joined(g, old) {
     if (Number.isInteger(old?.p?.[id])) p[id] = (p[id] ?? 0) | old.p[id];
   }
   const q = Array.isArray(old?.q) && old.q.length === 2 && old.q.every(Number.isInteger) && old.q[1] > 0 && old.q[0] <= old.q[1] ? old.q : null;
-  return { f, p, q: better(g.q, q) };
+  const last = g.last ?? old?.last;
+  const re = g.re ?? old?.re;
+  const lock = g.lock ?? (Array.isArray(old?.lock) ? old.lock.filter((id) => canLock(ALL.find((x) => x.id === id))) : null);
+  return { f, p, q: better(g.q, q), ...(ALL.some((x) => x.id === last) ? { last } : {}), ...(Number.isInteger(re) ? { re } : {}), ...(lock?.length ? { lock } : {}) };
 }
 const better = (a, b) => (!a ? b : !b ? a : b[0] / b[1] > a[0] / a[1] || (b[0] / b[1] === a[0] / a[1] && b[1] > a[1]) ? b : a);
 
@@ -83,6 +93,42 @@ const questionKind = (i) => QUESTIONS[i].kind ?? 'pick';
 const right = (q) => ({ ...q, r: true, ok: q.ok + (q.no.length ? 0 : 1) });
 const wrong = (q, i) => (q.no.includes(i) ? q : { ...q, no: [...q.no, i] });
 
+/** The question from last time: the lesson he finished last, and not the question of the time before. -1 = there is none. */
+export function recapOf(g) {
+  const of = (id) => QUESTIONS.map((x, i) => i).filter((i) => QUESTIONS[i].of === id);
+  const done = ALL.filter((x) => g.f[x.id] & (FINISHED | MADE) && of(x.id).length);
+  const id = done.some((x) => x.id === g.last) ? g.last : done.at(-1)?.id;
+  const list = id ? of(id) : [];
+  return list.find((i) => i > (g.re ?? -1)) ?? list[0] ?? -1;
+}
+/** Is a question from last time on the map right now? */
+export const recapOn = (state) => state.lesson === 'way' && WAY_SCREENS[state.s] === 'map' && !!state.m.re && !state.m.re.end;
+
+/** This lesson never happened: his stars for it are gone, all others stay. */
+export function forgetLesson(g, id) {
+  const { last, ...rest } = g;
+  const { [id]: f, ...flags } = g.f;
+  const { [id]: p, ...pages } = g.p;
+  return { ...rest, f: flags, p: pages, ...(last && last !== id ? { last } : {}) };
+}
+
+/** One tap or check on a question that is not solved yet. */
+function answer(q, { type, i: at }) {
+  const now = questionOf(q);
+  const kind = now.kind ?? 'pick';
+  if (type === 'm.tap' && Number.isInteger(at) && at >= 0) {
+    if (kind === 'pick' && at < now.a.length) return at === now.ok ? right(q) : wrong(q, at);
+    if (kind === 'lamps' && at < now.n) return { ...q, x: q.x ^ (1 << at) };
+    if (kind === 'order' && at < now.a.length && !q.x.includes(at)) {
+      if (now.seq[q.x.length] !== at) return wrong(q, at);
+      const x = [...q.x, at];
+      return x.length === now.seq.length ? right({ ...q, x }) : { ...q, x };
+    }
+  }
+  if (type === 'm.check' && kind === 'lamps') return q.x === now.v ? right(q) : wrong(q, q.x);
+  return q;
+}
+
 /** Everything that starts with `m.`. Returns { m, g }. */
 export function reduceWay({ m, g }, screen, action, lessons) {
   const same = { m, g };
@@ -100,14 +146,33 @@ export function reduceWay({ m, g }, screen, action, lessons) {
       return ok || action.off ? { m: { ...m, big: '', give: ok ? { cert: action.cert, sheet: action.sheet } : null }, g } : same;
     }
     case 'm.load': // from the browser of the teacher
-      return { m, g: joined(g, action.g) };
+      // an empty `g` = the page was really opened anew, not only loaded again in the middle of a call
+      return { m: Object.keys(g.f).length ? m : { ...m, old: recapOf(joined(g, action.g)) >= 0 }, g: joined(g, action.g) };
+    case 'm.lock': { // only the teacher window: closes or opens one stop, or all stops of a land (ids, on)
+      const ids = (action.ids ?? [action.id]).filter((id) => canLock(ALL.find((x) => x.id === id)));
+      const on = action.on ?? !isLocked(ids[0], g);
+      const lock = ALL.map((x) => x.id).filter((id) => (ids.includes(id) ? on : isLocked(id, g)));
+      return { m, g: { ...g, lock } };
+    }
     case 'm.star': { // from a studio, on the laptop or on his phone: n = how many stars
       const stop = ALL.find((x) => x.lab === `lab=${action.id}`);
       const next = stop && [1, 2, 3].includes(action.n) ? flag(g, stop.id, 2 ** action.n - 1) : g;
       return next === g ? same : { m, g: next };
     }
     case 'm.clear':
-      return { m: initialWay(), g: initialGot() };
+      return { m: initialWay(), g: { ...initialGot(), ...(g.lock ? { lock: g.lock } : {}) } }; // what is closed stays closed
+  }
+  if (screen === 'map') {
+    const { re } = m;
+    if (action.type === 'm.recap') {
+      const i = recapOf(g);
+      return i < 0 ? same : { m: { ...m, old: false, re: task({ l: [i], ok: 0, end: false }, 0) }, g: { ...g, re: i } };
+    }
+    if (action.type === 'm.skip') return { m: { ...m, old: false, re: re && { ...re, end: true } }, g };
+    if (!re || re.end) return same;
+    if (action.type === 'm.next') return re.r ? { m: { ...m, re: { ...re, end: true } }, g } : same;
+    const next = re.r ? re : answer(re, action);
+    return next === re ? same : { m: { ...m, re: next }, g };
   }
   if (screen !== 'quiz') return same;
   if (action.type === 'm.start') {
@@ -115,24 +180,12 @@ export function reduceWay({ m, g }, screen, action, lessons) {
     return l.length ? set(task({ l, ok: 0, end: false }, 0)) : same;
   }
   if (!q || q.end) return same;
-  const now = questionOf(q);
-  const kind = now.kind ?? 'pick';
   if (action.type === 'm.next' && q.r) {
     if (q.i < q.l.length - 1) return set(task(q, q.i + 1));
     return { m: { ...m, q: { ...q, end: true } }, g: { ...g, q: better(g.q, [q.ok, q.l.length]) } };
   }
   if (q.r) return same;
-  if (action.type === 'm.tap' && Number.isInteger(at) && at >= 0) {
-    if (kind === 'pick' && at < now.a.length) return set(at === now.ok ? right(q) : wrong(q, at));
-    if (kind === 'lamps' && at < now.n) return set({ ...q, x: q.x ^ (1 << at) });
-    if (kind === 'order' && at < now.a.length && !q.x.includes(at)) {
-      if (now.seq[q.x.length] !== at) return set(wrong(q, at));
-      const x = [...q.x, at];
-      return set(x.length === now.seq.length ? right({ ...q, x }) : { ...q, x, no: q.no.length ? q.no : [] });
-    }
-  }
-  if (action.type === 'm.check' && kind === 'lamps') return set(q.x === now.v ? right(q) : wrong(q, q.x));
-  return same;
+  return set(answer(q, action));
 }
 /** What his phone may do. */
 export const WAY_GUEST = ['m.star', 'm.land', 'm.big', 'm.start', 'm.tap', 'm.check', 'm.next'];

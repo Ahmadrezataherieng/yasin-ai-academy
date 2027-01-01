@@ -41,6 +41,7 @@ import { duelPanel } from './duel/panel.js';
 import { savePaper } from './duel/paper.js';
 import { picker, quizLink } from './duel/state.js';
 import { wayPanel } from './way/panel.js';
+import { recapOn } from './way/state.js';
 import { FILES, drawPage, pageJpeg, pagePdf } from './way/paper.js';
 import { names } from './way/desk.js';
 import { timePanel } from './time/panel.js';
@@ -777,7 +778,7 @@ export class Show {
     score.hidden = state.lesson === 'duel' || !state.score[0] && !state.score[1];
     score.innerHTML = `<span>یاسین <b>${fa(state.score[0])}</b></span><span>داداش <b>${fa(state.score[1])}</b></span>`;
     this.tell();
-    this.root.dataset.screen = this.screen;
+    this.root.dataset.screen = state.lesson === 'way' && recapOn(state) ? 'quiz' : this.screen; // the question from last time looks like one of the quiz
     this.$('.home').hidden = this.role !== 'solo' || this.link.visit || state.lesson === 'way';
     this.root.classList.toggle('dark', state.lesson === 'box' && this.screen === 'power' && !state.c.on);
     this.root.classList.toggle('mine', !!state.turn);
@@ -1048,7 +1049,7 @@ export class Show {
     const dt = (now - this.last) / 1000;
     if (this.role === 'preview' && dt < 0.045) return; // the preview may be slower
     this.last = now;
-    if (!this.state) return;
+    if (!this.state || this.asleep) return; // asleep: the studios are open over it, see lab/alone.js
     if (this.stage) {
       this.stage.frame(dt);
       this.copy?.();

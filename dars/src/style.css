@@ -106,8 +106,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .dark .curtain { animation: blackout 1.1s; }
 @keyframes blackout { 0% { opacity: 1; } 25% { opacity: 1; } 32% { opacity: .5; } 40% { opacity: 1; } 100% { opacity: 0; } }
 .line { position: absolute; top: calc(var(--u) * 1); left: 50%; transform: translateX(-50%); background: #fffffff5; box-shadow: 0 4px 16px #17233f33; padding: .5em 1.1em; border-radius: 9em; font-weight: 700; font-size: 16px; white-space: nowrap; z-index: 6; }
-.line.alone { display: none; width: min(92vw, 30em); box-sizing: border-box; white-space: normal; text-align: center; border-radius: 1.2em; background: #fff1cf; }
-.alone > .line.alone { display: block; }
 .flat .panel { inset: 0; width: auto; }
 
 /* ---------- door ---------- */
@@ -424,3 +422,11 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .show:not(.wide):is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .btn { padding-inline: calc(var(--u) * 1.5); } .show:not(.wide):is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .mission { font-size: calc(var(--u) * 1.8); line-height: 1.5; padding: calc(var(--u) * .9) calc(var(--u) * 1.4); }
 .wide:is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .panel h1 { font-size: calc(var(--u) * 4.2); line-height: 1.2; }
 .preview:is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) :is(.btn, .page button, .name input) { min-height: 0; min-width: 0; }
+
+/* teacher window: help when he is stuck, and what is open for him */
+.stuck { position: relative; margin: 0 0 12px; padding: 10px 16px; border-radius: 14px; background: #ffe08a; border: 2px solid #c27a00; color: #3a2400; font-size: 19px; line-height: 1.7; font-weight: 600; } .stuck[hidden] { display: none; }
+.stuck b { display: block; font-size: 15px; padding-inline-end: 5em; } .stuck button { position: absolute; top: 8px; left: 10px; min-height: 32px; padding: 2px 14px; border-radius: 9px; background: #fff; font-weight: 750; font-size: 14px; }
+.drawer [data-locks] h3 { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 16px 0 8px; font: 400 20px/1.4 Lalezar, Vazirmatn; border-inline-start: 6px solid var(--land); padding-inline-start: 10px; } .drawer [data-locks] h3 button { font: 700 14px/1.5 Vazirmatn; background: var(--soft); padding: 5px 12px; border-radius: 9px; }
+.drawer [data-locks] div div, .drawer [data-locks] section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.drawer [data-lock] { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 5px 12px; border-radius: 11px; background: #dcefdd; color: #123d22; font-weight: 700; text-align: start; } .drawer [data-lock] em { font-style: normal; font-size: 13px; background: #fff; border-radius: 9em; padding: 1px 10px; }
+.drawer .shut2 { background: #ece8e2; color: #5b4a3a; } .drawer .shut2 em { background: #7a4a10; color: #fff; }

@@ -16,6 +16,7 @@
 //   onSize(fn(w, h)) now and whenever the picture changes its size
 //   load(fallback), save(value)  a small thing that stays in this browser
 //   sound  Sound of util.js, already started by the first touch
+// His brother can close studios (teacher window, kept on Yasin's phone by lab/alone.js): they stay on the shelf with a lock.
 // A studio that brings its own page is { id, name, note, icon, open(box) } instead: it gets the bar on top and
 // an empty box, and returns a function that stops everything.
 import { STUDIOS } from './studios.js';
@@ -36,6 +37,10 @@ const store = {
     } catch {}
   },
 };
+export const LOCKS = 'dars-locks';
+const closed = (id) => store.get(LOCKS, []).includes(`lab-${id}`);
+const inHash = (id) => (location.hash = id ? `#lab=${id}` : '#lab');
+let to = inHash; // how to get to another studio: a new address, or inside the page of the call
 const starKey = (id) => `dars-lab-stars-${id}`;
 
 /** Which tasks are done, for the shelf and for the map: { gates: [0, 2], … } */
@@ -59,10 +64,10 @@ function shelf(root) {
   const stars = labStars();
   root.className = 'lab shelf';
   root.innerHTML = `<h1>استودیوها</h1><p>این‌جا خودت می‌سازی و امتحان می‌کنی. هیچی خراب نمی‌شه، پس هر چی به ذهنت رسید بزن.</p>
-    <div class="cards">${STUDIOS.map((s) => `<button data-studio="${s.id}"><svg viewBox="0 0 48 48" aria-hidden="true">${s.icon}</svg><b>${s.title}</b><span>${s.text}</span><i>${!s.tasks.length ? '' : stars[s.id].length ? `${fa(stars[s.id].length)} از ${fa(s.tasks.length)} ستاره` : 'تازه'}</i></button>`).join('')}</div>`;
+    <div class="cards">${STUDIOS.map((s) => `<button data-studio="${s.id}" ${closed(s.id) ? 'class="shut" disabled' : ''}><svg viewBox="0 0 48 48" aria-hidden="true">${s.icon}</svg><b>${s.title}</b><span>${s.text}</span><i>${closed(s.id) ? 'هنوز قفله؛ احمدرضا بازش می‌کنه' : !s.tasks.length ? '' : stars[s.id].length ? `${fa(stars[s.id].length)} از ${fa(s.tasks.length)} ستاره` : 'تازه'}</i></button>`).join('')}</div>`;
   root.onclick = (e) => {
     const b = e.target.closest('[data-studio]');
-    if (b) location.hash = `#lab=${b.dataset.studio}`;
+    if (b) to(b.dataset.studio);
   };
 }
 
@@ -149,20 +154,20 @@ function open(root, studio) {
     const b = e.target.closest('button');
     if (!b) return;
     sound.start();
-    if (b.matches('[data-home]')) location.hash = '#lab';
+    if (b.matches('[data-home]')) to();
     else if (b.matches('[data-sound]')) {
       sound.on = !sound.on;
       b.classList.toggle('off', !sound.on);
     } else if (b.dataset.at) go(+b.dataset.at);
     else if (b.dataset.go) {
-      if (+b.dataset.go > 0 && at === tasks.length - 1) location.hash = '#lab';
+      if (+b.dataset.go > 0 && at === tasks.length - 1) to();
       else go(at + +b.dataset.go);
     }
   };
   $('[data-sound]').classList.toggle('off', !sound.on);
   go(at);
   requestAnimationFrame(tick);
-  window.dars = { lab: { studio, work, ctx, go } };
+  window.dars = { ...window.dars, lab: { studio, work, ctx, go } };
   return () => {
     alive = false;
     watch.disconnect();
@@ -176,24 +181,31 @@ function openPlain(root, studio) {
   root.innerHTML = `${bar(studio)}<div class="box"></div>`;
   root.onclick = (e) => {
     sound.start();
-    if (e.target.closest('[data-home]')) location.hash = '#lab';
+    if (e.target.closest('[data-home]')) to();
     const loud = e.target.closest('[data-sound]');
     if (loud) loud.classList.toggle('off', !(sound.on = !sound.on));
   };
   root.querySelector('[data-sound]').classList.toggle('off', !sound.on);
   const stop = studio.open(root.querySelector('.box'), { sound, made: () => visited(studio.id, 3) });
-  window.dars = { lab: { studio } };
+  window.dars = { ...window.dars, lab: { studio } };
   return () => {
     stop?.();
     delete root.dataset.studio;
   };
 }
 
-/** `which` is the id of a studio; anything else opens the shelf. */
-export function labPage(root, which) {
+/** Stops what is open. */
+export function closeLab() {
   close?.();
   close = null;
-  const studio = STUDIOS.find((s) => s.id === which);
+}
+
+/** `which` is the id of a studio; anything else opens the shelf. */
+export function labPage(root, which, goTo = inHash) {
+  to = goTo;
+  close?.();
+  close = null;
+  const studio = STUDIOS.find((s) => s.id === which && !closed(s.id));
   if (studio) close = open(root, studio);
   else shelf(root);
 }

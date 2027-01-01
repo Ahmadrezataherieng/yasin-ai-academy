@@ -97,3 +97,8 @@
 .sign canvas { width: 270px; height: 90px; border: 1.5px dashed #7c8fb5; border-radius: 9px; background: #fff; touch-action: none; cursor: crosshair; }
 .sign .file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .sign .file { position: relative; cursor: pointer; border-radius: 10px; background: #dfe8fb; padding: 8px 14px; font-weight: 700; } .sign .file:focus-within { outline: 3px solid #12b5a5; }
 @media (prefers-reduced-motion: reduce) { .stop.here img, .show[data-lesson="way"]::after { animation: none; } }
+
+/* closed by his brother */
+.stop.shut img { filter: saturate(.1) brightness(.5); border-color: #59648f; } .stop.shut b { opacity: .75; }
+.stop .lock { position: relative; width: calc(var(--u) * 1.9); height: calc(var(--u) * 1.5); margin-top: calc(var(--u) * .9); border-radius: calc(var(--u) * .3); background: #cfd8ff; }
+.stop .lock::before { content: ''; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); width: calc(var(--u) * 1.1); height: calc(var(--u) * .9); border: calc(var(--u) * .3) solid #cfd8ff; border-bottom: 0; border-radius: 9em 9em 0 0; box-sizing: border-box; }

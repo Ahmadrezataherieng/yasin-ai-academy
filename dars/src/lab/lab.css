@@ -58,3 +58,10 @@
 /* network */
 .lab .knob { display: grid; grid-template-columns: 2.6em 1fr 2.8em; gap: 10px; align-items: center; width: 100%; font-weight: 750; } .lab .knob input { width: 100%; height: 44px; margin: 0; accent-color: var(--btn); touch-action: none; } .lab .knob b { text-align: center; font-variant-numeric: tabular-nums; }
 .lab .btn.tasty[class] { background: #a65300; color: #fff; } .lab .btn.yuck[class] { background: #1f62c4; color: #fff; }
+
+/* alone between two calls: over the lesson, with one line on top */
+.alonebox { position: fixed; inset: 0; z-index: 30; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #e6f6ff; }
+.alonebox .hint { margin: 0; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: #fff1cf; color: #17233f; font-weight: 700; font-size: 15px; line-height: 1.6; text-align: center; }
+.alonebox.back .hint { background: #c9f5cf; font-size: 20px; }
+.alonebox > div { position: relative; min-height: 0; }
+.lab .cards .shut { opacity: .6; filter: grayscale(.8); cursor: default; }

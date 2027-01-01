@@ -15,6 +15,7 @@ import { duelClock } from './duel/clock.js';
 import { countStars, labPage } from './lab/frame.js';
 import { initial } from './state.js';
 import { LESSON_NAMES } from './names.js';
+import { aloneTime } from './lab/alone.js';
 import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { LEARN, LEARN_LESSONS } from './learn/index.js';
@@ -52,10 +53,7 @@ function phone(room) {
   const bar = document.createElement('div');
   bar.className = 'line';
   bar.textContent = 'دارم به احمدرضا وصل می‌شم…';
-  const alone = document.createElement('div');
-  alone.className = 'line alone';
-  alone.textContent = 'احمدرضا الان این‌جا نیست. اگه داره باهات حرف می‌زنه، بگو لینکِ تازه بفرسته.';
-  root.append(bar, alone);
+  root.append(bar);
   const wait = () => {
     if (!link.state) bar.textContent = 'منتظرم احمدرضا درس رو شروع کنه…';
   };
@@ -64,16 +62,7 @@ function phone(room) {
     bar.textContent = how === 'lost' ? 'اینترنت قطع شد. خودم دوباره وصل می‌شم…' : how === 'slow' ? 'خط یدکی: یه کم دیرتر می‌رسه' : '';
     if (how === 'live') wait();
   });
-  // the last page stays in the post office for a day: without this line an old link looks like a lesson
-  let gone;
-  let here;
-  link.on('host', (on) => {
-    if (on === here) return;
-    here = on;
-    clearTimeout(gone);
-    root.classList.remove('alone');
-    if (!on) gone = setTimeout(() => root.classList.add('alone'), 5000); // his page may only be loading again
-  });
+  aloneTime(link, show);
   link.on('state', () => (bar.hidden = !bar.textContent.startsWith('خط')));
 }
 

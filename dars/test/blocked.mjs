@@ -41,9 +41,9 @@ for (const how of ['refused', 'hangs']) {
   console.log('ok', how);
 }
 const phone = await open('');
-assert.equal(await phone.locator('.line.alone').isVisible(), false);
+assert.equal(await phone.locator('.alonebox').isVisible(), false);
 await teacher.close();
-await phone.locator('.line.alone').waitFor({ state: 'visible', timeout: 9000 });
+await phone.locator('.alonebox').waitFor({ state: 'visible', timeout: 9000 });
 assert.deepEqual(errors, []);
 console.log('RESULT=OK');
 await browser.close();

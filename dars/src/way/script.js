@@ -1,12 +1,27 @@
 // The exact words for the map, the big quiz and the two pages. Same form as ../script.js.
 import { LESSONS } from '../state.js';
-import { WAY_SCREENS, landsOf, nextStop, questionOf, starsOf, total } from './state.js';
+import { WAY_SCREENS, landsOf, nextStop, questionOf, recapOn, starsOf, total } from './state.js';
 import { fa } from '../util.js';
 
 const go = (name, label) => ({ label, action: { type: 'go', s: WAY_SCREENS.indexOf(name) } });
 const act = (label, type, rest = {}) => ({ label, action: { type, ...rest } });
 
-function map({ g, m }) {
+/** One question: what the teacher reads, and the answer for him alone. */
+function ask(q, title, done) {
+  const x = questionOf(q);
+  if (q.r) return { title: q.no.length ? 'بالاخره پیداش کردی' : 'درست بود!', say: [x.why, '> اگه حرفی داره، بذار بگه. بعد برو بعدی.'], next: act(done, 'm.next') };
+  const answer = x.kind === 'lamps' ? `عددِ ${fa(x.v)}: لامپ‌های ${Array.from({ length: x.n }, (_, i) => 2 ** i).filter((b) => x.v & b).map((b) => fa(b)).join('، ')}` : x.kind === 'order' ? x.seq.map((i) => x.a[i]).join('، بعد ') : x.a[x.ok];
+  return { title, say: [x.q, '> ساکت باش و بذار خودش جواب بده.', `> جواب، فقط برای خودت: ${answer}`], hear: [['نمی‌دونم', 'اشکال نداره، یکی رو بزن. اگه نبود، دوباره امتحان می‌کنی.']] };
+}
+
+function map(state) {
+  const { g, m } = state;
+  if (recapOn(state)) return ask(m.re, 'یه سؤال از دفعه‌ی قبل', 'بریم سراغِ نقشه');
+  if (m.old) return {
+    title: 'یه سؤالِ کوتاه از دفعه‌ی قبل',
+    say: ['قبل از این‌که بریم سراغِ چیزِ تازه، یه سؤالِ کوچولو دارم. ببینیم از دفعه‌ی قبل چی یادت مونده!', '> فقط یه سؤاله، و جوابش رو برنامه بلده. اگه امروز نمی‌خوای، زیرِ نمایشِ کوچیک «امروز سؤال نپرس» رو بزن.'],
+    next: act('سؤال رو نشون بده', 'm.recap'),
+  };
   const lands = landsOf(LESSONS);
   const sum = total(lands, g);
   const next = nextStop(lands, g);
@@ -25,10 +40,7 @@ function map({ g, m }) {
 function quiz({ m: { q } }) {
   if (!q) return { title: 'آزمونِ بزرگ', say: ['رسیدیم به آزمونِ بزرگ. نترس، نمره‌ی مدرسه نیست. می‌خوایم ببینیم چقدر بلد شدی.', 'روی گوشیِ خودت جواب بده. من هیچی نمی‌گم!'], next: act('شروع کنیم', 'm.start') };
   if (q.end) return { title: `${fa(q.ok)} از ${fa(q.l.length)}`, say: [starsOf('quiz', { q: [q.ok, q.l.length] }) === 3 ? 'عالی بودی! تقریباً همه رو همون بارِ اول زدی.' : 'تا آخرش رفتی، بهت افتخار می‌کنم. کدوم سؤال از همه سخت‌تر بود؟', 'حالا یه چیزی برات دارم…'], next: go('papers', 'گواهی‌نامه رو نشون بده') };
-  const x = questionOf(q);
-  if (q.r) return { title: q.no.length ? 'بالاخره پیداش کردی' : 'درست بود!', say: [x.why, '> اگه حرفی داره، بذار بگه. بعد برو بعدی.'], next: act(q.i < q.l.length - 1 ? 'سؤالِ بعدی' : 'نتیجه رو نشون بده', 'm.next') };
-  const answer = x.kind === 'lamps' ? `عددِ ${fa(x.v)}: لامپ‌های ${Array.from({ length: x.n }, (_, i) => 2 ** i).filter((b) => x.v & b).map((b) => fa(b)).join('، ')}` : x.kind === 'order' ? x.seq.map((i) => x.a[i]).join('، بعد ') : x.a[x.ok];
-  return { title: `سؤالِ ${fa(q.i + 1)}`, say: [x.q, '> ساکت باش و بذار خودش جواب بده.', `> جواب، فقط برای خودت: ${answer}`], hear: [['نمی‌دونم', 'اشکال نداره، یکی رو بزن. اگه نبود، دوباره امتحان می‌کنی.']] };
+  return ask(q, `سؤالِ ${fa(q.i + 1)}`, q.i < q.l.length - 1 ? 'سؤالِ بعدی' : 'نتیجه رو نشون بده');
 }
 
 function papers({ m }) {
