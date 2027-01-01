@@ -113,8 +113,8 @@ export class FilmStage {
     const { w, h, clock, t } = this;
     const r = this.region;
     const back = g.createLinearGradient(0, 0, 0, h);
-    back.addColorStop(0, '#0b2230');
-    back.addColorStop(1, '#0c2b2a');
+    back.addColorStop(0, '#bfe6ff');
+    back.addColorStop(1, '#f0f9ff');
     g.fillStyle = back;
     g.fillRect(0, 0, w, h);
     // the boxes: big picture 16:9, strip below
@@ -130,15 +130,15 @@ export class FilmStage {
     beam.addColorStop(0, '#ffc04d00');
     beam.addColorStop(1, '#ffc04d2e');
     const glow = g.createRadialGradient(box.x + box.w / 2, box.y + box.h / 2, box.h * 0.3, box.x + box.w / 2, box.y + box.h / 2, box.w * 0.85);
-    glow.addColorStop(0, '#ffc04d4d');
+    glow.addColorStop(0, '#ffd34dcc');
     glow.addColorStop(1, '#ffc04d00');
     g.fillStyle = glow;
     g.fillRect(0, 0, w, h);
     g.save();
-    g.shadowColor = '#000a';
+    g.shadowColor = '#17233f66';
     g.shadowBlur = 30;
     g.shadowOffsetY = 12;
-    g.fillStyle = '#fff6e4';
+    g.fillStyle = '#ffffff';
     const e = Math.max(4, box.w * 0.008);
     g.beginPath();
     g.roundRect(box.x - e, box.y - e, box.w + 2 * e, box.h + 2 * e, e * 1.6);
@@ -194,12 +194,12 @@ export class FilmStage {
       }
     } else { // nothing yet: only a hint of where we are
       cover(g, still(i), box, slow);
-      g.fillStyle = pic ? '#0c2b2ab0' : '#0c2b2ad0';
+      g.fillStyle = pic ? '#ffffffa0' : '#ffffffb8';
       g.fillRect(box.x, box.y, box.w, box.h);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.direction = 'rtl';
-      g.fillStyle = '#ffc04d';
+      g.fillStyle = '#c8321a';
       const say = pic ? 'عکس داره می‌رسه…' : '؟';
       g.font = `400 ${box.h * (pic ? 0.11 : 0.5)}px Lalezar, Vazirmatn`;
       g.fillText(say, box.x + box.w / 2, box.y + box.h * 0.53);
@@ -224,9 +224,9 @@ export class FilmStage {
       const image = s.pic === READY ? still(i) : this.pictures.image(s.pic);
       if (image) cover(g, image, box);
       else {
-        g.fillStyle = s.w ? '#2f5f59' : '#16423f';
+        g.fillStyle = s.w ? '#ffe08a' : '#dcecff';
         g.fillRect(box.x, box.y, box.w, box.h);
-        g.fillStyle = '#a9cfca';
+        g.fillStyle = '#1f62c4';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.font = `400 ${box.h * 0.62}px Lalezar, Vazirmatn`;

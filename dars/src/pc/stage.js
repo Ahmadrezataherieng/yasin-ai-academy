@@ -62,7 +62,7 @@ export class PcStage {
     this.ratio = small ? 1 : Math.min(devicePixelRatio || 1, 2);
 
     const scene = (this.scene = new THREE.Scene());
-    scene.background = new THREE.Color('#16423f');
+    scene.background = new THREE.Color('#a5ead2');
     scene.environment = new THREE.PMREMGenerator(this.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.3, 80);
     this.pc = computer();
@@ -263,11 +263,11 @@ export class PcStage {
       if (!this.calm) r.rotor.rotation.z += r.v * dt;
     }
     const L = this.light;
-    this.key.intensity = 60 + 560 * L;
+    this.key.intensity = 60 + 760 * L;
     this.lamp.intensity = 55 * L;
     this.moon.intensity = 1.1 * (1 - L);
-    this.scene.environmentIntensity = 0.1 + 0.42 * L;
-    this.scene.background.set('#16423f').multiplyScalar(0.2 + 0.8 * L);
+    this.scene.environmentIntensity = 0.1 + 0.6 * L;
+    this.scene.background.set('#a5ead2').multiplyScalar(0.2 + 0.8 * L);
     this.inside.intensity = 10 * this.glow;
     led.amber.emissiveIntensity = 2.4 * this.glow + 0.02;
     led.teal.emissiveIntensity = 1.8 * this.glow + 0.02;

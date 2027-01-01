@@ -63,8 +63,7 @@ function brainPage(mind) {
   root.classList.add('gifted');
   root.addEventListener('click', (e) => {
     if (!e.target.closest('[data-own]')) return;
-    location.hash = '#solo&lesson=ai';
-    location.reload();
+    location.hash = '#solo&lesson=ai'; // opens the new page, see hashchange
   });
   window.dars = { hub, show };
 }
@@ -80,10 +79,12 @@ function radioPage({ name, bk }) {
   root.addEventListener('click', (e) => {
     if (!e.target.closest('[data-own]')) return;
     location.hash = '#solo&lesson=talk';
-    location.reload();
   });
   window.dars = { hub, show };
 }
+
+// Another address after the # is another page, also in a tab that is open already.
+addEventListener('hashchange', () => location.reload());
 
 async function start() {
   const present = hash.has('bazi') && readGift(hash.get('bazi'));

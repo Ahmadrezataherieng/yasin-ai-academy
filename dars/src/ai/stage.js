@@ -39,13 +39,13 @@ export class AiStage {
     this.learning = null; // 0..1 while the learning is shown
     this.wet = new Map(); // dots drawn here that the others do not know yet
     const scene = (this.scene = new THREE.Scene());
-    scene.background = new THREE.Color('#0a1220');
+    scene.background = new THREE.Color('#bcd6ff');
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.34;
+    scene.environmentIntensity = 0.75;
     pmrem.dispose();
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
-    const lamp = (this.key = new THREE.SpotLight('#ffcf94', 1000, 0, 0.6, 0.8, 2));
+    const lamp = (this.key = new THREE.SpotLight('#fff3df', 1500, 0, 0.6, 0.8, 2));
     lamp.position.set(-6, 10, 13);
     lamp.target.position.set(-1, -0.5, 0);
     lamp.castShadow = true;
@@ -53,7 +53,7 @@ export class AiStage {
     lamp.shadow.bias = -0.0004;
     lamp.shadow.normalBias = 0.02;
     Object.assign(lamp.shadow.camera, { near: 5, far: 40 });
-    const cold = new THREE.DirectionalLight('#6fb4ff', 0.7);
+    const cold = new THREE.DirectionalLight('#cfe4ff', 1.5);
     cold.position.set(7, 5, 6);
     this.shine = new THREE.PointLight('#ffffff', 0, 9, 1.6); // the glass lights up the room
     scene.add(lamp, lamp.target, cold, this.shine);
@@ -81,7 +81,7 @@ export class AiStage {
     return m;
   }
   glow(parent, color, size) {
-    const m = this.mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: (this.halo ??= glowTexture()), color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), parent, { shadow: false });
+    const m = this.mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: (this.halo ??= glowTexture()), color, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), parent, { shadow: false }); // no additive light: a bright wall would swallow it
     m.receiveShadow = false;
     return m;
   }
@@ -89,7 +89,7 @@ export class AiStage {
   // ---- the room ----
   buildRoom() {
     const { workshop } = this;
-    const grain = wood('#33241d', '#241812', 256, 1024, 7, 0.25);
+    const grain = wood('#b9d2ff', '#9dbcf4', 256, 1024, 7, 0.25);
     grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
     const slats = new THREE.InstancedMesh(new RoundedBoxGeometry(0.62, 16, 0.3, 2, 0.06), new THREE.MeshStandardMaterial({ map: grain, roughness: 0.7 }), 44);
     const o = new THREE.Object3D();
@@ -100,8 +100,8 @@ export class AiStage {
     }
     slats.receiveShadow = true;
     workshop.add(slats);
-    this.mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: '#070b12', roughness: 1 }), workshop, { shadow: false }).position.z = -1.6;
-    const top = wood('#6b452a', '#331d10', 1024, 256, 4);
+    this.mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: '#7fa6ea', roughness: 1 }), workshop, { shadow: false }).position.z = -1.6;
+    const top = wood('#e9bd84', '#c08f55', 1024, 256, 4);
     this.table = this.mesh(new RoundedBoxGeometry(30, 0.4, 4.4, 3, 0.1), new THREE.MeshPhysicalMaterial({ map: top, roughness: 0.4, clearcoat: 0.5 }), this.scene);
     this.table.position.set(0, -5.02, 1);
     const bulb = new THREE.MeshStandardMaterial({ color: '#ffe2ae', emissive: '#ffb54d', emissiveIntensity: 3 });
@@ -109,7 +109,7 @@ export class AiStage {
       this.mesh(new THREE.SphereGeometry(0.13, 20, 14), bulb, workshop, { shadow: false }).position.set(x, y, -0.7);
       const g = this.glow(workshop, '#ff9d3c', 3.4);
       g.position.set(x, y, -0.66);
-      g.material.opacity = 0.5;
+      g.material.opacity = 0.25;
     }
   }
 
@@ -155,8 +155,8 @@ export class AiStage {
     this.bend = bend;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * bend * 6), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * bend * 6), 3));
-    this.wires = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * bend * 6), 4));
+    this.wires = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false }));
     this.wires.frustumCulled = false;
     this.wires.position.z = 0.02;
     workshop.add(this.wires);
@@ -263,18 +263,16 @@ export class AiStage {
     const sky = canvas(1024, 512);
     const g = sky.getContext('2d');
     const grad = g.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0, '#0b1436'), grad.addColorStop(0.6, '#2b2f6b'), grad.addColorStop(1, '#8a5a86');
+    grad.addColorStop(0, '#3f9df0'), grad.addColorStop(0.6, '#9ed6ff'), grad.addColorStop(1, '#ffeec2');
     g.fillStyle = grad;
     g.fillRect(0, 0, 1024, 512);
-    for (let i = 0; i < 170; i++) (g.fillStyle = `rgba(255,250,225,${0.25 + rand(i, 3) * 0.7})`), g.beginPath(), g.arc(rand(i) * 1024, rand(i, 2) * 330, 0.6 + rand(i, 4) * 1.5, 0, 7), g.fill();
-    g.fillStyle = '#fff3cf';
+    for (const [x, y, k] of [[150, 110, 1], [520, 70, 0.7], [820, 140, 1.2], [650, 230, 0.6]]) for (const [dx, dy, r] of [[-38, 8, 24], [0, -6, 36], [40, 6, 27], [4, 16, 30]]) (g.fillStyle = '#ffffffd9'), g.beginPath(), g.arc(x + dx * k, y + dy * k, r * k, 0, 7), g.fill();
+    g.fillStyle = '#ffd94a';
     g.shadowColor = '#ffe9a8';
     g.shadowBlur = 60;
     g.beginPath(), g.arc(330, 205, 40, 0, 7), g.fill();
     g.shadowBlur = 0;
-    g.fillStyle = '#e9d9a8';
-    for (const [x, y, r] of [[317, 192, 8], [345, 214, 11], [326, 222, 5]]) g.beginPath(), g.arc(x, y, r, 0, 7), g.fill();
-    for (const [color, base, high, step] of [['#272a5c', 400, 70, 130], ['#191d45', 440, 52, 90]]) {
+    for (const [color, base, high, step] of [['#8fcf9a', 400, 70, 130], ['#5fb476', 440, 52, 90]]) {
       g.fillStyle = color;
       g.beginPath(), g.moveTo(0, 512), g.lineTo(0, base);
       for (let x = 0; x <= 1024; x += 8) g.lineTo(x, base - Math.abs(Math.sin(x / step)) * high - Math.sin(x / 37) * 7);
@@ -285,11 +283,11 @@ export class AiStage {
 
     const turf = canvas(512, 128);
     const t = turf.getContext('2d');
-    t.fillStyle = '#24513f', t.fillRect(0, 0, 512, 128);
-    for (let i = 0; i < 9000; i++) (t.fillStyle = ['#2f6b4d', '#1b3f33', '#3b7d55', '#16352c'][i % 4]), t.fillRect(rand(i) * 512, rand(i, 2) * 128, 1.5, 4);
-    t.fillStyle = '#8b6b4a';
+    t.fillStyle = '#5cb85f', t.fillRect(0, 0, 512, 128);
+    for (let i = 0; i < 9000; i++) (t.fillStyle = ['#6fca6c', '#4aa352', '#86d97c', '#3f9449'][i % 4]), t.fillRect(rand(i) * 512, rand(i, 2) * 128, 1.5, 4);
+    t.fillStyle = '#e2bd86';
     t.beginPath(), t.roundRect(-10, 62, 532, 40, 20), t.fill();
-    for (let i = 0; i < 260; i++) (t.fillStyle = i % 2 ? '#a5835d' : '#6f5338'), t.beginPath(), t.ellipse(rand(i) * 512, 66 + rand(i, 2) * 32, 3 + rand(i, 3) * 4, 2, 0, 0, 7), t.fill();
+    for (let i = 0; i < 260; i++) (t.fillStyle = i % 2 ? '#f0d3a3' : '#c79c62'), t.beginPath(), t.ellipse(rand(i) * 512, 66 + rand(i, 2) * 32, 3 + rand(i, 3) * 4, 2, 0, 0, 7), t.fill();
     const ground = this.mesh(new THREE.BoxGeometry(22, 0.5, 6), new THREE.MeshStandardMaterial({ map: texture(turf), roughness: 1 }), field);
     ground.position.set(0, FLOOR - 0.25, -1.6);
 
@@ -297,19 +295,19 @@ export class AiStage {
     const hill = canvas(512, 256);
     const q = hill.getContext('2d');
     const deep = q.createLinearGradient(0, 0, 0, 256);
-    deep.addColorStop(0, '#3a2c33'), deep.addColorStop(0.5, '#1d1a2a'), deep.addColorStop(1, '#0c1120');
+    deep.addColorStop(0, '#b98a5e'), deep.addColorStop(0.5, '#d3a877'), deep.addColorStop(1, '#eef3ff');
     q.fillStyle = deep, q.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 90; i++) {
-      q.fillStyle = `rgba(${i % 2 ? '120,98,104' : '12,12,24'},${0.1 + rand(i, 4) * 0.16})`;
+      q.fillStyle = `rgba(${i % 2 ? '255,226,180' : '120,78,44'},${0.1 + rand(i, 4) * 0.16})`;
       q.beginPath(), q.ellipse(rand(i) * 512, rand(i, 2) * 200, 8 + rand(i, 3) * 26, 5 + rand(i, 5) * 11, rand(i, 6) * 0.6, 0, 7), q.fill();
     }
     this.mesh(new THREE.PlaneGeometry(22, 7), new THREE.MeshStandardMaterial({ map: texture(hill), roughness: 1 }), field, { shadow: false }).position.set(0, FLOOR - 3.9, -0.9);
 
     const bricks = canvas(512);
     const b = bricks.getContext('2d');
-    b.fillStyle = '#4c5168', b.fillRect(0, 0, 512, 512);
+    b.fillStyle = '#8d97b8', b.fillRect(0, 0, 512, 512);
     for (let y = 0; y < 12; y++) for (let x = -1; x < 7; x++) {
-      const tone = 105 + Math.floor(rand(y * 7 + x) * 46);
+      const tone = 170 + Math.floor(rand(y * 7 + x) * 46);
       b.fillStyle = `rgb(${tone},${tone + 4},${tone + 26})`;
       b.beginPath(), b.roundRect(x * 86 + (y % 2) * 43 + 3, y * 43 + 3, 80, 37, 7), b.fill();
     }
@@ -695,15 +693,15 @@ export class AiStage {
         const t = (Math.floor(j / 2) + (j % 2)) / bend;
         const wave = s > 0.05 && !this.calm ? 0.72 + 0.5 * Math.sin(t * 5 - this.time * 7 + i) : 1;
         const v = s * s * 0.95 * wave + 0.012;
-        color.setXYZ(i * bend * 2 + j, v * (plus ? 1 : 0.16), v * (plus ? 0.66 : 0.5), v * (plus ? 0.2 : 1));
+        color.setXYZW(i * bend * 2 + j, plus ? 1 : 0.02, plus ? 0.2 : 0.16, plus ? 0 : 0.85, Math.min(1, v * 1.5 + 0.08)); // ink on a bright wall: what is strong is opaque
       }
     }
     color.needsUpdate = true;
     const c = (this.tone ??= new THREE.Color());
     for (let i = 0; i < HELPERS; i++) {
       const h = this.busy?.[i] ?? 0;
-      const v = 0.1 + Math.abs(h) * 1.25;
-      this.helpers.setColorAt(i, c.setRGB(v * (h >= 0 ? 1 : 0.25), v * (h >= 0 ? 0.7 : 0.6), v * (h >= 0 ? 0.28 : 1)));
+      const v = Math.min(1, Math.abs(h) * 1.25);
+      this.helpers.setColorAt(i, c.setRGB(0.32, 0.4, 0.62).lerp((this.hue ??= new THREE.Color()).setRGB(h >= 0 ? 1 : 0.02, h >= 0 ? 0.24 : 0.2, h >= 0 ? 0 : 0.95), v));
     }
     this.helpers.instanceColor.needsUpdate = true;
     const { a } = this.state;

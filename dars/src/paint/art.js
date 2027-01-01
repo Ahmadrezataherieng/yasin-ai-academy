@@ -63,7 +63,7 @@ export function write(g, text, x, y, size, color = DARK, width = EDGE - 60) {
   g.fillText(text, x, y, width);
 }
 
-/** The wall of the attic at night: planks, a window to the snow, shelves with paint. */
+/** The wall of the attic by day: planks, a window to the snow, shelves with paint. */
 export function wall() {
   const c = canvas(2048, 1536); // 24 x 18 units, middle at (0, 0.2)
   const g = c.getContext('2d');
@@ -76,28 +76,28 @@ export function wall() {
   };
   for (let i = 0; i < 26; i++) {
     const v = 0.85 + rnd(i, 1) * 0.3;
-    g.fillStyle = `rgb(${74 * v}, ${46 * v}, ${92 * v})`;
+    g.fillStyle = `rgb(${200 * v}, ${176 * v}, ${236 * v})`;
     g.fillRect(i * 79, 0, 77, 1536);
-    g.strokeStyle = 'rgba(20, 8, 34, .35)';
+    g.strokeStyle = 'rgba(120, 88, 170, .22)';
     g.lineWidth = 2;
     for (let k = 0; k < 4; k++) g.beginPath(), g.moveTo(i * 79 + 12 + k * 17, 0), g.bezierCurveTo(i * 79 + 30 * rnd(i, k), 500, i * 79 + 70 * rnd(k, i), 900, i * 79 + 14 + k * 16, 1536), g.stroke();
-    g.fillStyle = '#1b0d2a';
+    g.fillStyle = '#a98fd0';
     g.fillRect(i * 79 + 77, 0, 3, 1536);
   }
   // window
   const [x, y, w, h] = [X(-5.3), Y(5.15), 2.75 * u, 4.1 * u];
   const arch = (d) => (g.beginPath(), g.moveTo(x - d, y + h + d), g.lineTo(x - d, y + w / 2), g.arc(x + w / 2, y + w / 2, w / 2 + d, Math.PI, 0), g.lineTo(x + w + d, y + h + d), g.closePath());
-  g.fillStyle = '#c98a4f';
+  g.fillStyle = '#ffffff';
   arch(18), g.fill();
   g.save();
   arch(0), g.clip();
   const sky = g.createLinearGradient(0, y, 0, y + h);
-  [[0, '#10204f'], [0.6, '#31589a'], [1, '#8fb3e0']].forEach(([at, color]) => sky.addColorStop(at, color));
+  [[0, '#4aa8f5'], [0.6, '#a8dcff'], [1, '#eef9ff']].forEach(([at, color]) => sky.addColorStop(at, color));
   g.fillStyle = sky;
   g.fillRect(x, y, w, h);
-  g.fillStyle = '#fff3cf';
+  g.fillStyle = '#ffd94a';
   g.beginPath(), g.arc(x + w * 0.68, y + h * 0.2, 24, 0, 7), g.fill();
-  for (const [base, color, k] of [[0.68, '#6f92c8', 1], [0.8, '#c4d8f2', 2]]) {
+  for (const [base, color, k] of [[0.68, '#9cc6ee', 1], [0.8, '#ffffff', 2]]) {
     g.fillStyle = color;
     g.beginPath(), g.moveTo(x, y + h);
     for (let i = 0; i <= w; i += 6) g.lineTo(x + i, y + h * base - Math.sin(i * 0.017 * k + k * 2) * 22);
@@ -105,7 +105,7 @@ export function wall() {
   }
   for (const [a, b, s] of [[0.18, 0.86, 1], [0.6, 0.9, 1.25]]) {
     const [p, q] = [x + w * a, y + h * b];
-    g.fillStyle = '#5a3a4a';
+    g.fillStyle = '#d9694f';
     g.fillRect(p, q - 26 * s, 44 * s, 30 * s);
     g.fillStyle = '#fff';
     g.beginPath(), g.moveTo(p - 7 * s, q - 24 * s), g.lineTo(p + 22 * s, q - 50 * s), g.lineTo(p + 51 * s, q - 24 * s), g.fill();
@@ -114,7 +114,7 @@ export function wall() {
   }
   g.restore();
   // shelf with jars, right of the easel
-  g.fillStyle = '#a86b3a';
+  g.fillStyle = '#ffffff';
   g.fillRect(X(4.9), Y(3.2), 6 * u, 16);
   ['#e5644e', '#ffc04d', '#4fb3a5', '#8f8bd8', '#f08aa8', '#7ec8f0'].forEach((color, i) => {
     g.fillStyle = '#efe6d6';

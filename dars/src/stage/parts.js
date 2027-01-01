@@ -377,12 +377,12 @@ export function computer() {
 /** Desk, wall, monitor and keyboard around the machine. */
 export function room() {
   const group = new THREE.Group();
-  const top = tex.wood();
+  const top = tex.wood('#e8bd86', '#c4935a');
   top.repeat.set(3, 2);
   box(26, 0.3, 9, new THREE.MeshStandardMaterial({ map: top, roughness: 0.42, metalness: 0 }), -2, -2.61, 0.6, group, 0.05);
-  const wall = mesh(new THREE.PlaneGeometry(60, 30), std('#2b6a63', 0, 0.92), -2, 4, -4.2, group);
+  const wall = mesh(new THREE.PlaneGeometry(60, 30), std('#8fe3c8', 0, 0.92), -2, 4, -4.2, group);
   wall.castShadow = false;
-  const slat = tex.wood('#77523a', '#4a3020', 256, 256, 9, 0.12);
+  const slat = tex.wood('#f4d3a0', '#d9a968', 256, 256, 9, 0.12);
   const slats = [];
   for (let i = 0; i < 40; i++) slats.push([0.9 + i * 0.42, 3.4, -4.05]);
   repeat(new THREE.BoxGeometry(0.26, 12, 0.14), new THREE.MeshStandardMaterial({ map: slat, roughness: 0.6 }), slats, group);

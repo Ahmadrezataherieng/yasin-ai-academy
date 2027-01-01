@@ -27,7 +27,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#16423f">
+<meta name="theme-color" content="#dff3ff">
 <title>توی این جعبه چه خبره؟</title>
 <link rel="icon" href="${icon}">
 <style>${fonts.join('')}${css.outputFiles[0].text}</style>

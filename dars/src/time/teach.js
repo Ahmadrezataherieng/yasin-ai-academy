@@ -13,7 +13,7 @@ const left = (used, day) => `<p class="tip">امروز ${fa(used)} تا از ${f
 /** @param more {mic, used, day, old}: the recorder here, pictures painted today, is there an earlier film? */
 export function timeControls(state, { mic = {}, used = 0, day = 24, old = false } = {}) {
   const { t } = state;
-  const painter = t.ai ? left(used, day) : '<p class="tip warn">نقاشِ اینترنتی وصل نیست. با عکسِ آماده یا فایل برو جلو.</p>';
+  const painter = t.ai ? left(used, day) : '<p class="tip">عکس‌های آماده همین‌جا توی برنامه‌ان و همیشه کار می‌کنن. نقاشِ اینترنتی که بیاد، دکمه‌ی «بکش!» هم اضافه می‌شه.</p>';
   switch (TIME_SCREENS[state.s]) {
     case 'cast': {
       const load = old && !t.mach ? '<button class="main" data-old>فیلمِ قبلی رو بیار</button>' : '';

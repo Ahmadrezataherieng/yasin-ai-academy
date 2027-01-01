@@ -9,7 +9,7 @@ const btn = (action, text, kind = '', key = '') =>
   `<button class="btn ${kind}" data-p="${action.type}-${key || (action.i ?? action.id ?? '')}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 const row = (...x) => `<div class="row">${x.join('')}</div>`;
 export const colorOf = (a, k) => (k === NONE ? '#b9b4cc' : POWERS[a.sp[k]]?.color ?? '#fff6e4');
-const tint = (a, k) => `<b style="color:${colorOf(a, k)}">${kindName(a, k)}</b>`;
+const tint = (a, k) => `<b class="ink" style="--c:${colorOf(a, k)}">${kindName(a, k)}</b>`;
 
 /** A kept drawing as a small picture. */
 const drawnOnce = new Map();

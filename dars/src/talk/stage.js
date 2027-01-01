@@ -61,13 +61,13 @@ export class TalkStage {
     this.time = 0;
     this.open = 0; // how far the mouth is open
     const scene = (this.scene = new THREE.Scene());
-    scene.background = new THREE.Color('#1a1030');
+    scene.background = new THREE.Color('#ffd3e4');
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.32;
+    scene.environmentIntensity = 0.7;
     pmrem.dispose();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    const lamp = (this.key = new THREE.SpotLight('#ffdcb4', 520, 0, 0.5, 0.8, 2));
+    const lamp = (this.key = new THREE.SpotLight('#fff1e2', 900, 0, 0.5, 0.8, 2));
     lamp.position.set(-4.5, 6.5, 10);
     lamp.target.position.set(0, -1.6, 1.4);
     lamp.castShadow = true;
@@ -91,19 +91,19 @@ export class TalkStage {
       parent.add(m);
       return m;
     };
-    const dark = new THREE.MeshStandardMaterial({ color: '#2a1b49', roughness: 0.85 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#ff9cc4', roughness: 0.85 });
     add(new THREE.PlaneGeometry(40, 24), dark, 0, 3, -0.9);
-    const slat = new THREE.MeshStandardMaterial({ map: wood('#7a4a36', '#3b2018', 512, 512, 4), roughness: 0.6 });
+    const slat = new THREE.MeshStandardMaterial({ map: wood('#ffe1b8', '#e9b679', 512, 512, 4), roughness: 0.6 });
     for (const m of [-1, 1]) for (let i = 0; i < 9; i++) add(new THREE.BoxGeometry(0.2, 9, 0.24), slat, m * (5.45 + i * 0.42), 2, -0.7);
     // the wall with the map
-    add(new RoundedBoxGeometry(WALL.w + 0.36, WALL.h + 0.36, 0.3, 4, 0.14), new THREE.MeshStandardMaterial({ color: '#0d0818', roughness: 0.35, metalness: 0.5 }), 0, WALL.y, -0.3);
+    add(new RoundedBoxGeometry(WALL.w + 0.36, WALL.h + 0.36, 0.3, 4, 0.14), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, metalness: 0.5 }), 0, WALL.y, -0.3);
     this.paper = canvas(W, H);
     this.g = this.paper.getContext('2d');
     this.map = texture(this.paper);
     this.wall = add(new THREE.PlaneGeometry(WALL.w, WALL.h), new THREE.MeshBasicMaterial({ map: this.map, toneMapped: false }), 0, WALL.y, -0.14);
     this.wall.castShadow = false;
     // desk, microphone, sign
-    const top = new THREE.MeshPhysicalMaterial({ map: wood('#8a5638', '#4a281a', 1024, 512, 9), roughness: 0.4, clearcoat: 0.5 });
+    const top = new THREE.MeshPhysicalMaterial({ map: wood('#efc18a', '#cb9558', 1024, 512, 9), roughness: 0.4, clearcoat: 0.5 });
     add(new RoundedBoxGeometry(12, 0.3, 3.4, 4, 0.1), top, 0, -3.3, 1.9);
     add(new THREE.BoxGeometry(12, 3, 2.6), dark, 0, -4.9, 1.7);
     this.robot = new Robot();
@@ -329,8 +329,8 @@ export class TalkStage {
   back() {
     const { g } = this;
     const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#22124a');
-    sky.addColorStop(1, '#120a2a');
+    sky.addColorStop(0, '#5a2fb8');
+    sky.addColorStop(1, '#38207f');
     g.fillStyle = sky;
     g.fillRect(0, 0, W, H);
     g.fillStyle = '#ffffff0d';
@@ -356,7 +356,7 @@ export class TalkStage {
     this.text(w.open && sure ? `${x.start} ${x.ends[0]}` : `${x.start} …`, W / 2, w.open && !sure ? 210 : 420, 110);
     if (w.open && !sure) x.ends.forEach((t, i) => {
       const [cx, cy] = [i % 2 ? 440 : 1160, 440 + (i >> 1) * 220];
-      this.box(cx, cy, 620, 160, 44, '#2f1c62', COLOURS[i % 3]);
+      this.box(cx, cy, 620, 160, 44, '#3a2190', COLOURS[i % 3]);
       this.text(t, cx, cy + 4, 84, COLOURS[i % 3], 560);
     });
     if (!w.open) this.text('؟', W / 2, 690, 220, '#ffc04d');
@@ -387,7 +387,7 @@ export class TalkStage {
       const hot = lit.includes(i) || on === i;
       const dim = (lit.length || share) && !hot && !(share && share.has(i));
       this.g.globalAlpha = dim ? 0.38 : 1;
-      this.box(x, y, bw, h, 30, hot ? COLOURS[c] : '#2f1c62', COLOURS[c]);
+      this.box(x, y, bw, h, 30, hot ? COLOURS[c] : '#3a2190', COLOURS[c]);
       this.text(book[i], share?.has(i) ? x + 48 : x, y + 3, 60, hot ? '#231203' : '#fff6e4', bw - (share?.has(i) ? 150 : 50));
       if (voiced && w.vo[i]) this.dot(x - bw / 2 + 4, y - h / 2 + 4);
       if (writing && full(w)) this.tag(x + bw / 2 - 34, y - h / 2, fa(i + 1), COLOURS[c]);
@@ -421,7 +421,7 @@ export class TalkStage {
     const col = this.told;
     const share = col < COLS && !this.saying ? new Map(chances(w, col).map(({ i, p }) => [i, p])) : null;
     this.pieces(w, { lit: out, on: word?.i, share });
-    this.box(W / 2, 800, W - 90, 170, 50, '#0b0620', this.saying ? '#ff4f8b' : '#ffffff22');
+    this.box(W / 2, 800, W - 90, 170, 50, '#2a1566', this.saying ? '#ff4f8b' : '#ffffff22');
     this.text(out.length ? sentence(w, out) + (out.length < COLS ? ' …' : '') : '…', W / 2, 804, 88, '#fff6e4', W - 190);
   }
 

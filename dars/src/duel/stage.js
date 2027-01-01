@@ -147,13 +147,13 @@ export class DuelStage {
     this.finale = -1; // seconds since the winner is known
     this.turn = 0; // the board turns round when it gets new words
     const scene = (this.scene = new THREE.Scene());
-    scene.background = new THREE.Color('#0d1533');
+    scene.background = new THREE.Color('#ffcf98');
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.45;
+    scene.environmentIntensity = 0.7;
     pmrem.dispose();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
-    const lamp = (this.key = new THREE.SpotLight('#fff0d2', 1500, 0, 0.6, 0.8, 2));
+    const lamp = (this.key = new THREE.SpotLight('#fff6e6', 1900, 0, 0.6, 0.8, 2));
     lamp.position.set(-3, 11, 16);
     lamp.target.position.set(0, -2, 0);
     lamp.castShadow = true;
@@ -184,8 +184,8 @@ export class DuelStage {
     const at = folds.attributes.position;
     for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin(at.getX(i) * 4.2) * 0.28 + Math.sin(at.getX(i) * 9.1) * 0.08);
     folds.computeVertexNormals();
-    this.mesh(folds, new THREE.MeshStandardMaterial({ color: '#8c1f33', roughness: 0.75 }), this.scene, 0, 2, -3.6).castShadow = false;
-    const planks = wood('#9a6238', '#5a3219', 1024, 256, 5);
+    this.mesh(folds, new THREE.MeshStandardMaterial({ color: '#ff8a4a', roughness: 0.75 }), this.scene, 0, 2, -3.6).castShadow = false;
+    const planks = wood('#f0c48b', '#cf9a5a', 1024, 256, 5);
     planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
     planks.repeat.set(2, 3);
     this.mesh(new THREE.PlaneGeometry(34, 15).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.5 }), this.scene, 0, FLOOR, 4);

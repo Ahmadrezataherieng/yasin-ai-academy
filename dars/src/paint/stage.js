@@ -60,13 +60,13 @@ export class PaintStage {
     this.reveal = null;
     this.painter = new Painter();
     const scene3 = (this.scene = new THREE.Scene());
-    scene3.background = new THREE.Color('#1d1230');
+    scene3.background = new THREE.Color('#e3d3ff');
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     scene3.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene3.environmentIntensity = 0.42;
+    scene3.environmentIntensity = 0.7;
     pmrem.dispose();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
-    const lamp = (this.key = new THREE.SpotLight('#ffdcae', 1150, 0, 0.62, 0.9, 2));
+    const lamp = (this.key = new THREE.SpotLight('#fff3e2', 1500, 0, 0.62, 0.9, 2));
     lamp.position.set(-5, 10, 15);
     lamp.target.position.set(0.4, -0.6, 0);
     lamp.castShadow = true;
@@ -74,7 +74,7 @@ export class PaintStage {
     lamp.shadow.bias = -0.0004;
     lamp.shadow.normalBias = 0.02;
     Object.assign(lamp.shadow.camera, { near: 5, far: 40 });
-    const cold = new THREE.DirectionalLight('#9db8ff', 0.8);
+    const cold = new THREE.DirectionalLight('#e8eeff', 1.4);
     cold.position.set(-9, 5, 3);
     scene3.add(lamp, lamp.target, cold);
     this.build();
@@ -94,15 +94,15 @@ export class PaintStage {
   build() {
     const map = wall();
     this.mesh(new THREE.PlaneGeometry(24, 18), new THREE.MeshStandardMaterial({ map, roughness: 0.85 }), this.scene, 0, 0.2, -2.6).castShadow = false;
-    const planks = wood('#7a4a2c', '#3c2114', 1024, 256, 5);
+    const planks = wood('#e6b982', '#c28d52', 1024, 256, 5);
     planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
     planks.repeat.set(2, 3);
     this.mesh(new THREE.PlaneGeometry(30, 14).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.6 }), this.scene, 0, FLOOR, 4.4);
-    this.mesh(new RoundedBoxGeometry(24, 0.5, 0.2, 3, 0.05), new THREE.MeshStandardMaterial({ color: '#8a5632', roughness: 0.6 }), this.scene, 0, FLOOR + 0.2, -2.5);
+    this.mesh(new RoundedBoxGeometry(24, 0.5, 0.2, 3, 0.05), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 }), this.scene, 0, FLOOR + 0.2, -2.5);
 
     // a string of lights under the roof
     const wire = new THREE.CatmullRomCurve3([-7, -4.6, -2.3, 0, 2.3, 4.6, 7].map((x, i) => V(x, i % 2 ? 5.05 : 5.6, -1.6)));
-    this.mesh(new THREE.TubeGeometry(wire, 80, 0.025, 6), new THREE.MeshStandardMaterial({ color: '#160b22' }));
+    this.mesh(new THREE.TubeGeometry(wire, 80, 0.025, 6), new THREE.MeshStandardMaterial({ color: '#6b5a86' }));
     this.bulbs = ['#ffd27a', '#ff9d8a', '#8ff0dd', '#c8b6ff'].map((color) => new THREE.MeshBasicMaterial({ color, toneMapped: false }));
     const glow = glowTexture();
     for (let i = 0; i < 15; i++) {

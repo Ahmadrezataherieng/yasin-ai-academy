@@ -82,25 +82,25 @@ export class BitsStage {
     this.time = 0;
     this.look = { c: V(0, 0, 0), d: V(0, 0, 1) };
     const scene = (this.scene = new THREE.Scene());
-    scene.background = new THREE.Color('#0b1a1b');
+    scene.background = new THREE.Color('#ffe08a');
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.28;
+    scene.environmentIntensity = 0.5;
     pmrem.dispose();
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
-    this.key = new THREE.DirectionalLight('#bfe6ff', 0.9);
+    this.key = new THREE.DirectionalLight('#fff6e0', 2.6);
     this.key.position.set(-5, 7, 9);
     this.warm = new THREE.AmbientLight('#ffb050', 0); // no point light: its reflection looks like one more lit bulb
     scene.add(this.key, this.warm);
 
-    const planks = wood('#5c3d28', '#2e1b10', 1024, 512, 11);
+    const planks = wood('#ffcf3f', '#ffb31a', 1024, 512, 11);
     planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
     planks.repeat.set(5, 5);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.7, bumpMap: planks, bumpScale: 1.5 }));
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.7, emissive: '#ffb400', emissiveIntensity: 0.32 }));
     back.position.z = -1.05;
     scene.add(back);
     const brass = new THREE.MeshStandardMaterial({ color: '#c08a3e', metalness: 1, roughness: 0.3, envMapIntensity: 2.4 });
-    const enamel = new THREE.MeshPhysicalMaterial({ color: '#123f3e', roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.25 });
+    const enamel = new THREE.MeshPhysicalMaterial({ color: '#12504f', roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.25 });
     this.frameBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.3), brass);
     this.frameBox.position.z = -0.88;
     this.plate = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.3), enamel);
@@ -202,7 +202,8 @@ export class BitsStage {
       }
       m.visible = true;
       m.material.map = this.picture(l.text);
-      m.material.color.set(l.bright ? '#ffc04d' : l.dim ? '#5f8f8b' : '#f6ecd6');
+      const off = Math.abs(l.x - this.plan.cx) > this.plan.w / 2 || Math.abs(l.y - this.plan.cy) > this.plan.h / 2; // beside the board, on the yellow wall
+      m.material.color.set(off ? (l.bright ? '#c8321a' : l.dim ? '#8a7434' : '#17233f') : l.bright ? '#ffc04d' : l.dim ? '#7fb5b0' : '#f6ecd6');
       m.material.needsUpdate = true;
       m.scale.setScalar(l.h * 1.25);
       m.position.set(l.x, l.y, -0.55);
