@@ -8,7 +8,7 @@ import { wood, glowTexture } from '../stage/textures.js';
 import { strip, texture } from '../ai/art.js';
 import { Robot } from '../ai/robot.js';
 import { nameOf } from '../ai/state.js';
-import { DUEL_SCREENS, asked, progress, taskOf, winner } from './state.js';
+import { DUEL_SCREENS, asked, progress, right, taskOf, winner } from './state.js';
 import { POOLS } from './questions.js';
 import { BOARD, COLORS, cardBox, drawBoard } from './paper.js';
 import { fa } from '../util.js';
@@ -329,7 +329,7 @@ export class DuelStage {
     this.robot.call(nameOf(state.a));
 
     const r = d.r[s];
-    const own = screen === 'trap' ? [d.q.length, !!asked(d), d.dr] : screen === 'wild' ? [d.m.i * 2 + (d.m.x[0] && d.m.x[1] ? 1 : 0), d.m.st] : 0;
+    const own = screen === 'trap' ? [d.q.length, !!asked(d)] : screen === 'wild' ? [d.m.i * 2 + (d.m.x[0] && d.m.x[1] ? 1 : 0), d.m.st] : 0;
     const key = JSON.stringify([s, r?.n, r?.open, own, d.c, d.st, d.used.length, d.won, screen === 'cert' ? d.pts : 0, this.fontReady]);
     if (key !== this.boardKey) {
       // new words come with a turn of the board; stars, shown answers and fonts do not
@@ -353,7 +353,7 @@ export class DuelStage {
     const now = quiz && quiz.g === null;
     let wins = null; // who was good, when something has just been shown
     if (r?.open) wins = r.got.map((g) => g > 0);
-    else if (quiz && !now && !d.dr) wins = [quiz.g !== quiz.ok, quiz.g === quiz.ok];
+    else if (quiz && !now) wins = [!right(quiz), right(quiz)];
     else if (screen === 'oral' && d.st !== null) wins = (d.used.length - 1) % 2 ? [d.st > 0, d.st === 0] : [d.st > 0, false];
     else if (screen === 'wild' && d.m.st[0] && d.m.st[1]) wins = d.m.st.map((n, k) => n >= d.m.st[1 - k]);
     for (const i of [0, 1]) {
@@ -363,7 +363,7 @@ export class DuelStage {
       if (r?.got[i]) this.sign(this.signs[i], r.got[i] === 1 ? 'اول!' : 'حلش کرد!', '#fff', '#1d8a55');
       else if (busy && d.cold[i]) this.sign(this.signs[i], d.cold[i] === 1 ? 'صبر…' : 'اشتباه!', '#fff', d.cold[i] === 1 ? '#4a5478' : '#b5382f');
       else if (busy) this.sign(this.signs[i], x.kind === 'lamps' ? `الان ${fa(n)}` : `${fa(n)} از ${fa(of)}`, '#40260a', '#ffc04d');
-      else if (quiz && !now && !d.dr && i) this.sign(this.signs[i], wins[1] ? 'درست گفت!' : 'گول خورد!', '#fff', wins[1] ? '#1d8a55' : '#b5382f');
+      else if (quiz && !now && i) this.sign(this.signs[i], wins[1] ? 'درست گفت!' : 'بلد نبود!', '#fff', wins[1] ? '#1d8a55' : '#b5382f');
       else this.sign(this.signs[i], '', '', '');
       const p = this.players[i];
       const ahead = d.pts[i] - d.pts[1 - i];

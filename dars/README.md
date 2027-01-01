@@ -132,13 +132,13 @@ The sixth lesson, `state.lesson === 'paint'`; its state is `state.p`, its action
 
 ## The duel (`src/duel/`)
 
-Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, its actions start with `d.`. No a, b, c: both do the same small task at the same time, each on his own screen, and at the end Yasin leaves with a quiz of his own as a link. Six screens: `ring` (he fills the pool) · `comp` and `ai` (five tasks each: switch lamps on, find the right ones, tap in order) · `trap` (he writes sentences, true or false; his brother has to guess) · `oral` (six cards, one for each thing he made in the lessons; on his brother's cards he looks for the mistake) · `cert` (splash, link, certificate, sheet for school).
+Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, its actions start with `d.`. No a, b, c: both do the same small task at the same time, each on his own screen, and at the end Yasin leaves with a quiz of his own as a link. Six screens: `ring` (he fills the pool) · `comp` and `ai` (five tasks each: switch lamps on, find the right ones, tap in order) · `trap` (he picks one of three offered questions, his brother answers) · `oral` (six cards, one for each thing he made in the lessons; on his brother's cards he looks for the mistake; what he taps gives the points) · `cert` (splash, link, certificate, sheet for school).
 
 - `questions.js` holds every task, idea, card and word. Add tasks there; nothing else has to change. `move()` in `state.js` is the rule for one tap.
 - First = 2 points, second = 1: when his brother is first, Yasin still finishes. His brother starts five seconds later, a wrong tap waits 2.5 seconds. Only `clock.js`, next to the real state, ends the waiting (`d.warm`).
-- Whether Yasin's sentence is true is never written in a window before his brother has guessed (tested).
+- Nobody in the family judges knowledge (owner's word, 1.1.2027): every question is in `BANK`, `check` or `catch` with its answer, the app counts. While his brother thinks, only Yasin's phone shows the answer. The father only gives stars for imagination (`wild`).
 - A phone is always player 0 (`link.js`). The duel has its own points (`scoreOf`); the judge's plus and minus go there. `ver` keeps old duels in a browser from being continued.
-- `quiz.js` is the page behind `#mosabeghe=1.<base64url of name and sentences>`: three tasks, then his sentences, without 3D; `#mosabeghe` alone starts with writing. Old links must keep working: the first number is the format.
+- `quiz.js` is the page behind `#mosabeghe=2.<base64url of name and places in BANK>`: three tasks, then the questions he picked, without 3D; `#mosabeghe` alone starts with picking. Old links (`1.`, own sentences) keep working. `BANK` only grows at the end, because links hold places.
 - `paper.js` draws the board, the certificate and the sheet, and saves them as pictures (`data-paper`). `stage.js` is the ring with rope, players and pool.
 - Tests: `test/duel.test.mjs`, `test/duel.mjs` (three windows, a real finger, the link; about 1 min), pictures: `test/duel-pictures.mjs`.
 

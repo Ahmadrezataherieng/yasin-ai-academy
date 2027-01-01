@@ -568,7 +568,7 @@ export class Show {
   }
   /** His own quiz as a link. */
   quiz(button) {
-    return this.give(button, { title: 'مسابقه‌ی یاسین', text: 'این مسابقه رو خودم ساختم. چند می‌شی؟', url: quizLink({ name: 'یاسین', q: this.state.d.q }) });
+    return this.give(button, { title: 'مسابقه‌ی یاسین', text: 'این مسابقه رو خودم چیدم. چند می‌شی؟', url: quizLink({ name: 'یاسین', q: this.state.d.q }) });
   }
   /** His own AI as a link. */
   mind(button) {

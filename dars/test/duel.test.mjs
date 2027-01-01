@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initial, reduce, screensOf, scoreOf, forPhones, GUEST_ACTIONS } from '../src/state.js';
-import { DUEL_SCREENS, LAMPS, MAX_Q, keepDuel, readQuiz, quizCode, taskOf, winner } from '../src/duel/state.js';
-import { SETS, CARDS, IDEAS, WORDS } from '../src/duel/questions.js';
+import { DUEL_SCREENS, LAMPS, MAX_Q, checkOf, keepDuel, offers, readQuiz, quizCode, taskOf, winner } from '../src/duel/state.js';
+import { SETS, CARDS, BANK, WORDS } from '../src/duel/questions.js';
 import { duelBeat, DUEL_NOTES } from '../src/duel/script.js';
 import { duelPanel } from '../src/duel/panel.js';
 import { duelControls } from '../src/duel/teach.js';
@@ -32,8 +32,9 @@ test('every task can be solved and has words', () => {
   }
   assert.equal(CARDS.length, 6);
   for (const c of CARDS) assert.ok(c.t && c.q && c.gold && c.ask && c.lie && c.fix);
-  assert.ok(WORDS.length && IDEAS.every((x) => x.t && x.w && [...x.t].length <= 60));
-  assert.ok(IDEAS.filter((x) => x.ok).length >= 3 && IDEAS.filter((x) => !x.ok).length >= 3);
+  for (const x of [...BANK, ...CARDS.flatMap((c) => [c.check, c.catch])]) assert.ok((x.t ?? x.q) && new Set(x.a).size === 3 && x.a[x.ok], x.t ?? x.q);
+  assert.ok(WORDS.length && BANK.length >= 3 * MAX_Q && BANK.every((x) => x.w && [...x.t].length <= 62));
+  for (const list of [BANK, CARDS.map((c) => c.check), CARDS.map((c) => c.catch)]) assert.equal(new Set(list.map((x) => x.ok)).size, 3, 'the right one is not always in the same place');
 });
 
 test('the whole duel from the first word to the splash', () => {
@@ -53,17 +54,20 @@ test('the whole duel from the first word to the splash', () => {
   assert.deepEqual(s.d.pts, [20, 0]);
   s = reduce(s, check(s).next.action);
   for (let n = 0; n < MAX_Q; n++) {
-    s = reduce(s, d('idea')), check(s);
-    s = reduce(s, d('truth', { ok: true })), check(s);
-    s = reduce(s, d('guess', { ok: true })), check(s);
+    s = reduce(s, d('ask', { i: offers(s.d)[1] })), check(s);
+    s = reduce(s, d('guess', { i: 1 })), check(s);
   }
-  assert.equal(reduce(s, d('idea')), s);
+  assert.equal(reduce(s, d('more')), s);
   s = reduce(s, check(s).next.action); // the creativity round
   check(s);
   s = play(s, d('dream', { w: 0, text: 'الف' }), d('dream', { text: 'ب' })), check(s);
   s = play(s, d('judge', { w: 0, i: 3 }), d('judge', { w: 1, i: 1 }));
   s = reduce(s, check(s).next.action);
-  for (let n = 0; n < 4; n++) for (let k = 0; k < 3; k++) s = reduce(s, check(s).next.action);
+  for (let n = 0; n < 4; n++) {
+    s = reduce(s, check(s).next.action), check(s);
+    s = reduce(s, d('reply', { i: checkOf(s.d).ok }));
+    s = reduce(s, check(s).next.action);
+  }
   s = reduce(s, check(s).next.action);
   assert.equal(s.s, DUEL_SCREENS.indexOf('cert'));
   s = reduce(s, check(s).next.action);
@@ -91,35 +95,46 @@ test('a race: his brother waits, a wrong tap waits, the second one still gets a 
   assert.equal(s.d.r[1].n, 2);
 });
 
-test('his own quiz: the answer is a secret until his brother has guessed', () => {
-  let s = play(start(), go('trap'), d('write', { text: '  ربات‌ها <b>  خواب ' }));
-  assert.ok(!duelPanel(s, 'show').includes('d.truth'));
-  assert.ok(!duelPanel(s, 'phone').includes('<b>  '));
-  const [a, b] = [true, false].map((ok) => reduce(s, d('truth', { ok })));
-  for (const look of [(x) => duelPanel(x, 'show'), (x) => duelPanel(x, 'phone'), duelControls, (x) => JSON.stringify(duelBeat(x))]) assert.equal(look(a), look(b));
-  assert.deepEqual(reduce(a, d('guess', { ok: false })).d.pts, [2, 0]);
-  assert.deepEqual(reduce(a, d('guess', { ok: true })).d.pts, [0, 1]);
-  assert.ok(!GUEST_ACTIONS.has('d.guess') && !GUEST_ACTIONS.has('d.start') && !GUEST_ACTIONS.has('d.warm') && GUEST_ACTIONS.has('d.truth'));
+test('Yasin picks a question, the app knows the answer and counts', () => {
+  let s = play(start(), go('trap'));
+  assert.equal(offers(s.d).length, 3);
+  assert.equal(play(s, d('ask', { i: 9 })), s, 'only what is offered');
+  assert.ok(!duelPanel(s, 'show').includes('d.ask') && duelPanel(s, 'phone').includes('d.ask'));
+  const more = play(s, d('more'));
+  assert.ok(offers(more.d).every((i) => !offers(s.d).includes(i)));
+  const i = offers(s.d)[0];
+  s = play(s, d('ask', { i }));
+  assert.ok(duelPanel(s, 'phone').includes(BANK[i].a[BANK[i].ok]) && !duelPanel(s, 'phone').includes('d.guess'));
+  for (const look of ['show', 'solo']) assert.ok(!duelPanel(s, look).includes(BANK[i].w));
+  assert.ok(!JSON.stringify(duelBeat(s)).includes(BANK[i].a[BANK[i].ok]));
+  assert.deepEqual(play(s, d('guess', { i: BANK[i].ok })).d.pts, [0, 1]);
+  s = play(s, d('guess', { i: (BANK[i].ok + 1) % 3 }));
+  assert.deepEqual(s.d.pts, [2, 0]);
+  assert.ok(!offers(s.d).includes(i) && duelPanel(s, 'phone').includes(BANK[i].w));
+  assert.ok(!GUEST_ACTIONS.has('d.guess') && !GUEST_ACTIONS.has('d.start') && !GUEST_ACTIONS.has('d.warm') && GUEST_ACTIONS.has('d.ask') && GUEST_ACTIONS.has('d.reply'));
 });
 
 test('the link holds the whole quiz', () => {
-  const quiz = { name: 'یاسین', q: [{ t: 'یک <b>', ok: true }, { t: 'دو', ok: false }, { t: '+سه', ok: true }] };
-  assert.deepEqual(readQuiz(quizCode(quiz)), quiz);
-  const long = { name: 'یاسین', q: Array(MAX_Q).fill({ t: 'ش'.repeat(60), ok: true }) };
-  assert.deepEqual(readQuiz(quizCode(long)), long);
-  for (const bad of ['', null, '1.', '2.abcdefghijk', '1.!!!!', quizCode({ name: 'a', q: [] }), `${quizCode(quiz)}é`]) assert.equal(readQuiz(bad), null);
+  const q = [0, 5, 9, 2, 15].map((i) => ({ i }));
+  assert.deepEqual(readQuiz(quizCode({ name: 'یاسین', q })), { name: 'یاسین', q: q.map((x) => BANK[x.i]) });
+  for (const bad of ['', null, '1.', '2.abcdefghijk', '1.!!!!', quizCode({ name: 'a', q: [] }), quizCode({ name: 'a', q: [{ i: 999 }] }), quizCode({ name: 'a', q: [{ i: 1 }, { i: 1 }] }), `${quizCode({ name: 'a', q })}é`]) assert.equal(readQuiz(bad), null);
   // a link that is out there must keep working
-  assert.deepEqual(readQuiz('1.2LPYp9ix2KcKKzEgKyAxID0gMgot2KjZhNmI'), { name: 'سارا', q: [{ t: '1 + 1 = 2', ok: true }, { t: 'بلو', ok: false }] });
+  const a = ['راسته', 'دروغه'];
+  assert.deepEqual(readQuiz('1.2LPYp9ix2KcKKzEgKyAxID0gMgot2KjZhNmI'), { name: 'سارا', q: [{ t: '1 + 1 = 2', a, ok: 0, w: '' }, { t: 'بلو', a, ok: 1, w: '' }] });
 });
 
-test('cards: stars can be changed, his brother makes a mistake on purpose', () => {
-  let s = play(start(), go('oral'), d('card', { i: 2, w: 0 }), d('star', { i: 3 }), d('star', { i: 1 }));
+test('cards: the answer gives the stars, his brother makes a mistake on purpose', () => {
+  const card = play(start(), go('oral'), d('card', { i: 2, w: 0 }));
+  const { ok } = CARDS[2].check;
+  assert.deepEqual(play(card, d('reply', { i: ok })).d.pts, [3, 0]);
+  let s = play(card, d('reply', { i: (ok + 1) % 3 }));
   assert.deepEqual(s.d.pts, [1, 0]);
+  assert.equal(play(s, d('reply', { i: ok })), s, 'only once');
   s = play(s, d('back'), d('card', { i: 0, w: 1 }));
   assert.ok(duelPanel(s, 'phone').includes(CARDS[0].lie) && !duelPanel(s, 'phone').includes(CARDS[0].fix));
-  assert.deepEqual(play(s, d('star', { i: 0 })).d.pts, [1, 2]);
-  assert.deepEqual(play(s, d('star', { i: 0 }), d('star', { i: 3 })).d.pts, [3, 0]);
-  check(play(s, d('star', { i: 0 })));
+  assert.deepEqual(play(s, d('reply', { i: 2 })).d.pts, [1, 2]);
+  assert.deepEqual(play(s, d('reply', { i: CARDS[0].catch.ok })).d.pts, [3, 0]);
+  check(play(s, d('reply', { i: 2 })));
 });
 
 test('the judge, an old duel in the browser, and starting again', () => {
@@ -128,7 +143,7 @@ test('the judge, an old duel in the browser, and starting again', () => {
   assert.deepEqual(keepDuel({ go: true, r: [{ n: 0 }], pts: [5, 5] }).pts, [0, 0]);
   assert.deepEqual(keepDuel(s.d), s.d);
   assert.deepEqual(play(s, go('cert'), d('again')).s, 0);
-  for (const bad of [d('tap', { w: 5, i: 0 }), d('tap', { w: 0, i: 99 }), d('pool', { i: 9 }), d('card', { i: 77 }), d('truth', { ok: 1 }), d('x')]) for (const name of DUEL_SCREENS) {
+  for (const bad of [d('tap', { w: 5, i: 0 }), d('tap', { w: 0, i: 99 }), d('pool', { i: 9 }), d('card', { i: 77 }), d('ask', { i: 99 }), d('guess', { i: 0 }), d('reply', { i: 0 }), d('x')]) for (const name of DUEL_SCREENS) {
     const t = play(s, go(name), d('start'));
     assert.equal(reduce(t, bad), t);
   }
