@@ -140,10 +140,10 @@ button, input, textarea, select { font-family: inherit; font-size: inherit; colo
 .brand-text b { font-size: .98rem; }
 .brand-text small { color: var(--muted); font-size: .78rem; }
 
-.top-nav { display: flex; gap: 6px; margin-inline-start: 10px; }
+.top-nav { display: flex; gap: 5px; margin-inline-start: 6px; }
 .nav-pill {
-  display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
-  padding: 7px 14px; border-radius: 999px; font-weight: 800; font-size: .92rem;
+  display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+  padding: 6px 11px; border-radius: 999px; font-weight: 800; font-size: .86rem;
   background: var(--chip); border: 1px solid var(--card-border); color: var(--text);
   transition: transform .15s, background .2s, color .2s, border-color .2s; white-space: nowrap;
 }
@@ -551,9 +551,17 @@ body.teacher .teacher-note { display: block; }
 .fade-in { animation: fadein .5s both; }
 @keyframes fadein { from { opacity: 0; } }
 
+/* Clean Show Mode (for screen-share / student mirror: hides teacher notes & admin chrome) */
+body.show-mode .teacher-note,
+body.show-mode #btn-teacher,
+body.show-mode #nav-teacher-cockpit { display: none !important; }
+body.show-mode .topbar { padding-top: 7px; padding-bottom: 7px; }
+
 /* ---------- Mobile ---------- */
-@media (max-width: 920px) {
+@media (max-width: 1320px) {
   .brand-text small { display: none; }
+}
+@media (max-width: 1080px) {
   .top-nav { order: 3; width: 100%; overflow-x: auto; margin-inline-start: 0; padding-top: 6px; border-top: 1px solid var(--card-border); }
   .topbar { flex-wrap: wrap; }
 }

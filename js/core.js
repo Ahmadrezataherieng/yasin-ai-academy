@@ -23,7 +23,11 @@
     { title: 'فصل ۴: قهرمان هوش مصنوعی و ساختِ پروژهٔ واقعی', emoji: '🏆', desc: 'قانون‌های امن بودن، ساخت اولین هوش مصنوعی خودمون و گواهی‌نامه', ids: ['safety', 'build', 'final'] }
   ];
 
-  const App = (window.App = { chapters: [], byId: {}, studioRenderer: null, version: '2.0' });
+  const App = (window.App = {
+    chapters: [], byId: {}, studioRenderer: null,
+    teacherRenderer: null, joinRenderer: null, duelRenderer: null, secretRenderer: null,
+    showMode: false, version: '3.0'
+  });
 
   /* ---------------- State ---------------- */
   const defaults = () => ({ done: {}, xp: 0, theme: 'daylight', sound: true, teacher: false, zoom: 0, last: null, data: {} });
@@ -435,20 +439,25 @@
       controls.style.display = allMode ? 'none' : '';
     }
 
-    function goTo(idx) {
+    function goTo(idx, silent) {
       cur = clamp(idx, 0, total - 1);
       ensureMount(cur);
       slideEls.forEach((s, k) => s.classList.toggle('active', k === cur));
       updateChrome();
+      if (!silent) document.dispatchEvent(new CustomEvent('app:slide', { detail: { slide: cur, total } }));
       if (!allMode) {
         const top = bar.getBoundingClientRect().top + window.scrollY - 82;
         if (window.scrollY > top + 20) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
       }
     }
 
+    listen(document, 'app:goto-slide', (e) => {
+      if (e.detail && typeof e.detail.slide === 'number') goTo(e.detail.slide, true);
+    });
+
     shell.append(bar, slideWrap, controls, finishWrap);
     stage.append(shell);
-    goTo(0);
+    goTo(0, true);
     return shell;
   }
 
@@ -543,9 +552,13 @@
 
     const studioBanner = h('section', { class: 'studio-banner' },
       h('div', {},
-        h('h2', {}, '🔬 استودیو ساخت و آزمایشگاه واقعی (۶ ابزار حرفه‌ای همون داخل اپ!)'),
-        h('p', {}, 'باینری و گیت منطقی و CPU • ساخت مدل تصویری با نقاشی یا دوربین • شبکه عصبی زنده • هزارتوی یادگیری تقویتی • سازندهٔ چت‌بات واقعی • بازی‌ساز زنده')),
-      h('a', { class: 'btn big', href: '#/studio' }, 'باز کردن استودیو ←'));
+        h('h2', {}, '🔬 استودیو ساخت، دوئل خانوادگی و اتاق فرمان زنده!'),
+        h('p', {}, '۶ آزمایشگاه واقعی ساخت • اتصال زندهٔ گوشی یاسین به لپ‌تاپ احمدرضا • مسابقه دوئل با داوری بابا • نامهٔ مخفی با چراغ‌های باینری')),
+      h('div', { class: 'row' },
+        h('a', { class: 'btn', href: '#/studio' }, '🔬 ۶ استودیو'),
+        h('a', { class: 'btn', href: '#/duel' }, '🏆 دوئل با بابا'),
+        h('a', { class: 'btn', href: '#/secret' }, '✉️ نامهٔ مخفی'),
+        h('a', { class: 'btn', href: '#/teacher' }, '🎛️ اتاق فرمان معلم')));
 
     app.append(hero, studioBanner);
 
@@ -630,21 +643,51 @@
     const app = $('#app'); app.innerHTML = '';
     window.scrollTo(0, 0);
     document.title = 'آکادمی هوش مصنوعی یاسین ⚡';
-    const isStudio = parts[0] === 'studio';
-    $('#nav-map') && $('#nav-map').classList.toggle('active', !isStudio);
-    $('#nav-studio') && $('#nav-studio').classList.toggle('active', isStudio);
+    const top = parts[0] || '';
+    const isShow = top === 'show';
+    App.showMode = isShow;
+    document.body.classList.toggle('show-mode', isShow);
+    const activeNav = isShow ? '' : (top || 'map');
+    ['map', 'studio', 'duel', 'secret', 'teacher'].forEach((k) => {
+      const el = $(k === 'teacher' ? '#nav-teacher-cockpit' : '#nav-' + k);
+      if (el) el.classList.toggle('active', activeNav === k || (k === 'map' && (top === 'c' || top === 'l' || top === '')));
+    });
 
-    if (isStudio && typeof App.studioRenderer === 'function') {
+    if (top === 'studio' && typeof App.studioRenderer === 'function') {
       App.studioRenderer(app, kit, parts[1] || 'binary');
-    } else if (parts[0] === 'c' && App.byId[parts[1]]) {
+    } else if (top === 'teacher' && typeof App.teacherRenderer === 'function') {
+      App.teacherRenderer(app, kit);
+    } else if ((top === 'join' || top === 'y') && typeof App.joinRenderer === 'function') {
+      App.joinRenderer(app, kit, parts[1] || '');
+    } else if (top === 'duel' && typeof App.duelRenderer === 'function') {
+      App.duelRenderer(app, kit);
+    } else if (top === 'secret' && typeof App.secretRenderer === 'function') {
+      App.secretRenderer(app, kit, parts.slice(1).join('/'));
+    } else if (isShow) {
+      const sub = parts[1] || '';
+      if (sub === 'c' && App.byId[parts[2]]) renderChapter(app, App.byId[parts[2]]);
+      else if (sub === 'l' && App.byId[parts[2]]) {
+        const ch = App.byId[parts[2]]; const l = ch.lessons.find((x) => x.id === parts[3]);
+        l ? renderLesson(app, ch, l) : renderChapter(app, ch);
+      } else if (sub === 'studio' && typeof App.studioRenderer === 'function') {
+        App.studioRenderer(app, kit, parts[2] || 'binary');
+      } else if (sub === 'duel' && typeof App.duelRenderer === 'function') {
+        App.duelRenderer(app, kit);
+      } else if (sub === 'secret' && typeof App.secretRenderer === 'function') {
+        App.secretRenderer(app, kit, parts.slice(2).join('/'));
+      } else {
+        renderMap(app);
+      }
+    } else if (top === 'c' && App.byId[parts[1]]) {
       renderChapter(app, App.byId[parts[1]]);
-    } else if (parts[0] === 'l' && App.byId[parts[1]]) {
+    } else if (top === 'l' && App.byId[parts[1]]) {
       const ch = App.byId[parts[1]]; const l = ch.lessons.find((x) => x.id === parts[2]);
       l ? renderLesson(app, ch, l) : renderChapter(app, ch);
     } else {
       renderMap(app);
     }
     updateTop();
+    document.dispatchEvent(new CustomEvent('app:route', { detail: { hash: location.hash || '#/', parts } }));
   }
 
   /* ---------------- Top bar ---------------- */
