@@ -1021,7 +1021,7 @@ export class Show {
     if (this.frames > 60 && this.pace > 0.034 && this.role !== 'preview') {
       this.frames = 0;
       if (this.stage.ratio > 0.75) this.stage.ratio = Math.max(0.75, this.stage.ratio * 0.75);
-      else if (this.stage.key.castShadow) this.stage.key.castShadow = false;
+      else if (this.stage.key?.castShadow) this.stage.key.castShadow = false;
       else return;
       this.stage.resize();
     }
