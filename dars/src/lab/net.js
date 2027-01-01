@@ -122,7 +122,7 @@ function mount(ctx) {
     const c = b.curve;
     g.fillStyle = '#e3ecf8';
     g.fillRect(c.x, c.y, c.w, c.h);
-    label(steps ? `خطا بعد از ${fa(steps)} بار تمرین` : 'خطا', c.x + c.w, c.y - 6, big, 'right');
+    if (c.h > 0 || c.y < H) label(steps ? `خطا بعد از ${fa(steps)} بار تمرین` : 'خطا', c.x + c.w, c.y - 6, big, 'right');
     if (curve.length > 1 && c.h > 0) {
       const top = Math.max(0.8, ...curve);
       g.beginPath();
