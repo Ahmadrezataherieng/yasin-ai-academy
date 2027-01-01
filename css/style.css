@@ -558,10 +558,10 @@ body.show-mode #nav-teacher-cockpit { display: none !important; }
 body.show-mode .topbar { padding-top: 7px; padding-bottom: 7px; }
 
 /* ---------- Mobile ---------- */
-@media (max-width: 1320px) {
+@media (max-width: 1380px) {
   .brand-text small { display: none; }
 }
-@media (max-width: 1080px) {
+@media (max-width: 1220px) {
   .top-nav { order: 3; width: 100%; overflow-x: auto; margin-inline-start: 0; padding-top: 6px; border-top: 1px solid var(--card-border); }
   .topbar { flex-wrap: wrap; }
 }

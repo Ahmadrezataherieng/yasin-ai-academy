@@ -1408,6 +1408,7 @@
 
     const specialGroup = h('optgroup', { label: '⚡ بخش‌های ویژه و استودیوها' },
       h('option', { value: '#/' }, '🗺️ صفحهٔ اصلی مسیر یادگیری'),
+      h('option', { value: '#/movie' }, '🎬 کارگاه فیلم ماشین زمان یاسین (پروژه مدرسه!)'),
       ...STUDIOS.map((st) => h('option', { value: st.route }, `🔬 استودیو: ${st.label}`)),
       h('option', { value: '#/duel' }, '🏆 صحنهٔ دوئل خانوادگی (با بابا)'),
       h('option', { value: '#/secret' }, '✉️ نامهٔ مخفی باینری')
@@ -1426,6 +1427,7 @@
     });
 
     const quickTargets = [
+      { label: '🎬 فیلم ماشین زمان', route: '#/movie' },
       ...STUDIOS.map((s) => ({ label: s.label, route: s.route })),
       { label: '🏆 دوئل', route: '#/duel' },
       { label: '✉️ نامهٔ مخفی', route: '#/secret' }

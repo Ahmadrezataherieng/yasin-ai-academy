@@ -24,9 +24,9 @@
   ];
 
   const App = (window.App = {
-    chapters: [], byId: {}, studioRenderer: null,
+    chapters: [], byId: {}, studioRenderer: null, movieRenderer: null,
     teacherRenderer: null, joinRenderer: null, duelRenderer: null, secretRenderer: null,
-    showMode: false, version: '3.0'
+    showMode: false, version: '3.1'
   });
 
   /* ---------------- State ---------------- */
@@ -552,13 +552,13 @@
 
     const studioBanner = h('section', { class: 'studio-banner' },
       h('div', {},
-        h('h2', {}, '🔬 استودیو ساخت، دوئل خانوادگی و اتاق فرمان زنده!'),
-        h('p', {}, '۶ آزمایشگاه واقعی ساخت • اتصال زندهٔ گوشی یاسین به لپ‌تاپ احمدرضا • مسابقه دوئل با داوری بابا • نامهٔ مخفی با چراغ‌های باینری')),
+        h('h2', {}, '🎬 پروژهٔ ویژهٔ مدرسه یاسین: فیلم سفر در زمان با هوش مصنوعی!'),
+        h('p', {}, 'فیلم نمونهٔ آماده + موتور کارگردانی با عکس واقعی یاسین + پرامپت‌های دقیق Veo 3.1 و Google Flow + آموزش ساخت هوش مصنوعیِ فیلم‌ساز!')),
       h('div', { class: 'row' },
+        h('a', { class: 'btn big', href: '#/movie' }, '🎬 ورود به کارگاه فیلم ماشین زمان'),
         h('a', { class: 'btn', href: '#/studio' }, '🔬 ۶ استودیو'),
         h('a', { class: 'btn', href: '#/duel' }, '🏆 دوئل با بابا'),
-        h('a', { class: 'btn', href: '#/secret' }, '✉️ نامهٔ مخفی'),
-        h('a', { class: 'btn', href: '#/teacher' }, '🎛️ اتاق فرمان معلم')));
+        h('a', { class: 'btn', href: '#/teacher' }, '🎛️ اتاق فرمان')));
 
     app.append(hero, studioBanner);
 
@@ -648,13 +648,15 @@
     App.showMode = isShow;
     document.body.classList.toggle('show-mode', isShow);
     const activeNav = isShow ? '' : (top || 'map');
-    ['map', 'studio', 'duel', 'secret', 'teacher'].forEach((k) => {
+    ['map', 'movie', 'studio', 'duel', 'secret', 'teacher'].forEach((k) => {
       const el = $(k === 'teacher' ? '#nav-teacher-cockpit' : '#nav-' + k);
       if (el) el.classList.toggle('active', activeNav === k || (k === 'map' && (top === 'c' || top === 'l' || top === '')));
     });
 
     if (top === 'studio' && typeof App.studioRenderer === 'function') {
       App.studioRenderer(app, kit, parts[1] || 'binary');
+    } else if (top === 'movie' && typeof App.movieRenderer === 'function') {
+      App.movieRenderer(app, kit, parts[1] || 'watch');
     } else if (top === 'teacher' && typeof App.teacherRenderer === 'function') {
       App.teacherRenderer(app, kit);
     } else if ((top === 'join' || top === 'y') && typeof App.joinRenderer === 'function') {
@@ -671,6 +673,8 @@
         l ? renderLesson(app, ch, l) : renderChapter(app, ch);
       } else if (sub === 'studio' && typeof App.studioRenderer === 'function') {
         App.studioRenderer(app, kit, parts[2] || 'binary');
+      } else if (sub === 'movie' && typeof App.movieRenderer === 'function') {
+        App.movieRenderer(app, kit, parts[2] || 'watch');
       } else if (sub === 'duel' && typeof App.duelRenderer === 'function') {
         App.duelRenderer(app, kit);
       } else if (sub === 'secret' && typeof App.secretRenderer === 'function') {
