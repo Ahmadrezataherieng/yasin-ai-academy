@@ -47,3 +47,8 @@
   .lab h2 { font-size: 32px; } .lab nav { margin-top: auto; } .lab .btn { font-size: 18px; }
 }
 @media (max-height: 700px) and (max-width: 899px) { .lab section { gap: 5px; padding-top: 8px; } .lab .text { line-height: 1.55; } }
+
+/* gates and the small computer */
+.lab .press { cursor: pointer; outline: none; } .lab .press:focus-visible { filter: drop-shadow(0 0 4px #12b5a5) drop-shadow(0 0 1px #17233f); }
+.lab .flow { stroke-dasharray: 5 12; animation: flow .55s linear infinite; } @keyframes flow { to { stroke-dashoffset: -17; } }
+@media (prefers-reduced-motion: reduce) { .lab .flow { animation-duration: 2.5s; } }

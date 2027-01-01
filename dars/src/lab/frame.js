@@ -84,7 +84,7 @@ function open(root, studio) {
   };
   const dots = () => {
     $('.dots').innerHTML = tasks.map((t, i) => `<button data-at="${i}" class="${i === at ? 'now' : ''} ${done.includes(i) ? 'star' : ''}" aria-label="${fa(i + 1)}: ${t.title}"><svg viewBox="0 0 24 24"><path d="m12 2.5 2.900 6.200 6.800.8-5 4.600 1.300 6.700-6-3.300-6 3.300 1.300-6.700-5-4.600 6.800-.8z"/></svg></button>`).join('');
-    $('[data-go="1"]').textContent = at === tasks.length - 1 ? 'یه استودیوی دیگه' : 'بعدی';
+    $('[data-go="1"]').textContent = at === tasks.length - 1 ? 'استودیوها' : 'بعدی';
     $('[data-go="1"]').classList.toggle('lit', done.includes(at));
     $('[data-go="-1"]').disabled = !at;
   };
