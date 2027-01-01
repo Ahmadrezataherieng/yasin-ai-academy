@@ -8,7 +8,7 @@ import { initialBits } from './bits/state.js';
 import { initialAi } from './ai/state.js';
 import { initialTalk } from './talk/state.js';
 import { initialPaint } from './paint/state.js';
-import { initialDuel } from './duel/state.js';
+import { keepDuel } from './duel/state.js';
 import { initialTime } from './time/state.js';
 import { Collector, forPhone, loadBlob, newId, saveBlob, sendPieces } from './media.js';
 
@@ -138,7 +138,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, notice: '', c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p, busy: null }, d: { ...initialDuel(), ...saved.d } };
+      if (saved) return { ...initial(), ...saved, notice: '', c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p, busy: null }, d: keepDuel(saved.d) };
     } catch {}
     return initial();
   }

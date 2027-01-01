@@ -6,6 +6,9 @@ import { readGift } from './pc/game.js';
 import { giftPage } from './pc/gift.js';
 import { readLetter } from './bits/letters.js';
 import { letterPage } from './bits/letter.js';
+import { readQuiz } from './duel/state.js';
+import { quizPage } from './duel/quiz.js';
+import { duelClock } from './duel/clock.js';
 import { initial } from './state.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
@@ -86,6 +89,7 @@ async function start() {
   const present = hash.has('bazi') && readGift(hash.get('bazi'));
   if (present) return giftPage(root, present);
   if (hash.has('nameh')) return letterPage(root, readLetter(hash.get('nameh')));
+  if (hash.has('mosabeghe')) return quizPage(root, readQuiz(hash.get('mosabeghe')));
   const mind = hash.has('jadu') && readBrain(hash.get('jadu'));
   if (mind) return brainPage(mind);
   const radio = hash.has('radio') && readRadio(hash.get('radio'));
@@ -116,7 +120,7 @@ async function start() {
         ['ai', 'هوش مصنوعیِ خودم', 'فقط خودِ درس، بدون یادداشت'],
         ['talk', 'رباتِ سخنگو', 'فقط خودِ درس، بدون یادداشت'],
         ['paint', 'روزنامه‌ی عجیب', 'فقط خودِ درس، بدون یادداشت'],
-        ['duel', 'دوئلِ بزرگ', 'سؤال‌های مدرسه، دو نفره'],
+        ['duel', 'دوئلِ بزرگ', 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],
         ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],
       ]);
   if (who === 'nameh') return letterPage(root, null);
@@ -124,10 +128,12 @@ async function start() {
     const hub = new Hub({ online: true });
     window.dars = { hub };
     if (!hash.has('teacher')) history.replaceState(null, '', '#teacher');
+    duelClock(hub);
     teacher(root, hub);
   } else {
     const hub = new Solo();
     const lesson = who === 'solo' ? hash.get('lesson') : who;
+    duelClock(hub);
     if (lesson) hub.dispatch({ type: 'lesson', id: lesson });
     window.dars = { hub, show: new Show(root, hub, 'solo') };
   }

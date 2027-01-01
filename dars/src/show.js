@@ -31,7 +31,7 @@ import { paintPanel } from './paint/panel.js';
 import { DuelStage } from './duel/stage.js';
 import { duelPanel } from './duel/panel.js';
 import { savePaper } from './duel/paper.js';
-import { picker } from './duel/state.js';
+import { picker, quizLink } from './duel/state.js';
 import { timePanel } from './time/panel.js';
 import { filmSound, Recorder } from './time/film.js';
 import { TIME_SCREENS } from './time/state.js';
@@ -253,6 +253,7 @@ export class Show {
     if (e.target.closest('[data-sheet]')) return void saveSheet(this.state.t, this.pictures);
     if (e.target.closest('[data-gift]')) return void this.gift(e.target.closest('[data-gift]'));
     if (e.target.closest('[data-brain]')) return void this.mind(e.target.closest('[data-brain]'));
+    if (e.target.closest('[data-quiz]')) return void this.quiz(e.target.closest('[data-quiz]'));
     if (e.target.closest('[data-letter]')) return void this.letter(e.target.closest('[data-letter]'));
     if (e.target.closest('[data-news]')) return void this.newspaper(e.target.closest('[data-news]'));
     const paper = e.target.closest('[data-paper]');
@@ -290,7 +291,7 @@ export class Show {
       e.preventDefault();
       return this.link.dispatch({ type: 'go', s: this.state.s + step });
     }
-    if (this.lesson === 'duel' && +e.key >= 1 && +e.key <= 3) return this.act({ type: 'd.lock', w: this.role === 'solo' && this.state.d.r[this.state.s]?.lk[0] === null ? 0 : 1, v: +e.key - 1 });
+    if (this.lesson === 'duel' && +e.key >= 1 && +e.key <= 6) return this.act({ type: 'd.tap', w: this.role === 'solo' ? 0 : 1, i: +e.key - 1 });
     if (this.lesson === 'talk' && this.state.w.film && e.key === 'Escape') return this.act({ type: 'w.stop' });
     if (this.filming && e.key === 'Escape') return this.act({ type: 't.stop' });
     if (e.code === 'KeyF') this.fullscreen();
@@ -547,6 +548,10 @@ export class Show {
   letter(button) {
     const { msg: text, pic, rgb, q } = this.state.b;
     return this.give(button, { title: 'نامه‌ی مخفی', text: 'برات یه نامه‌ی مخفی نوشتم. می‌تونی رمزش رو باز کنی؟', url: letterLink({ text, pic, rgb, from: q?.w ? 'داداشِ یاسین' : 'یاسین' }) });
+  }
+  /** His own quiz as a link. */
+  quiz(button) {
+    return this.give(button, { title: 'مسابقه‌ی یاسین', text: 'این مسابقه رو خودم ساختم. چند می‌شی؟', url: quizLink({ name: 'یاسین', q: this.state.d.q }) });
   }
   /** His own AI as a link. */
   mind(button) {
@@ -810,10 +815,13 @@ export class Show {
       const [a, b] = [old.d, now.d];
       if (old.s !== now.s || a === b) return;
       const [x, y] = [a.r[now.s], b.r[now.s]];
-      if (b.go && !a.go) [0, 0.35, 0.7].forEach((delay) => this.sound.tone(1250, 0.6, { delay, type: 'triangle', gain: 0.12 }));
-      else if (y?.open && !x.open) p(b.pts[0] > a.pts[0] || now.s === 0 ? 'good' : 'bad');
-      else if (b.st !== a.st && b.st) p('good');
-      else p(y && y.lk.some((v, i) => v !== x.lk[i]) ? 'thud' : 'click');
+      const mine = this.role === 'phone' || this.role === 'solo' ? 0 : 1; // the steps of the other one are quiet
+      if (y?.on && !x.on) [0, 0.35, 0.7].forEach((delay) => this.sound.tone(1250, 0.6, { delay, type: 'triangle', gain: 0.12 }));
+      else if (b.pts[0] + b.pts[1] > a.pts[0] + a.pts[1]) p('good');
+      else if (b.pool !== a.pool) p('thud');
+      else if (y && y.h[1 - mine] !== x.h[1 - mine]) return;
+      else if (b.cold.some((c, i) => c !== a.cold[i])) b.cold[mine] === 2 && p('bad');
+      else p(y && y.h[mine] !== x.h[mine] ? 'hop' : 'click');
       return;
     }
     const [a, b] = [old.c, now.c];

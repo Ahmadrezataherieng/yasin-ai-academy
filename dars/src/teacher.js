@@ -32,6 +32,7 @@ import { paintControls, paintCopies } from './paint/teach.js';
 import { duelBeat, DUEL_NOTES } from './duel/script.js';
 import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
+import { quizLink } from './duel/state.js';
 import { timeControls } from './time/teach.js';
 
 const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
@@ -382,6 +383,10 @@ export function teacher(root, hub) {
       keepFile(await paperBlob(hub.state.p, pictures), 'rooznameh-yasin.jpg');
       b.textContent = 'توی دانلودهاست!';
     }
+    if ('quiz' in b.dataset) {
+      const url = quizLink({ name: 'یاسین', q: hub.state.d.q });
+      await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک مسابقه:', url));
+    }
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));
     if (b.dataset.s) dispatch({ type: 'go', s: +b.dataset.s });
@@ -404,7 +409,7 @@ export function teacher(root, hub) {
     const step = { ArrowLeft: 1, PageDown: 1, ArrowRight: -1, PageUp: -1 }[e.key];
     if (step && state.lesson === 'box' && state.c.run) return; // somebody steers the hero
     if (step) return dispatch({ type: 'go', s: state.s + step });
-    if (state.lesson === 'duel' && +e.key >= 1 && +e.key <= 3) dispatch({ type: 'd.lock', w: 1, v: +e.key - 1 });
+    if (state.lesson === 'duel' && +e.key >= 1 && +e.key <= 6) dispatch({ type: 'd.tap', w: 1, i: +e.key - 1 });
   });
   addEventListener('beforeunload', () => show?.close());
 }

@@ -1,7 +1,7 @@
 // Everything that is written on the big board, the certificate for Yasin and
 // the sheet with the golden answers. Also saved as pictures.
-import { DUEL_SCREENS, STARS, owner, question, winner } from './state.js';
-import { CARDS, SETS } from './questions.js';
+import { DUEL_SCREENS, LAMPS, MAX_Q, STARS, asked, owner, taskOf, winner } from './state.js';
+import { CARDS, SETS, WORDS } from './questions.js';
 import { fa } from '../util.js';
 
 export const BOARD = { w: 1040, h: 600 };
@@ -77,35 +77,75 @@ function hello(g, { w, h }) {
   g.fill();
 }
 
-function ask(g, { w, h }, d, s) {
-  const x = question(d, s);
-  const { n, open, lk } = d.r[s];
-  const head = s === 0 ? 'سؤالِ گرم کردن' : `${s === 1 ? 'راندِ کامپیوتر' : 'راندِ هوش مصنوعی'}، سؤال ${fa(n + 1)} از ${fa(SETS[s].length)}`;
-  text(g, head, w / 2, 58, 42, '#8fe9dd');
-  if (!open) return block(g, x.q, w / 2, h * 0.54, w - 110, h * 0.68, { size: 92 });
-  block(g, x.q, w / 2, h * 0.31, w - 120, h * 0.26, { size: 50, color: '#b9c3ea' });
-  pill(g, w / 2, h * 0.7, w - 100, 210, lk.includes(x.r) ? '#1d7a4f' : '#7a2f3b', 44);
-  block(g, x.a[x.r], w / 2, h * 0.705, w - 190, 190, { size: 104, color: '#fff' });
+const lamp = (g, x, y, r, on) => {
+  g.fillStyle = on ? GOLD : '#26315f';
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+  if (!on) return;
+  g.fillStyle = '#fffbe6';
+  g.beginPath();
+  g.arc(x - r * 0.15, y - r * 0.2, r * 0.45, 0, 7);
+  g.fill();
+};
+
+function task(g, { w, h }, d, s) {
+  const x = taskOf(d, s);
+  const { n, open } = d.r[s];
+  const set = SETS[DUEL_SCREENS[s]];
+  text(g, `${DUEL_SCREENS[s] === 'comp' ? 'راندِ کامپیوتر' : 'راندِ هوش مصنوعی'}، ${fa(n + 1)} از ${fa(set.length)}`, w / 2, 58, 42, '#8fe9dd');
+  if (!open) return block(g, x.q, w / 2, h * 0.54, w - 110, h * 0.68, { size: 100 });
+  block(g, x.q, w / 2, h * 0.25, w - 120, h * 0.16, { size: 54, color: '#b9c3ea' });
+  if (x.kind === 'lamps') {
+    LAMPS.forEach((v, i) => {
+      const at = w / 2 + (i - 2) * 180;
+      lamp(g, at, h * 0.57, 66, x.v & v);
+      text(g, fa(v), at, h * 0.8, 70, x.v & v ? GOLD : '#5f6da8');
+    });
+    return;
+  }
+  const list = x.kind === 'pick' ? x.ok.map((i) => x.a[i]) : x.seq.map((i, k) => `${fa(k + 1)}. ${x.a[i]}`);
+  const high = (h * 0.62) / list.length;
+  list.forEach((words, i) => {
+    const y = h * 0.35 + high * (i + 0.5);
+    pill(g, w / 2, y, w - 120, high - 14, '#1d7a4f', 26);
+    block(g, words, w / 2, y + 4, w - 190, high - 24, { size: 76, color: '#fff', gap: 1.1 });
+  });
+}
+
+/** His own quiz on the board: the sentence is as big as it can be. */
+function trap(g, { w, h }, d) {
+  const now = asked(d);
+  const was = d.q.at(-1);
+  text(g, `مسابقه‌ی یاسین${now || !d.q.length ? '' : `، ${fa(d.q.length)} از ${fa(MAX_Q)}`}`, w / 2, 58, 46, '#8fe9dd');
+  if (now) return block(g, now.t, w / 2, h * 0.5, w - 110, h * 0.56, { size: 100 }), text(g, 'راست یا دروغ؟', w / 2, h * 0.89, 62, GOLD);
+  if (d.dr || !was) {
+    block(g, d.dr || 'حالا یاسین سؤال می‌سازه', w / 2, h * 0.5, w - 110, h * 0.56, { size: 100, color: d.dr ? CREAM : GOLD });
+    return;
+  }
+  block(g, was.t, w / 2, h * 0.36, w - 120, h * 0.34, { size: 70, color: '#b9c3ea' });
+  pill(g, w / 2, h * 0.76, 460, 170, was.ok ? '#1d7a4f' : '#a33436', 44);
+  text(g, was.ok ? 'راست بود!' : 'دروغ بود!', w / 2, h * 0.77, 96, '#fff');
 }
 
 /** Where card i is: used for drawing and for pressing. */
-export const cardBox = (i) => ({ x: 860 - (i % 3) * 320, y: 122 + Math.floor(i / 3) * 178, w: 292, h: 156 });
+export const cardBox = (i) => ({ x: 860 - (i % 3) * 320, y: 165 + Math.floor(i / 3) * 268, w: 292, h: 236 });
 function oral(g, { w, h }, d) {
   if (d.c === null) {
     CARDS.forEach((card, i) => {
       const b = cardBox(i);
       const at = d.used.indexOf(i);
       pill(g, b.x, b.y, b.w, b.h, at < 0 ? GOLD : '#26315f', 24);
-      if (at < 0) text(g, fa(i + 1), b.x, b.y + 8, 104, '#40260a');
-      else {
-        text(g, card.t, b.x, b.y - 18, 44, COLORS[at % 2], { width: b.w - 24 });
-        text(g, ['یاسین', 'داداش'][at % 2], b.x, b.y + 38, 32, '#b9c3ea');
-      }
+      block(g, card.t, b.x, b.y + (at < 0 ? 4 : -22), b.w - 36, b.h - 60, { size: 66, color: at < 0 ? '#40260a' : COLORS[at % 2] });
+      if (at >= 0) text(g, ['یاسین', 'داداش'][at % 2], b.x, b.y + 88, 32, '#b9c3ea');
     });
     return;
   }
-  text(g, `کارتِ ${fa(d.c + 1)}: نوبتِ ${['یاسین', 'داداش'][owner(d)]}`, w / 2, 58, 42, COLORS[owner(d)]);
-  block(g, CARDS[d.c].q, w / 2, h * (d.st === null ? 0.54 : 0.43), w - 110, h * (d.st === null ? 0.68 : 0.46), { size: 92 });
+  const card = CARDS[d.c];
+  const who = owner(d);
+  text(g, `${card.t}: نوبتِ ${['یاسین', 'داداش'][who]}`, w / 2, 58, 42, COLORS[who]);
+  if (who) return block(g, d.st === null ? card.lie : card.fix, w / 2, h * 0.55, w - 110, h * 0.68, { size: 84, color: d.st === null ? CREAM : '#8fe9dd' });
+  block(g, card.q, w / 2, h * (d.st === null ? 0.54 : 0.43), w - 110, h * (d.st === null ? 0.68 : 0.46), { size: 92 });
   if (d.st !== null) for (let i = 0; i < STARS; i++) star(g, w / 2 + (1 - i) * 130, h * 0.82, 56, i < d.st ? GOLD : '#26315f');
 }
 
@@ -146,7 +186,8 @@ export function drawBoard(g, state) {
   const screen = DUEL_SCREENS[s];
   g.fillStyle = NIGHT;
   g.fillRect(0, 0, size.w, size.h);
-  if (screen === 'ring' && !d.go) hello(g, size);
+  if (screen === 'ring') hello(g, size);
+  else if (screen === 'trap') trap(g, size, d);
   else if (screen === 'oral') oral(g, size, d);
   else if (screen === 'cert') {
     if (d.won) certificate(g, size, d);
@@ -154,18 +195,24 @@ export function drawBoard(g, state) {
       text(g, 'و برنده کسی نیست جز…', size.w / 2, 170, 74, '#8fe9dd');
       text(g, '؟', size.w / 2, 400, 330, GOLD);
     }
-  } else ask(g, size, d, s);
+  } else task(g, size, d, s);
 }
 
 function sheet(g, { w }) {
   g.fillStyle = '#fbf3df';
   g.fillRect(0, 0, w, 1754);
-  text(g, 'سؤال‌های مدرسه و جواب‌های طلایی', w / 2, 92, 72, '#14504b', { width: w - 120 });
+  text(g, 'ساخته‌های من، و جوابش برای معلم', w / 2, 84, 66, '#14504b', { width: w - 120 });
   CARDS.forEach((card, i) => {
-    const y = 172 + i * 171;
-    pill(g, w / 2, y + 76, w - 100, 158, i % 2 ? '#f3e4c2' : '#e6efe0', 22);
-    text(g, `${fa(i + 1)}. ${card.q}`, w - 84, y + 34, 38, '#a33420', { width: w - 170, align: 'right' });
+    const y = 146 + i * 168;
+    pill(g, w / 2, y + 76, w - 100, 156, i % 2 ? '#f3e4c2' : '#e6efe0', 22);
+    text(g, `${card.t}: ${card.q}`, w - 84, y + 34, 37, '#a33420', { width: w - 170, align: 'right' });
     block(g, card.gold, w - 84, y + 102, w - 170, 92, { size: 29, color: '#2a2320', align: 'right', font: 'Vazirmatn, Tahoma', weight: 500, gap: 1.5 });
+  });
+  text(g, 'کلمه‌هایی که معلم‌ها دوست دارن', w / 2, 1206, 48, '#14504b', { width: w - 120 });
+  WORDS.forEach(([word, what], i) => {
+    const y = 1272 + i * 51;
+    text(g, word, w - 84, y, 30, '#a33420', { width: 400, align: 'right' });
+    text(g, what, w - 510, y, 27, '#2a2320', { width: w - 590, align: 'right', font: 'Vazirmatn, Tahoma', weight: 500 });
   });
 }
 
@@ -178,7 +225,7 @@ export async function savePaper(kind, state) {
   if (kind === 'cert') certificate(g, { w: c.width, h: c.height }, state.d);
   else sheet(g, { w: c.width });
   const blob = await new Promise((done) => c.toBlob(done, 'image/png'));
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: kind === 'cert' ? 'govahi-yasin.png' : 'javab-haye-talayi.png' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: kind === 'cert' ? 'govahi-yasin.png' : 'barge-madrese.png' });
   document.body.append(a);
   a.click();
   a.remove();

@@ -96,11 +96,14 @@ The sixth lesson, `state.lesson === 'paint'`; its state is `state.p`, its action
 
 ## The duel (`src/duel/`)
 
-Yasin against his brother with questions a school may ask, `state.lesson === 'duel'`; its state is `state.d`, its actions start with `d.`. Five screens: ring (warm-up), computer round, AI round, nine cards to explain, certificate.
+Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, its actions start with `d.`. No a, b, c: both do the same small task at the same time, each on his own screen, and at the end Yasin leaves with a quiz of his own as a link. Six screens: `ring` (he fills the pool) · `comp` and `ai` (five tasks each: switch lamps on, find the right ones, tap in order) · `trap` (he writes sentences, true or false; his brother has to guess) · `oral` (six cards, one for each thing he made in the lessons; on his brother's cards he looks for the mistake) · `cert` (splash, link, certificate, sheet for school).
 
-- `questions.js` holds every question, reason, joke and golden answer. Add questions there; nothing else has to change.
-- Both lock an answer (`d.lock`, `w` 0 = Yasin, 1 = brother) and nobody sees it before `d.open`. A phone is always player 0 (`link.js`). Entering the duel switches the phone's turn on. The duel has its own points (`scoreOf`); the judge's plus and minus go there.
-- `paper.js` draws the board, the certificate and the sheet of golden answers, and saves them as pictures (`data-paper`). `stage.js` is the ring with rope, players and pool.
-- Test: `test/duel.test.mjs`, pictures: `test/duel-pictures.mjs`.
+- `questions.js` holds every task, idea, card and word. Add tasks there; nothing else has to change. `move()` in `state.js` is the rule for one tap.
+- First = 2 points, second = 1: when his brother is first, Yasin still finishes. His brother starts five seconds later, a wrong tap waits 2.5 seconds. Only `clock.js`, next to the real state, ends the waiting (`d.warm`).
+- Whether Yasin's sentence is true is never written in a window before his brother has guessed (tested).
+- A phone is always player 0 (`link.js`). The duel has its own points (`scoreOf`); the judge's plus and minus go there. `ver` keeps old duels in a browser from being continued.
+- `quiz.js` is the page behind `#mosabeghe=1.<base64url of name and sentences>`: three tasks, then his sentences, without 3D; `#mosabeghe` alone starts with writing. Old links must keep working: the first number is the format.
+- `paper.js` draws the board, the certificate and the sheet, and saves them as pictures (`data-paper`). `stage.js` is the ring with rope, players and pool.
+- Tests: `test/duel.test.mjs`, `test/duel.mjs` (three windows, a real finger, the link; about 1 min), pictures: `test/duel-pictures.mjs`.
 
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).

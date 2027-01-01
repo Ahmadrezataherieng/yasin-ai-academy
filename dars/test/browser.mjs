@@ -166,31 +166,19 @@ await phone.waitForFunction(() => window.dars.show.state.s === 4);
 await act({ type: 'p.vote', v: true });
 await teacher.waitForFunction(() => window.dars.hub.state.p.hits === 1);
 await same('9-detective');
-// the duel: Yasin locks on his phone, his brother with a key; nobody is told too early
+// the duel, in short; all of it is in test/duel.mjs
 await teacher.selectOption('.which', 'duel');
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'duel' && window.dars.hub.state.turn);
 await teacher.click('[data-s="1"]');
-await teacher.keyboard.press('Enter'); // nobody has answered: Enter must not give it away
-await press(phone, { type: 'd.lock', w: 0, v: 1 });
-await teacher.waitForFunction(() => window.dars.hub.state.d.r[1].lk[0] === 1);
-await phone.evaluate(() => window.dars.show.act({ type: 'd.lock', w: 1, v: 0 })); // he can never press for his brother
-await same('10-one');
-assert.equal(await teacher.evaluate(() => window.dars.hub.state.d.r[1].lk[1]), null);
-assert.match(await show.locator('.panel').textContent(), /یاسین قفل کرده/);
-await teacher.keyboard.press('3');
-await teacher.waitForFunction(() => window.dars.hub.state.d.r[1].lk[1] === 2);
-await teacher.keyboard.press('Enter');
+await teacher.keyboard.press('Enter'); // now!
+for (const i of [1, 2, 4]) await act({ type: 'd.tap', w: 1, i }); // the phone is always Yasin
+await teacher.waitForFunction(() => window.dars.hub.state.d.r[1].open);
 await same('10-open');
-assert.deepEqual(await teacher.evaluate(() => window.dars.hub.state.d.pts), [1, 0]);
-await teacher.click('[data-s="3"]');
-await press(phone, { type: 'd.card', i: 4, w: 0 });
-await teacher.waitForFunction(() => window.dars.hub.state.d.c === 4);
-await press(teacher, { type: 'd.star', i: 3 });
-await same('10-card');
-await teacher.click('[data-s="4"]');
+assert.deepEqual(await teacher.evaluate(() => window.dars.hub.state.d.pts), [2, 0]);
+await teacher.click('[data-s="5"]');
 await teacher.keyboard.press('Enter');
 await same('10-end');
-for (const [kind, name] of [['cert', 'govahi-yasin.png'], ['sheet', 'javab-haye-talayi.png']]) {
+for (const [kind, name] of [['cert', 'govahi-yasin.png'], ['sheet', 'barge-madrese.png']]) {
   const [file] = await Promise.all([phone.waitForEvent('download'), phone.locator(`[data-paper="${kind}"]`).dispatchEvent('click')]);
   assert.equal(file.suggestedFilename(), name);
   if (out) await file.saveAs(`${out}/${name}`);

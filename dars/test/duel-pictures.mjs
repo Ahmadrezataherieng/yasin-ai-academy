@@ -6,16 +6,21 @@ const [out, w, h, ...only] = process.argv.slice(2);
 await mkdir(out, { recursive: true });
 const say = (type, rest = {}) => ({ type: `d.${type}`, ...rest });
 const go = (s) => ({ type: 'go', s });
-const lock = (w, v) => say('lock', { w, v });
-const skip = (n) => Array(n).fill([say('open'), say('next')]).flat();
-const bell = say('go');
+const tap = (w, ...list) => list.map((i) => say('tap', { w, i }));
+const warm = [say('warm', { w: 0 }), say('warm', { w: 1 })];
+const skip = (n) => Array(n).fill([say('start'), say('open'), say('next')]).flat();
 const add = (i, n) => Array(n).fill({ type: 'score', i, d: 1 });
+const mine = (ok, g) => [say('idea'), say('truth', { ok }), say('guess', { ok: g })];
+const on = (s, n) => [go(s), ...skip(n), say('start'), ...warm];
 const moments = {
-  hello: [[], 2], warm: [[bell], 2], warmed: [[bell, lock(0, 2), lock(1, 0), say('open')], 1.2],
-  q1: [[go(1)], 2], locked: [[go(1), say('dbl', { w: 0 }), lock(0, 1)], 2], both: [[go(1), lock(0, 1), lock(1, 0)], 2], open: [[go(1), lock(0, 1), lock(1, 0), say('open')], 0.8],
-  long: [[go(1), ...skip(7)], 2], longwhy: [[go(1), ...skip(5), say('open')], 2], ai: [[go(2), ...skip(1)], 2], ai10: [[go(2), ...skip(9)], 2], aiwhy: [[go(2), ...skip(5), lock(0, 2), lock(1, 2), say('open')], 1],
-  cards: [[go(3)], 2], used: [[go(3), say('card', { i: 4 }), say('star', { i: 3 }), say('back')], 2], card: [[go(3), say('card', { i: 4 })], 2], gold: [[go(3), say('card', { i: 0 }), say('star', { i: 2 })], 2], gold7: [[go(3), say('card', { i: 7 }), say('star', { i: 3 })], 2], gold8: [[go(3), say('card', { i: 8 }), say('star', { i: 3 })], 2],
-  who: [[...add(0, 3), go(4)], 2], jump: [[...add(0, 3), go(4), say('win')], 1.3], splash: [[...add(0, 3), go(4), say('win')], 1.95], won: [[...add(0, 13), ...add(1, 9), go(4), say('win')], 3.4], tie: [[go(4), say('win')], 3.6],
+  hello: [[], 2], pool: [[say('pool', { i: 1 })], 2],
+  ready: [[go(1)], 2], lamps: [[...on(1, 0), ...tap(0, 1, 2), ...tap(1, 1)], 2], lit: [[...on(1, 0), ...tap(0, 1, 2, 4)], 1],
+  pick: [[...on(1, 1), ...tap(0, 1), ...tap(1, 1, 3, 5)], 2], miss: [[...on(1, 1), ...tap(0, 1, 0)], 2], picked: [[...on(1, 1), ...tap(0, 1, 3, 5)], 1],
+  order: [[...on(1, 4), ...tap(0, 1, 3)], 2], ordered: [[...on(1, 4), ...tap(0, 1, 3, 0, 2)], 1],
+  label: [[...on(2, 0), ...tap(0, 1)], 2], learn: [[...on(2, 1), ...tap(0, 1)], 2], three: [[...on(2, 3), ...tap(0, 1)], 2], threewhy: [[...on(2, 3), ...tap(0, 1, 3)], 1], safe: [[...on(2, 4), ...tap(0, 0)], 2], safewhy: [[...on(2, 4), say('open')], 1],
+  trap: [[go(3)], 2], draft: [[go(3), say('write', { text: 'ربات‌ها شب‌ها خواب می‌بینن و صبح تعریفش می‌کنن' })], 2], asked: [[go(3), say('idea'), say('truth', { ok: true })], 2], fooled: [[go(3), ...mine(true, false)], 1], three3: [[go(3), ...mine(true, false), ...mine(false, false), ...mine(false, true)], 1], full: [[go(3), ...Array(5).fill(mine(true, false)).flat()], 1],
+  cards: [[go(4)], 2], card: [[go(4), say('card', { i: 4 })], 2], gold: [[go(4), say('card', { i: 0 }), say('star', { i: 2 })], 2], lie: [[go(4), say('card', { i: 0 }), say('star', { i: 2 }), say('back'), say('card', { i: 3 })], 2], caught: [[go(4), say('card', { i: 0 }), say('star', { i: 2 }), say('back'), say('card', { i: 3 }), say('star', { i: 3 })], 2],
+  who: [[...add(0, 3), go(5)], 2], splash: [[say('pool', { i: 1 }), ...add(0, 3), go(5), say('win')], 1.95], won: [[...add(0, 13), ...add(1, 9), go(3), ...Array(3).fill(mine(true, false)).flat(), go(5), say('win')], 3.4],
 };
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });

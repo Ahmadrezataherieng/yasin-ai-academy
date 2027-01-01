@@ -1,4 +1,4 @@
-// The ring: a big board, a pool full of yoghurt, two players on one rope and
+// The ring: a big board, a pool full of what Yasin chose, two players on one rope and
 // the robot with its whistle in between. Every point pulls the rope; whoever
 // loses in the end really falls in.
 import * as THREE from 'three';
@@ -8,7 +8,8 @@ import { wood, glowTexture } from '../stage/textures.js';
 import { strip, texture } from '../ai/art.js';
 import { Robot } from '../ai/robot.js';
 import { nameOf } from '../ai/state.js';
-import { DUEL_SCREENS, question, winner } from './state.js';
+import { DUEL_SCREENS, asked, progress, taskOf, winner } from './state.js';
+import { POOLS } from './questions.js';
 import { BOARD, COLORS, cardBox, drawBoard } from './paper.js';
 import { fa } from '../util.js';
 
@@ -328,10 +329,11 @@ export class DuelStage {
     this.robot.call(nameOf(state.a));
 
     const r = d.r[s];
-    const key = JSON.stringify([s, d.go, r?.n, r?.open, d.c, d.st, d.used.length, d.won, screen === 'cert' ? d.pts : 0, this.fontReady]);
+    const own = screen === 'trap' ? [d.q.length, !!asked(d), d.dr] : 0;
+    const key = JSON.stringify([s, r?.n, r?.open, own, d.c, d.st, d.used.length, d.won, screen === 'cert' ? d.pts : 0, this.fontReady]);
     if (key !== this.boardKey) {
       // new words come with a turn of the board; stars, shown answers and fonts do not
-      const other = JSON.stringify([s, d.go, r?.n, d.c, d.won]);
+      const other = JSON.stringify([s, r?.n, own && own[0], d.c, d.won]);
       this.boardKey = key;
       if (this.turnKey && other !== this.turnKey && !this.calm) this.turn = 1;
       else this.paint();
@@ -340,27 +342,42 @@ export class DuelStage {
     this.lastFont = this.fontReady;
 
     this.goal = Math.max(-0.6, Math.min(0.6, (d.pts[0] - d.pts[1]) * 0.15));
-    const asked = r && (s > 0 || d.go);
+    const pool = POOLS[d.pool];
+    this.liquid = pool?.c ?? POOLS[0].c;
+    this.yoghurt.visible = !!pool || s > 0;
+    for (const m of [this.yoghurt, ...this.waves]) m.material.color.set(this.liquid);
+    for (const p of this.players) p.cream.material.color.set(this.liquid);
+    if (pool && old && old.d.pool !== d.pool && !this.calm) this.splash(70, 0, [this.liquid]), (this.wave = 1);
+    const x = r ? taskOf(d, s) : null;
+    const quiz = screen === 'trap' ? d.q.at(-1) : null;
+    const now = quiz && quiz.g === null;
+    let wins = null; // who was good, when something has just been shown
+    if (r?.open) wins = r.got.map((g) => g > 0);
+    else if (quiz && !now && !d.dr) wins = [quiz.g !== quiz.ok, quiz.g === quiz.ok];
+    else if (screen === 'oral' && d.st !== null) wins = (d.used.length - 1) % 2 ? [d.st > 0, d.st === 0] : [d.st > 0, false];
     for (const i of [0, 1]) {
       this.sign(this.names[i], `${['یاسین', 'داداش'][i]}  ${fa(d.pts[i])}`, '#14203f', COLORS[i]);
-      const lk = asked ? r.lk[i] : null;
-      const x = asked ? question(d, s) : null;
-      const right = x && lk === x.r;
-      if (asked && r.open) this.sign(this.signs[i], lk === null ? 'جواب نداد' : right ? `درست!${d.x[i] === 2 && this.doubled?.[i] ? ' دوبل!' : ''}` : 'غلط!', '#fff', lk === null ? '#4a5478' : right ? '#1d8a55' : '#b5382f');
-      else this.sign(this.signs[i], lk !== null && asked ? 'قفل شد!' : asked && d.x[i] === 1 ? 'دوبله!' : '', '#40260a', '#ffc04d');
-      if (!asked || !r.open) (this.doubled ??= [])[i] = d.x[i] === 1;
+      const [n, of] = r?.on ? progress(x, r.h[i]) : [0, 0];
+      const busy = r?.on && !r.open;
+      if (r?.got[i]) this.sign(this.signs[i], r.got[i] === 1 ? 'اول!' : 'حلش کرد!', '#fff', '#1d8a55');
+      else if (busy && d.cold[i]) this.sign(this.signs[i], d.cold[i] === 1 ? 'صبر…' : 'اشتباه!', '#fff', d.cold[i] === 1 ? '#4a5478' : '#b5382f');
+      else if (busy) this.sign(this.signs[i], x.kind === 'lamps' ? `الان ${fa(n)}` : `${fa(n)} از ${fa(of)}`, '#40260a', '#ffc04d');
+      else if (quiz && !now && !d.dr && i) this.sign(this.signs[i], wins[1] ? 'درست گفت!' : 'گول خورد!', '#fff', wins[1] ? '#1d8a55' : '#b5382f');
+      else this.sign(this.signs[i], '', '', '');
       const p = this.players[i];
       const ahead = d.pts[i] - d.pts[1 - i];
       if (screen !== 'cert' || !d.won) {
-        p.feel(asked && r.open ? (right ? 'happy' : 'sad') : lk !== null ? 'pull' : screen === 'oral' && d.c !== null && (d.used.length - 1) % 2 === i ? 'wow' : ahead >= 3 ? 'happy' : 'calm');
-        this.halos[i].want = asked && r.open ? (right ? 0.55 : 0) : lk !== null ? 0.3 : 0;
+        const think = (now && i === 1) || (screen === 'oral' && d.c !== null && d.st === null && (d.used.length - 1) % 2 === i);
+        p.feel(wins ? (wins[i] ? 'happy' : wins[1 - i] ? 'sad' : 'calm') : busy ? (d.cold[i] === 2 ? 'wow' : r.got[i] ? 'happy' : 'pull') : think ? 'wow' : ahead >= 3 ? 'happy' : 'calm');
+        this.halos[i].want = wins ? (wins[i] ? 0.55 : 0) : busy ? 0.3 : 0;
       }
     }
-    if (asked && r.open) {
-      const wins = r.lk.map((v) => v === question(d, s).r);
+    this.shown = !!wins;
+    if (wins) {
       this.robot.feel(wins[0] || wins[1] ? 'happy' : 'sad');
-      this.flag.color.set(wins[0] === wins[1] ? '#fff6e4' : COLORS[wins[0] ? 0 : 1]);
-    } else this.robot.feel(screen === 'cert' ? (d.won ? 'happy' : 'think') : asked ? 'think' : 'happy');
+      const first = r ? (r.got[0] === 1 ? 0 : r.got[1] ? 1 : 2) : wins[0] ? 0 : wins[1] ? 1 : 2;
+      this.flag.color.set(first === 2 ? '#fff6e4' : COLORS[first]);
+    } else this.robot.feel(screen === 'cert' ? (d.won ? 'happy' : 'think') : r || now ? 'think' : 'happy');
 
     if (d.won && screen === 'cert') {
       if (this.finale < 0) {
@@ -434,7 +451,7 @@ export class DuelStage {
     if (when(1.65)) {
       this.onSound('thud');
       this.onSound('off');
-      for (const i of this.out) this.splash(this.out.length === 2 ? 60 : 110, this.out.length === 2 ? SIDE[i] * 0.62 : 0, ['#ffffff', '#fff8e6']);
+      for (const i of this.out) this.splash(this.out.length === 2 ? 60 : 110, this.out.length === 2 ? SIDE[i] * 0.62 : 0, [this.liquid]);
       this.wave = 1;
     }
     if (when(2.6)) {
@@ -470,9 +487,7 @@ export class DuelStage {
     this.bulbs.forEach((m, i) => m.color.set(i === beat ? '#fff0b8' : '#a8661f'));
 
     this.robot.frame(dt, this.calm);
-    const { d, s } = this.state;
-    const shown = d.r[s]?.open;
-    if (shown || d.won) this.robot.arms[1].rotation.set(0, 0, 2.6 + (this.calm ? 0 : Math.sin(this.time * 7) * 0.18));
+    if (this.shown || this.state.d.won) this.robot.arms[1].rotation.set(0, 0, 2.6 + (this.calm ? 0 : Math.sin(this.time * 7) * 0.18));
 
     const m = (this.dummy ??= new THREE.Object3D());
     this.bits.forEach((b, i) => {
@@ -510,7 +525,7 @@ export class DuelStage {
     const hit = this.ray(x, y).intersectObject(this.plate)[0];
     if (!hit) return -1;
     const [px, py] = [hit.uv.x * BOARD.w, (1 - hit.uv.y) * BOARD.h];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       const b = cardBox(i);
       if (Math.abs(px - b.x) < b.w / 2 && Math.abs(py - b.y) < b.h / 2) return i;
     }
