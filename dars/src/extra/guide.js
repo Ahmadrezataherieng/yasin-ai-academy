@@ -8,11 +8,16 @@ import { loadBlob } from '../media.js';
 import { fa, esc } from '../util.js';
 import { LESSON_NAMES } from '../names.js';
 import { STAGES, GOALS } from './plan.js';
+import { CALLS, CASE } from '../way/story.js';
+import { LANDS } from '../way/list.js';
 import { extraStyle } from './css.js';
 
 const KEY = 'dars-rahnama';
-const there = (x) => LESSONS.includes(x.id);
-export const calls = () => STAGES.map((s) => ({ ...s, rows: s.rows.filter(there) })).filter((s) => s.rows.length);
+const PLAN = Object.fromEntries(STAGES.flatMap((x) => x.rows).filter((x) => LESSONS.includes(x.id)).map((x) => [x.id, x]));
+const studio = (id) => LANDS.flatMap((land) => land.stops).find((x) => x.id === id);
+/** Every call with its lessons, and the lessons that are in no call. */
+export const calls = () => CALLS.map((x) => ({ ...x, id: x.ids[0], rows: x.ids.map((id) => PLAN[id]) }));
+export const extras = () => Object.values(PLAN).filter((x) => !CALLS.some((c) => c.ids.includes(x.id)));
 
 /** The page alone, behind #rahnama; the film comes from this browser. */
 export function guidePage(root) {
@@ -39,25 +44,28 @@ export function mountGuide(el, stateNow) {
       localStorage.setItem(KEY, JSON.stringify(keep));
     } catch {}
   };
-  const stages = calls();
-  const rows = stages.flatMap((s) => s.rows);
+  const rows = calls();
+  const isDone = (x) => x.ids.every((id) => keep.done.includes(id));
   let film;
   let moves;
 
+  const title = (x) => x.ids.map((id) => LESSON_NAMES[id]).join(' + ');
+  const test = (x) => `<p><b>آخرش بپرس:</b> ${x.test[0]}</p><p><b>جوابِ خوب:</b> ${x.test[1]}</p>`;
   const row = (x, now) => {
-    const done = keep.done.includes(x.id);
-    return `<details ${done ? 'data-done' : ''} ${x === now ? 'open' : ''}><summary><i>${done ? '✓' : fa(rows.indexOf(x) + 1)}</i>${LESSON_NAMES[x.id]}<em>${fa(x.min)} دقیقه</em></summary><div class="in">
-      <p>${x.why}</p><p><b>آخرِ تماس بپرس:</b> ${x.test[0]}</p><p><b>جوابِ خوب:</b> ${x.test[1]}</p><p><b>تا تماسِ بعد:</b> ${x.home}</p>
+    const done = isDone(x);
+    return `<details ${done ? 'data-done' : ''} ${x === now ? 'open' : ''}><summary><i>${done ? '✓' : fa(rows.indexOf(x) + 1)}</i>${title(x)}<em>${fa(x.min)} دقیقه</em></summary><div class="in">
+      <p><b>بعد از سلام:</b> ${x.open}</p><p><b>نقشِ یاسین، ${x.role}:</b> ${x.act}</p><p><b>غافلگیری، لو نده:</b> ${x.wow}</p>${x.rows.map(test).join('')}<p><b>جمله‌ی آخر:</b> ${x.end}</p><p><b>تا تماسِ بعد:</b> ${x.rows.at(-1).home}${x.lab ? ` یا استودیوی «${studio(x.lab).t}» رو باز کن.` : ''}</p>
       <button data-done="${x.id}">${done ? 'هنوز تموم نشده' : 'این تماس تموم شد'}</button></div></details>`;
   };
+  const more = (x) => `<details><summary><i>+</i>${LESSON_NAMES[x.id]}<em>${fa(x.min)} دقیقه</em></summary><div class="in"><p>${x.why}</p>${test(x)}<p><b>بعدش:</b> ${x.home}</p></div></details>`;
   function draw() {
-    const now = rows.find((x) => !keep.done.includes(x.id));
+    const now = rows.find((x) => !isDone(x));
     const at = el.scrollTop;
     film = stateNow().t;
     moves = film.shots.map((_, i) => moveOrder(film, i));
     el.innerHTML = `<h1>راهنمای تو</h1>
       <p>از کجا شروع کنی، هر تماس چی‌کار کنی، و کِی تمومه. فقط برای خودته، یاسین این صفحه رو نمی‌بینه.</p>
-      <div class="now"><b>${now ? `تماسِ بعدی: ${LESSON_NAMES[now.id]}` : 'همه‌ی تماس‌ها تموم شد!'}</b>${now ? `تماسِ ${fa(rows.indexOf(now) + 1)} از ${fa(rows.length)}. توی صفحه‌ی معلم، بالا، از لیست انتخابش کن.` : 'حالا لیستِ «آخرش یاسین چی بلده» رو با هم تیک بزنید.'}</div>
+      <div class="now"><b>${now ? `قسمتِ ${fa(rows.indexOf(now) + 1)}: ${title(now)}` : 'همه‌ی تماس‌ها تموم شد!'}</b>${now ? `تماسِ بعدی، از ${fa(rows.length)} تا. توی صفحه‌ی معلم، بالا، از لیست انتخابش کن.` : 'حالا لیستِ «آخرش یاسین چی بلده» رو با هم تیک بزنید.'}</div>
 
       <h2>هر تماس، همین پنج قدم</h2>
       <ol><li>ده دقیقه قبلش صفحه‌ی معلم رو باز کن و درس رو یه بار تنها بزن جلو.</li>
@@ -67,8 +75,11 @@ export function mountGuide(el, stateNow) {
       <li>آخرش سؤالِ همون تماس رو بپرس. با حرفِ خودش گفت؟ تیکش رو بزن. نگفت؟ دفعه‌ی بعد با همون شروع کن.</li></ol>
       <p>هفته‌ای یکی دو تماس بسه. خسته شد، همون‌جا تمومش کن. وسطِ درس وایسادن اشکال نداره.</p>
 
-      <h2>برنامه، از صفر تا آخر</h2>
-      ${stages.map((s) => `<h3>${s.t}</h3><p>${s.goal}</p>${s.rows.map((x) => row(x, now)).join('')}`).join('')}
+      <h2>سریالِ «${CASE}»</h2>
+      <p>کلِ دوره یه سریاله و یاسین بازیگرِ نقشِ اوله. هر تماس یه قسمت: یه نقشِ تازه، یه غافلگیری، یه سرنخ، و یه پایانِ باز.</p>
+      ${rows.map((x) => row(x, now)).join('')}
+      <h3>اضافه‌ها، فقط اگه دلش بیشتر خواست</h3><p>توی سریال لازم نیستن. روی نقشه توی «گنج‌های کنارِ راه» هستن.</p>
+      ${extras().map(more).join('')}
 
       <h2>آخرش یاسین چی بلده؟</h2>
       <p>هر کدوم رو وقتی تیک بزن که خودش، بدونِ کمک، برات توضیح داده. همه تیک خورد، یعنی رسیدید.</p>
@@ -105,7 +116,9 @@ export function mountGuide(el, stateNow) {
     e.stopPropagation(); // these buttons are not those of the teacher window
     if (b.dataset.done) {
       const id = b.dataset.done;
-      keep.done = keep.done.includes(id) ? keep.done.filter((x) => x !== id) : [...keep.done, id];
+      const call = rows.find((x) => x.id === id);
+      const others = keep.done.filter((x) => !call.ids.includes(x));
+      keep.done = isDone(call) ? others : [...others, ...call.ids];
       save();
       return draw();
     }

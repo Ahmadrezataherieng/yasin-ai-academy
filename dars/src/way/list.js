@@ -24,20 +24,24 @@ const LEARN = [
   { id: 'ai', pic: 'ch03', t: 'هوشِ خودم', learn: 'آموزش دادنِ یک هوش مصنوعیِ واقعی با مثال، و پیدا کردنِ خطاهایش', did: (s) => !!s.a.g },
   { id: 'ways', pic: 'ch06', t: 'سه راهِ یادگیری', learn: 'یادگیری با جواب، بدونِ جواب، و با جایزه (سه روشِ یادگیریِ ماشین)' },
   { id: 'fair', pic: 'ch12', t: 'رباتِ منصف', learn: 'این‌که نمونه‌های ناقص باعثِ قضاوتِ نادرست می‌شوند (سوگیری)' },
-  { id: 'over', pic: 'ch13', t: 'حفظ یا فهم؟', learn: 'فرقِ حفظ کردن و فهمیدن در یادگیریِ ماشین، و امتحان با نمونه‌ی تازه' },
-  { id: 'net', pic: 'ch04', t: 'شبکه‌ی عصبی', learn: 'نورون، وزن و لایه در شبکه‌ی عصبی' },
-  { id: 'eye', pic: 'ch05', t: 'چشمِ ربات', learn: 'این‌که ماشین با فیلترهای کوچک، خط و شکل را در عکس پیدا می‌کند' },
 ];
 
 const WORDS = [
   { id: 'talk', pic: 'ch06', t: 'رباتِ سخنگو', learn: 'این‌که مدلِ زبانی کلمه‌ی بعدی را حدس می‌زند، و چرا ممکن است با اطمینان اشتباه بگوید', did: (s) => s.w.bk.length === 12 },
   { id: 'paint', pic: 'ch08', t: 'روزنامه‌ی عجیب', learn: 'این‌که هوش مصنوعی چطور تصویر می‌سازد، و راهِ تشخیصِ خبر و عکسِ ساختگی', did: (s) => s.p.st },
+  { id: 'agent', pic: 'ch10', t: 'رباتِ کاربلد', learn: 'این‌که یک ایجنت با ابزار کار می‌کند و کجا باید اول اجازه بگیرد' },
+  { id: 'safe', pic: 'ch12', t: 'سپرِ من', learn: 'شناختنِ ویدیوی ساختگی، چک کردن از راهِ دوم، و نگه داشتنِ چیزهای خصوصی' },
+];
+
+// Good, but not needed for the story (story.js): the way goes past them, and they are there when he wants more.
+const MORE = [
+  { id: 'over', pic: 'ch13', t: 'حفظ یا فهم؟', learn: 'فرقِ حفظ کردن و فهمیدن در یادگیریِ ماشین، و امتحان با نمونه‌ی تازه' },
+  { id: 'net', pic: 'ch04', t: 'شبکه‌ی عصبی', learn: 'نورون، وزن و لایه در شبکه‌ی عصبی' },
+  { id: 'eye', pic: 'ch05', t: 'چشمِ ربات', learn: 'این‌که ماشین با فیلترهای کوچک، خط و شکل را در عکس پیدا می‌کند' },
   { id: 'words', pic: 'hero', t: 'نقشه‌ی کلمه‌ها', learn: 'این‌که متن برای مدلِ زبانی به تکه و عدد تبدیل می‌شود و معنی یعنی نزدیکی' },
   { id: 'heat', pic: 'ch03', t: 'حرارتِ ربات', learn: 'نقشِ شانس در جوابِ مدل، و ارزشِ جوابِ «نمی‌دانم»' },
   { id: 'bug', pic: 'ch09', t: 'شکارِ باگ', learn: 'پیدا کردنِ خطا در کد: ترتیب، حلقه‌ی بی‌پایان، و روشِ نصف کردن' },
-  { id: 'agent', pic: 'ch10', t: 'رباتِ کاربلد', learn: 'این‌که یک ایجنت با ابزار کار می‌کند و کجا باید اول اجازه بگیرد' },
   { id: 'zoo', pic: 'ch11', t: 'کدوم هوش؟', learn: 'انتخابِ هوش مصنوعیِ مناسب برای هر کار' },
-  { id: 'safe', pic: 'ch12', t: 'سپرِ من', learn: 'شناختنِ ویدیوی ساختگی، چک کردن از راهِ دوم، و نگه داشتنِ چیزهای خصوصی' },
 ];
 
 const LAB = [
@@ -57,11 +61,12 @@ const END = [
   { id: 'papers', lesson: 'way', s: 2, pic: 'ch14', t: 'گواهی‌نامه', learn: '' },
 ];
 
-/** The lands of the map, in the order of the way. `short` is the heading on the school sheet. */
+/** The lands of the map, in the order of the way. `short` is the heading on the school sheet. `extra` = the way goes past it. */
 export const LANDS = [
   { id: 'pc', t: 'توی دلِ کامپیوتر', short: 'کامپیوتر', color: '#4fc3ff', stops: PC },
   { id: 'learn', t: 'مغزی که یاد می‌گیره', short: 'یادگیریِ ماشین', color: '#9d8bff', stops: LEARN },
   { id: 'words', t: 'حرف، عکس و خبر', short: 'زبان و تصویر', color: '#ff86b8', stops: WORDS },
-  { id: 'lab', t: 'کارگاه', short: 'کارهای عملی', color: '#4fe0b5', stops: LAB },
+  { id: 'lab', t: 'کارگاه', short: 'کارهای عملی', color: '#4fe0b5', extra: true, stops: LAB },
+  { id: 'more', t: 'گنج‌های کنارِ راه', short: 'بیشتر', color: '#ffa25e', extra: true, stops: MORE },
   { id: 'end', t: 'قله', short: 'پایان', color: '#ffc94d', stops: END },
 ];
