@@ -53,6 +53,12 @@ The button «صفحه‌ام رو نشون بده» in the teacher window (`[dat
 - **The relay changed too**: to go live, upload `relay/worker.js` as well as the new `PAGE_REF`. With the old relay the button says «خطِ تصویر وصل نشد».
 - Tests: `test/share.test.mjs`, `relay/relay.test.mjs`, `test/share.mjs` (real screen capture over a good, a weak and a filtered line; halves with `ONLY=video` and `ONLY=plain`).
 
+## The help button (`src/call/`)
+Yasin's phone has one button «کمک» at the bottom left, over the curtain and the shared screen, also with «only watch». Five choices in `words.js`. The teacher window shows a red row (and a tone and the tab title) until «دیدم» is pressed.
+- Phone to teacher: `{k:'act', a:{type:'help', id, what, ago}}`, again every 4 seconds until it is answered, for one minute. `inbox.js` keeps one line for each kind and ignores copies and calls older than 3 minutes.
+- Teacher to phone: `help: {got, seen}` beside the lesson in the state message, so it also arrives through `/state`. It is not a part of the lesson state. The relay is unchanged.
+- Tests: `test/call.test.mjs`, `test/call.mjs` (35 s, local relay); the last part looks for buttons and words under it on every page.
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).

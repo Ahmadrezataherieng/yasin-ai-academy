@@ -115,8 +115,9 @@ for (const lesson of lessons) {
         const a = document.querySelector('.ask-help').getBoundingClientRect();
         return [...document.querySelectorAll('#app :is(button, input, a, label, [data-act], .panel p, .panel h1, .page b)')].filter((b) => {
           if (!b.offsetWidth || b.closest('.held')) return false;
-          const r = b.getBoundingClientRect();
-          return r.left < a.right - 1 && r.right > a.left + 1 && r.top < a.bottom - 1 && r.bottom > a.top + 1;
+          const words = document.createRange(); // of a card only its words count, not its empty corner
+          words.selectNodeContents(b);
+          return [...(b.matches('p, h1') ? words.getClientRects() : [b.getBoundingClientRect()])].some((r) => r.left < a.right - 1 && r.right > a.left + 1 && r.top < a.bottom - 1 && r.bottom > a.top + 1);
         }).map((b) => `${b.tagName}.${b.className} ${b.textContent.trim().slice(0, 30)}`);
       });
       if (bad.length) hidden.push(`${lesson} ${s} ${width}x${height}: ${bad.join(' | ')}`), out && (await picture(phone, `under-${lesson}-${s}-${width}`));
