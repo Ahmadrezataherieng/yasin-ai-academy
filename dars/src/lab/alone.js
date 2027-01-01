@@ -28,6 +28,7 @@ export function aloneTime(link, show) {
     box.className = 'alonebox';
     box.innerHTML = '<p class="hint" role="status"></p><div></div>';
     document.body.append(box);
+    document.body.classList.add('no-call'); // nobody would hear the buttons for help and talking
     line('احمدرضا الان این‌جا نیست. تا بیاد، خودت بساز و بازی کن. وقتی بیاد، خودم می‌برمت پیشش.');
     title = document.title;
     show.asleep = true;
@@ -36,6 +37,7 @@ export function aloneTime(link, show) {
   function shut() {
     closeLab();
     box?.remove();
+    document.body.classList.remove('no-call');
     box = null;
     document.title = title;
     show.asleep = false;

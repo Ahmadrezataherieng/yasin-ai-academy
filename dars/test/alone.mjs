@@ -91,6 +91,7 @@ assert.equal(await teacher.evaluate(() => window.dars.hub.state.g.f.num), 1);
 await teacher.close();
 await phone.waitForSelector('.alonebox .cards');
 assert.equal(await phone.locator('.alonebox [data-studio="cpu"]').isDisabled(), true);
+assert.equal(await phone.locator('.sos, .talk.guest').filter({ visible: true }).count(), 0, 'nobody would hear them');
 await shot(phone, '6-alone');
 await phone.tap('.alonebox [data-studio="gates"]');
 await phone.waitForSelector('.alonebox .lab.open .view svg');

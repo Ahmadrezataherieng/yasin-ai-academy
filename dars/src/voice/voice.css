@@ -1,0 +1,34 @@
+/* Push to talk. On the phone it stands right beside the help button (call/call.css) and looks like its twin. */
+.talk { direction: rtl; font: 700 16px/1.6 Vazirmatn, Tahoma, sans-serif; color: #17233f; user-select: none; -webkit-user-select: none; }
+.talk .row { direction: ltr; /* the big button never moves: a second tap must not land on «throw away» */ display: flex; align-items: center; gap: 5px; }
+.talk .speak { direction: rtl; position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; height: 40px; padding: 0 12px 0 14px; border-radius: 99px; background: #fff; color: #17508f; border: 2px solid #1c5cb0; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.talk i { display: grid; width: 19px; height: 19px; } .talk svg { width: 100%; height: 100%; }
+.talk .small { display: grid; place-items: center; width: 40px; height: 40px; padding: 9px; border-radius: 99px; background: #fff; color: #17508f; border: 2px solid #1c5cb0; font-weight: 800; font-size: 17px; line-height: 1; }
+.talk :is(.small, p, p button)[hidden] { display: none; }
+.talk[data-mode="on"] .speak { background: #c2402a; border-color: #c2402a; color: #fff; box-shadow: 0 0 0 calc(2px + var(--level, 0) * 9px) #c2402a4d; }
+.talk[data-mode="on"] .again { display: none; } .talk .drop { color: #a3260f; border-color: #c2402a; }
+.talk[data-mode="ask"] .speak { opacity: .7; } .talk[data-play] .again { background: #1c5cb0; color: #fff; }
+.talk p { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 16px; border-radius: 16px; background: #17233f; color: #fff; box-shadow: 0 0 0 2px #ffffff8c; pointer-events: none; font-variant-numeric: tabular-nums; }
+.talk p[data-how="on"], .talk p[data-how="bad"] { background: #a3260f; } .talk p[data-how="good"] { background: #1f6f3e; } .talk p[data-how="hear"] { background: #17508f; }
+.talk p button { pointer-events: auto; flex: none; min-height: 44px; padding: 0 18px; border-radius: 99px; background: #ffc04d; color: #2a1703; font-weight: 800; font-size: 18px; }
+
+/* Under the open help choices (50), over the computer screen (40). */
+.talk.guest { position: fixed; z-index: 49; left: calc(max(8px, env(safe-area-inset-left)) + 69px); bottom: max(5px, env(safe-area-inset-bottom)); }
+.talk.guest p { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: calc(max(5px, env(safe-area-inset-bottom)) + 48px); width: max-content; max-width: min(84vw, 340px); box-sizing: border-box; }
+body:has(.sos p:not([hidden])) .talk.guest p { bottom: calc(max(5px, env(safe-area-inset-bottom)) + 96px); } /* the help button has an answer there */
+body:has(.screen) .talk.guest .again { display: none; }
+
+/* The teacher window: a wide button of its own over the small copy. */
+.talk.host { position: relative; }
+.talk.host .speak { height: 44px; padding-inline: 20px; font-size: 17px; background: #1c5cb0; color: #fff; }
+.talk.host[data-mode="on"] .speak { background: #c2402a; }
+.talk.host p { position: absolute; z-index: 9; top: 52px; left: 0; width: max-content; max-width: 420px; }
+
+/* Small phones: the fullest pages move a little closer together, so that nothing lies under the two buttons. */
+@media (max-width: 480px) and (max-height: 700px) { .show.phone:is([data-lesson="time"], [data-lesson="box"]) .panel { gap: calc(var(--u) * .5); } .show.phone:is([data-lesson="time"], [data-lesson="box"]) .panel .btn.small { min-height: 38px; padding-block: 0; } }
+/* What does not fit there grows up into the picture, never down under the buttons. */
+@media (max-width: 480px) and (max-height: 700px), (max-height: 400px) {
+  .show.phone:is([data-lesson="time"], [data-lesson="box"], [data-lesson="way"]) .panel { justify-content: flex-end; }
+  .show.phone:is([data-lesson="time"], [data-lesson="box"], [data-lesson="way"]) .panel > :first-child { margin-top: auto; }
+  .show.phone:is([data-lesson="time"], [data-lesson="box"], [data-lesson="way"]) .panel > :last-child { margin-bottom: auto; }
+}
