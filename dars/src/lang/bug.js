@@ -63,11 +63,10 @@ export default {
   scene(l, s) {
     if (s === 'tea') {
       const at = l.ran ? stuck(l.list) : -1;
-      const fine = l.ran && at < 0;
       return { view: [10.4, 9], items: [
         ...l.list.map((x, i) => ({ id: `s${x}`, x: 0.9, y: 3.2 - i * 1.55, w: 8, h: 1.3, t: `${STEPS[x][1]} ${STEPS[x][0]}`, c: at === i ? C.rose : l.sel === i ? C.yellow : l.ran && (at < 0 || i < at) ? C.mint : C.white, up: l.sel === i, act: { type: 'l.line', i } })),
         ...l.list.map((_, i) => ({ id: `n${i}`, x: 4.3 - 8.8, y: 3.2 - i * 1.55, w: 0.9, h: 0.9, t: fa(i + 1), c: C.ink, ink: '#fff' })),
-      ].concat(fine ? [{ id: 'cup', kind: 'emoji', x: 2.8, y: -4.15, h: 1.1, t: '🎉' }] : []) };
+      ] };
     }
     if (s === 'wash') return { view: [10, 9], items: [
       { id: 'bot', kind: 'robot', x: 2.4, y: 0.1, h: 4.3, c: C.teal, face: l.fixed ? 'ok' : l.w > 2 ? 'oops' : 'ok' },
