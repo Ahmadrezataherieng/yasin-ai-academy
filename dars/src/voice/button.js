@@ -72,10 +72,9 @@ export function talkButton(link, me, query) {
       meter = setInterval(() => {
         box.style.setProperty('--level', Math.min(1, mine.level * 1.6).toFixed(2));
         const sec = Math.floor(mine.seconds);
-        const time = `${fa(Math.floor(sec / 60))}:${fa(String(sec % 60).padStart(2, '0'))}`;
         if (sec >= 2 && mine.peak < 0.003) tell('هیچ صدایی نمیاد! شاید میکروفون دستِ تماسِ روبیکاست.', 'bad');
         else if (mine.left < 11) tell(`دارم ضبط می‌کنم… ${fa(Math.ceil(mine.left))} ثانیه مونده`, 'on');
-        else tell(`دارم ضبط می‌کنم، حرف بزن… ${time}`, 'on');
+        else tell(`دارم ضبط می‌کنم، حرف بزن… ${fa(sec)} ثانیه`, 'on');
       }, 100);
       await mine.record((bytes) => s.push(bytes));
       if (s.failed === 'drop') return tell('پاک شد، چیزی نرفت.', '', { stay: 2500 });

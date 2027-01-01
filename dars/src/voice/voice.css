@@ -1,7 +1,7 @@
 /* Push to talk. On the phone it stands right beside the help button (call/call.css) and looks like its twin. */
 .talk { direction: rtl; font: 700 16px/1.6 Vazirmatn, Tahoma, sans-serif; color: #17233f; user-select: none; -webkit-user-select: none; }
-.talk .row { display: flex; align-items: center; gap: 5px; }
-.talk .speak { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; height: 40px; padding: 0 12px 0 14px; border-radius: 99px; background: #fff; color: #17508f; border: 2px solid #1c5cb0; font-weight: 800; font-size: 16px; white-space: nowrap; }
+.talk .row { direction: ltr; /* the big button never moves: a second tap must not land on «throw away» */ display: flex; align-items: center; gap: 5px; }
+.talk .speak { direction: rtl; position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; height: 40px; padding: 0 12px 0 14px; border-radius: 99px; background: #fff; color: #17508f; border: 2px solid #1c5cb0; font-weight: 800; font-size: 16px; white-space: nowrap; }
 .talk i { display: grid; width: 19px; height: 19px; } .talk svg { width: 100%; height: 100%; }
 .talk .small { display: grid; place-items: center; width: 40px; height: 40px; padding: 9px; border-radius: 99px; background: #fff; color: #17508f; border: 2px solid #1c5cb0; font-weight: 800; font-size: 17px; line-height: 1; }
 .talk :is(.small, p, p button)[hidden] { display: none; }
@@ -14,11 +14,12 @@
 
 /* Under the open help choices (50), over the computer screen (40). */
 .talk.guest { position: fixed; z-index: 49; left: calc(max(8px, env(safe-area-inset-left)) + 69px); bottom: max(5px, env(safe-area-inset-bottom)); }
-.talk.guest p { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: calc(max(5px, env(safe-area-inset-bottom)) + 92px); width: max-content; max-width: min(84vw, 340px); box-sizing: border-box; }
+.talk.guest p { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: calc(max(5px, env(safe-area-inset-bottom)) + 48px); width: max-content; max-width: min(84vw, 340px); box-sizing: border-box; }
+body:has(.sos p:not([hidden])) .talk.guest p { bottom: calc(max(5px, env(safe-area-inset-bottom)) + 96px); } /* the help button has an answer there */
 body:has(.screen) .talk.guest .again { display: none; }
 
 /* The teacher window: a wide button of its own over the small copy. */
 .talk.host { position: relative; }
 .talk.host .speak { height: 44px; padding-inline: 20px; font-size: 17px; background: #1c5cb0; color: #fff; }
 .talk.host[data-mode="on"] .speak { background: #c2402a; }
-.talk.host p { position: absolute; z-index: 9; top: 52px; right: 0; width: max-content; max-width: 420px; }
+.talk.host p { position: absolute; z-index: 9; top: 52px; left: 0; width: max-content; max-width: 420px; }
