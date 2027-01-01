@@ -430,3 +430,4 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .drawer [data-locks] div div, .drawer [data-locks] section > div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .drawer [data-lock] { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 5px 12px; border-radius: 11px; background: #dcefdd; color: #123d22; font-weight: 700; text-align: start; } .drawer [data-lock] em { font-style: normal; font-size: 13px; background: #fff; border-radius: 9em; padding: 1px 10px; }
 .drawer .shut2 { background: #ece8e2; color: #5b4a3a; } .drawer .shut2 em { background: #7a4a10; color: #fff; }
+.teacher .redo { display: flex; flex-direction: column; gap: 3px; } .teacher .redo button { padding: 2px 8px; font-size: 13px; line-height: 1.5; border-radius: 8px; }

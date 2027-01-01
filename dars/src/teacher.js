@@ -80,7 +80,7 @@ export function teacher(root, hub) {
       <p class="knock" role="status" hidden>یاسین زد روی صفحه</p>
       <select class="which" aria-label="کدوم درس">${LESSONS.map((id, i) => `<option value="${id}">${fa(i + 1)}. ${LESSON_NAMES[id]}</option>`).join('')}</select>
       <select class="where" aria-label="کدوم صفحه"></select>
-      <div class="clock"><b data-clock>۰۰:۰۰</b><button data-restart title="همه‌ی درس‌ها، جواب‌ها، امتیازها و تیک‌ها برمی‌گرده به اول، روی گوشیِ یاسین هم">همه از اول</button><button data-again>فقط این درس</button></div>
+      <div class="clock"><b data-clock>۰۰:۰۰</b><span class="redo"><button data-restart title="همه‌ی درس‌ها، جواب‌ها، امتیازها و تیک‌ها برمی‌گرده به اول، روی گوشیِ یاسین هم">همه از اول</button><button data-again>فقط این درس</button></span></div>
       <div class="links">
         <button class="chip" data-renew data-kind="warn" hidden><i></i><span>نسخه‌ی تازه اومده، بزن</span></button>
         <button class="chip" data-open><i></i><span>مانیتور بزرگ رو باز کن</span></button>
@@ -421,7 +421,7 @@ export function teacher(root, hub) {
   function again() {
     const b = $('[data-again]');
     if (!b.classList.contains('sure')) {
-      b.textContent = 'این درس پاک بشه؟ بزن';
+      b.textContent = 'پاک بشه؟ بزن';
       b.classList.add('sure');
       clearTimeout(b.timer);
       b.timer = setTimeout(calmAgain, 6000);
@@ -499,7 +499,7 @@ export function teacher(root, hub) {
     hub.dispatch({ type: 'lesson', id });
   }
   const dispatch = (a) => a.type === 'lesson' ? lesson(a.id) : hub.dispatch(a.type === 'c.load' ? { ...a, c: olderPc() } : a.type === 'a.load' ? { ...a, code: localStorage.getItem('dars-ai') } : a);
-  if (!sessionStorage.getItem('dars-state')) hub.dispatch({ type: 'lesson', id: 'way' }); // the map is the first page
+  if (hub.fresh) hub.dispatch({ type: 'lesson', id: 'way' }); // the map is the first page
   hub.on('state', render);
   render(hub.state);
   $('.message').addEventListener('submit', (e) => {
