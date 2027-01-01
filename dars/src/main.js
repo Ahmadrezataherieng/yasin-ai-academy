@@ -14,6 +14,7 @@ import { guidePage } from './extra/guide.js';
 import { duelClock } from './duel/clock.js';
 import { countStars, labPage } from './lab/frame.js';
 import { initial } from './state.js';
+import { LESSON_NAMES } from './names.js';
 import { watchScreen } from './share/viewer.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { LEARN, LEARN_LESSONS } from './learn/index.js';
@@ -147,16 +148,16 @@ async function start() {
     : await door('سلام! کجا بریم؟', handheld ? 'یاسین، برای دنبال کردن درس از لینکی که احمدرضا فرستاده بیا تو.' : 'درس کامپیوتر و هوش مصنوعیِ یاسین', [
         ['teacher', 'من احمدرضام', 'صفحه‌ی معلم، برای لپ‌تاپ'],
         ['way', 'نقشه‌ی راه', 'همه‌ی درس‌ها، ستاره‌ها و آزمونِ بزرگ'],
-        ['time', 'فیلمِ ماشین زمان', 'فقط خودِ درس، بدون یادداشت'],
-        ['box', 'کامپیوترِ خودم', 'فقط خودِ درس، بدون یادداشت'],
-        ['bits', 'صفر و یک', 'فقط خودِ درس، بدون یادداشت'],
-        ['num', 'عددهای کامپیوتر', 'چرا ۱، ۲، ۴، ۸؟ تا ترابایت'],
-        ['ai', 'هوش مصنوعیِ خودم', 'فقط خودِ درس، بدون یادداشت'],
-        ...LEARN_LESSONS.map((id) => [id, LEARN[id].name, LEARN[id].door]),
-        ['talk', 'رباتِ سخنگو', 'فقط خودِ درس، بدون یادداشت'],
-        ['paint', 'روزنامه‌ی عجیب', 'فقط خودِ درس، بدون یادداشت'],
-        ...LANG_LESSONS.map((id) => [id, LANG[id].name, LANG[id].about]),
-        ['duel', 'دوئلِ بزرگ', 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],
+        ['time', LESSON_NAMES.time, 'فقط خودِ درس، بدون یادداشت'],
+        ['box', LESSON_NAMES.box, 'فقط خودِ درس، بدون یادداشت'],
+        ['bits', LESSON_NAMES.bits, 'فقط خودِ درس، بدون یادداشت'],
+        ['num', LESSON_NAMES.num, 'چرا ۱، ۲، ۴، ۸؟ تا ترابایت'],
+        ['ai', LESSON_NAMES.ai, 'فقط خودِ درس، بدون یادداشت'],
+        ...LEARN_LESSONS.map((id) => [id, LESSON_NAMES[id], LEARN[id].door]),
+        ['talk', LESSON_NAMES.talk, 'فقط خودِ درس، بدون یادداشت'],
+        ['paint', LESSON_NAMES.paint, 'فقط خودِ درس، بدون یادداشت'],
+        ...LANG_LESSONS.map((id) => [id, LESSON_NAMES[id], LANG[id].about]),
+        ['duel', LESSON_NAMES.duel, 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],
         ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],
         ['nameh2', 'نامه‌ی مخفی ۲', 'با صفر و یکِ واقعی'],
         ['rahnama', 'راهنمای احمدرضا', 'از کجا شروع کنی، تا کجا بری'],
