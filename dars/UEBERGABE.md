@@ -1,7 +1,7 @@
 # Handover: bright version of dars (state 2027-01-01, 10:50 Berlin)
 
-Branch `claude/project-thread-t0xp1l` (PR 19; the parts of PRs 16 to 29 are contained in it). **Live on dars.ahmadreza.de since 13:54 (1.1.2027): `bd921252be0e8479e2edfa5352ed2b953c5324a5`, Worker version `6247b4dc-86de-4b3b-a446-e85ec232cd3f`.** Before that (roll back to this): page `a367d957517b2df3a7652bb51aed1b09214cf303`, Worker version `f352775b-6501-4656-aff2-277da55bf35c`.
-Next version, built, NOT live: help button and push to talk. Its relay has a new path `/voice`, so upload the Worker together with the page. Open windows survive the change (checked: page and relay swapped in the middle of a lesson).
+Branch `claude/project-thread-t0xp1l` (PR 19; the parts of PRs 16 to 29 are contained in it). **Live on dars.ahmadreza.de since 14:18 (1.1.2027): `fec5abb81421a4c0d53bd9077048e65790ce6999`, Worker version `ebb40890-0539-41d4-855a-261efa9083f1`.** Before that (roll back to this): page `bd921252be0e8479e2edfa5352ed2b953c5324a5`, Worker version `6247b4dc-86de-4b3b-a446-e85ec232cd3f`.
+Everything after `fec5abb` on this branch is the second package, NOT live. Open windows survive a change in the middle of a lesson (checked).
 The rest of this file up to «Publish» describes the morning of 1.1.2027. `main` holds another app (Antigravity, commit `ab85e24`); this branch does not touch it.
 
 ## Done
