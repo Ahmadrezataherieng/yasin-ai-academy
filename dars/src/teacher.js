@@ -21,6 +21,7 @@ import { bitsControls } from './bits/teach.js';
 import { numBeat, NUM_NOTES } from './num/script.js';
 import { numControls } from './num/teach.js';
 import { saveCard } from './num/card.js';
+import { LEARN_LESSONS, LEARN_NAMES, LEARN_NOTES, learnBeat, learnControls } from './learn/index.js';
 import { letterLink } from './bits/letters.js';
 import { aiBeat, AI_NOTES } from './ai/script.js';
 import { aiControls } from './ai/teach.js';
@@ -38,7 +39,7 @@ import { savePaper } from './duel/paper.js';
 import { quizLink } from './duel/state.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', num: 'عددهای کامپیوتر', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
+const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', num: 'عددهای کامپیوتر', ...LEARN_NAMES, ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 const orders = (state) => (state.lesson === 'time' ? copies(state) : state.lesson === 'paint' ? paintCopies(state) : []);
@@ -48,6 +49,7 @@ function controls(state, more) {
   if (state.lesson === 'time') return timeControls(state, more);
   if (state.lesson === 'bits') return bitsControls(state);
   if (state.lesson === 'num') return numControls(state);
+  if (LEARN_LESSONS.includes(state.lesson)) return learnControls(state);
   if (state.lesson === 'ai') return aiControls(state, more);
   if (state.lesson === 'talk') return talkControls(state);
   if (state.lesson === 'paint') return paintControls(state, more);
@@ -238,7 +240,7 @@ export function teacher(root, hub) {
     const now = `${state.lesson} ${state.s} ${orders(state).map((x) => x[2]).join()}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
+    const notes = { time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ...LEARN_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
     $('.which').value = state.lesson;
     root.querySelectorAll('[data-s]').forEach((b, i) => {
       b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
@@ -255,13 +257,13 @@ export function teacher(root, hub) {
       <h2>اگه پرسید</h2>${n.ask.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
       ${n.site ? `<p class="site"><a href="${n.site.url}" target="_blank" rel="noopener noreferrer">یه کلیک: ${n.site.name}</a>${n.site.text}</p>` : ''}
       <h2>اگه گیر کردی</h2>${RESCUE.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
-      <p class="family"><b>برای همه‌ی خانواده</b>${n.family}</p>`;
+      ${n.family ? `<p class="family"><b>برای همه‌ی خانواده</b>${n.family}</p>` : ''}`;
   }
   // ---- the words of this moment ----
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : LEARN_LESSONS.includes(state.lesson) ? learnBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
     nextAction = b.next?.quiet ? undefined : b.next?.action; // quiet: a click, never just Enter
     const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}

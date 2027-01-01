@@ -115,3 +115,11 @@ Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, it
 - Tests: `test/duel.test.mjs`, `test/duel.mjs` (three windows, a real finger, the link; about 1 min), pictures: `test/duel-pictures.mjs`.
 
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).
+
+## The short lessons on learning and seeing (`src/learn/`)
+
+Six lessons of five or six screens: `see` (what 1, an apple and a cat are for a computer) · `ways` (supervised, unsupervised, reinforcement) · `fair` (bias) · `over` (overfitting) · `net` (neuron, weights, layers) · `eye` (filters, edges, faces). They share `state.learn`, which only holds the open screen, and actions that start with `learn.`.
+
+- One file per lesson. A screen is an object with `start`, `on` (its actions), `panel`, `beat`, `note` and `draw`; `index.js` knows nothing else. `quiz()` in `kit.js` makes a whole quiz screen.
+- `stage.js` is a flat picture, always 120 x 100, drawn with `pen.js`; `pen.hit()` notes while drawing what can be pressed. `math.js` holds the real sums (k-means, logistic regression, curve fitting, filters, face score).
+- Tests: `test/learn.test.mjs`; pictures and a check for too much text: `test/learn-pictures.mjs`.
