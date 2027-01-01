@@ -255,7 +255,8 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .show[data-lesson="paint"] { background: #1d1230; } .show[data-lesson="paint"] .panel { background: linear-gradient(#1d123000, #1d1230eb 12%, #1d1230); } .wide.show[data-lesson="paint"] .panel { background: linear-gradient(to left, #1d1230, #1d1230f0 82%, #1d123000); }
 .show[data-lesson="paint"] :is(.btn:not(.main), .page button) { background: #4c3570; } .show[data-lesson="paint"] .btn[aria-pressed="true"] { background: var(--amber); }
 .answers { display: grid; gap: calc(var(--u) * 1); width: 100%; } .answers .btn { text-align: start; }
-.show[data-screen="paint"] .btn.small { font-size: calc(var(--u) * 1.6); padding-inline: calc(var(--u) * 1); } .show[data-screen="paint"] .row { gap: calc(var(--u) * .7); } .wide.show[data-screen="paint"] .panel { gap: calc(var(--u) * 1.4); } .show:not(.wide)[data-screen="paint"] .panel { justify-content: flex-start; padding-top: calc(var(--u) * .8); gap: calc(var(--u) * .55); }
+.show[data-lesson="paint"] .btn.danger { background: var(--red) !important; } .show[data-lesson="paint"] .inks.six { grid-template-columns: repeat(6, 1fr); } .show:not(.wide)[data-lesson="paint"] .inks.six button { aspect-ratio: auto; height: 40px; }
+.preview[data-lesson="paint"] :is(.inks button, .page button, .ask input) { min-height: 0; min-width: 0; } .preview[data-lesson="paint"] [data-news] { display: none; }
 @media (max-width: 480px) and (max-height: 700px) { .solo[data-screen="paint"] .knobs { display: none; } }
 .preview[data-lesson="paint"] .btn { min-height: 0; }
 /* the duel: a ring at night */

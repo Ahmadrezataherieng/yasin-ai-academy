@@ -140,33 +140,31 @@ await teacher.click('[data-s="3"]');
 await press(phone, { type: 'w.run' });
 await teacher.waitForFunction(() => window.dars.hub.state.w.say.length === 3);
 await same('8-story');
-// the sixth lesson: Yasin chooses a word, draws a line and finds a mistake on his phone
+// the sixth lesson, played with real fingers by test/news.mjs: here the way through it on his phone, without a painter
 await teacher.selectOption('.which', 'paint');
-await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'paint' && window.dars.hub.state.a.name === 'پشمک');
-await teacher.keyboard.press('Enter');
-await teacher.waitForFunction(() => window.dars.hub.state.p.lv === 1);
+await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'paint' && window.dars.hub.state.a.name === 'پشمک' && window.dars.hub.state.turn);
+const act = (action) => phone.evaluate((x) => window.dars.show.act(x), action);
+await act({ type: 'p.hide' });
+await teacher.waitForFunction(() => window.dars.hub.state.p.hid);
 await same('9-snow');
-await teacher.click('[data-s="2"]');
+await teacher.click('[data-s="1"]');
 await press(phone, { type: 'p.say', i: 2 });
-if (out) {
-  const spots = await phone.evaluate(() => [[-1, 2], [1.5, 2], [1.5, -0.5]].map(([x, y]) => window.dars.show.stage.toScreen([x, y, 0])));
-  await phone.mouse.move(spots[0].x, spots[0].y);
-  await phone.mouse.down();
-  for (const q of spots) await phone.mouse.move(q.x, q.y, { steps: 6 });
-  await phone.mouse.up();
-  await teacher.waitForFunction(() => window.dars.hub.state.p.ink.filter(Boolean).length > 8);
-}
-await press(phone, { type: 'p.go' });
-await teacher.waitForFunction(() => window.dars.hub.state.p.on);
-if (out) for (const page of [show, phone]) await page.waitForFunction(() => window.dars.show.stage.step === 16, null, { timeout: 90000 });
-await same('9-house');
+await teacher.waitForFunction(() => window.dars.hub.state.p.w === 2);
+await same('9-find');
+await teacher.click('[data-s="2"]');
+await phone.waitForFunction(() => window.dars.show.state.s === 2);
+for (const type of ['p.bd', 'p.ad', 'p.nm', 'p.ok', 'p.own']) await act({ type });
+await teacher.waitForFunction(() => window.dars.hub.state.p.pic === 'own');
+await same('9-alive');
+await teacher.click('[data-s="3"]');
+await phone.waitForFunction(() => window.dars.show.state.s === 3);
+for (const type of ['p.pl', 'p.dd', 'p.own']) await act({ type });
+await teacher.waitForFunction(() => window.dars.hub.state.p.np === 'own');
+await same('9-newspaper');
 await teacher.click('[data-s="4"]');
-if (out) {
-  await phone.waitForTimeout(2500);
-  const spot = await phone.evaluate(() => window.dars.show.stage.toScreen([0.95 + (404 / 512 - 0.5) * 6.5, 1.15 + (0.5 - 88 / 512) * 6.5, 0.35]));
-  await phone.touchscreen.tap(spot.x, spot.y);
-  await teacher.waitForFunction(() => window.dars.hub.state.p.found[0] === 1);
-}
+await phone.waitForFunction(() => window.dars.show.state.s === 4);
+await act({ type: 'p.vote', v: true });
+await teacher.waitForFunction(() => window.dars.hub.state.p.hits === 1);
 await same('9-detective');
 // the duel: Yasin locks on his phone, his brother with a key; nobody is told too early
 await teacher.selectOption('.which', 'duel');

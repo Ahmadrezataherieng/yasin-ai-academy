@@ -3,6 +3,9 @@
 import { shrink } from './media.js';
 import { READY } from './time/state.js';
 import { WRITER, wishOf, orderOf, brainOrder } from './time/words.js';
+import * as news from './paint/words.js';
+import { OWN, creature } from './paint/state.js';
+import { sheet } from './paint/news.js';
 import { teacherKey } from './link.js';
 
 const HOME = 'https://dars.ahmadreza.de/ai';
@@ -35,7 +38,9 @@ export class Studio {
   async ping() {
     await this.ready;
     const on = await fetch(`${this.base}/media?room=${this.who.room}&id=none`, { signal: AbortSignal.timeout(9000) }).then((r) => r.json()).then((x) => x.error === 'gone', () => false);
+    this.on = on;
     if (on !== this.hub.state.t.ai) this.hub.dispatch({ type: 't.ai', on });
+    this.tell(this.hub.state);
     if (!on) setTimeout(() => this.ping(), 20000);
   }
 
@@ -46,7 +51,19 @@ export class Studio {
     return x;
   }
 
-  look({ lesson, t }) {
+  /** The newspaper lesson wants to know too whether the painter is there. */
+  tell({ lesson, p }) {
+    if (lesson === 'paint' && this.on !== undefined && p.ai !== this.on) this.hub.dispatch({ type: 'p.ai', on: this.on });
+  }
+
+  look(state) {
+    const { lesson, t, p } = state;
+    this.tell(state);
+    if (p.no < (this.seen ?? 0)) this.seen = 0;
+    if (lesson === 'paint' && p.busy !== null && p.no !== this.seen) {
+      this.seen = p.no;
+      this.press(p, p.busy);
+    }
     if (t.no < this.done) this.done = 0; // the lesson has begun anew
     if (lesson !== 'time' || t.no === this.done) return;
     if (t.busy) {
@@ -77,6 +94,28 @@ export class Studio {
       if (still()) this.hub.dispatch({ type: 't.pic', i, id: name });
     } catch (e) {
       if (still()) this.hub.dispatch({ type: 't.fail', why: e.message });
+    }
+  }
+
+  /** His creature (i = 0) or the photo for its news (1). */
+  async press(p, i) {
+    const still = () => this.hub.state.p.busy !== null && this.hub.state.p.no === p.no;
+    try {
+      const { text } = await this.call('talk', { system: news.WRITER, messages: [{ role: 'user', content: news.wishOf({ ...p, ...creature(p) }, i) }] });
+      if (!still()) return;
+      // the creature it painted itself goes back to it; somebody's own file never does, then the drawing helps
+      const old = i && p.pic !== OWN && this.orders[p.pic] ? await this.hub.media(p.pic) : null;
+      const ref = (await this.call('media', old ? await shrink(old, 500, 0.88) : await shrink(await sheet(p.ink), 500, 0.9), 'image/jpeg')).id;
+      const order = news.orderOf(i, text, old ? 'photo' : 'drawing');
+      const { id } = await this.call('paint', { prompt: order, seed: (Math.random() * 1e6) | 0, ref });
+      localStorage.setItem(today(), painted() + 1);
+      const picture = await (await fetch(`${this.base}/media?room=${this.who.room}&id=${id}`, { signal: AbortSignal.timeout(30000) })).blob();
+      if (!picture.type.startsWith('image/')) throw new Error('picture');
+      const name = this.hub.keep(picture);
+      this.note(name, order);
+      if (still()) this.hub.dispatch({ type: 'p.pic', i, id: name });
+    } catch (e) {
+      if (still()) this.hub.dispatch({ type: 'p.fail', why: e.message });
     }
   }
 

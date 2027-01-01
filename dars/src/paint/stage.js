@@ -1,5 +1,6 @@
 // The attic at night: an easel with a big canvas, a small robot with a brush,
 // snow behind the window and snow on the canvas. Wiped snow really falls off.
+// For the news a printed page comes flying in front of it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -7,30 +8,44 @@ import { wood, glowTexture } from '../stage/textures.js';
 import { strip, texture } from '../ai/art.js';
 import { Robot } from '../ai/robot.js';
 import { nameOf } from '../ai/state.js';
-import { AMOUNTS, LOOKS, PAINT_SCREENS, RIDDLES, RIDDLE_SNOW, RIGHT, SAMPLES, SPEEDS, SPOTS, sketched } from './state.js';
-import { INKS } from './words.js';
-import { SIZE, cover, drawing, fromInk } from './mind.js';
-import { FRAMES, FILMS } from './frames.js';
+import { LEVELS, OWN, PAINT_SCREENS, RIDDLES, RIGHT, creature, makeStep, newsStep } from './state.js';
+import { INKS, NUMBER, SEEDS, WORD_INKS } from './words.js';
+import { SIZE, cover, drawing } from './mind.js';
+import { GRID, code, strokes } from './ink.js';
+import { CLIP, PAGE, blurred, clip, page, seal } from './news.js';
 import { Painter } from './painter.js';
-import { DARK, EDGE, birthday, canvas, lines, paper, scene, spotAt, squares, wall, write } from './art.js';
+import { DARK, EDGE, canvas, lines, paper, squares, wall, write } from './art.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FLOOR = -4.45;
 const DOTS = SIZE * SIZE;
-const SIDE = 28;
-const LUCKY = [10, 14, 7, 8, 3, 15, 13]; // the first ones begin with good snow
-export const snowOf = (seed) => LUCKY[seed - 1] ?? seed + 20;
+export const LOOKS = 16; // how often the small painter looks
+const WIDE = [1024, 576];
 const PLACES = {
   one: [{ x: 0.95, y: 1.15, w: 6.5 }],
-  two: [{ x: 2.72, y: 2.0, w: 4.85 }, { x: -2.62, y: 2.0, w: 4.85 }],
-  film: [{ x: 0.95, y: 2.2, w: 5.1 }],
+  photo: [{ x: 3.55, y: -2.35, w: 2.9 }, { x: 0.35, y: 1.95, w: 8.6 }], // the drawing below, the photo above
+  page: [],
 };
-const RULES = [['شک کن: کی ساخته؟', '#ffc04d'], ['حرفِ خصوصی به ربات نگو', '#4fb3a5'], ['اول خودت فکر کن', '#e5744e']];
-const REEL = { y: -1.75, w: 1.42 }; // film strip
+const SHEETS = { page: { x: 1.15, y: 0.22, h: 9.6, r: -0.02 }, clip: { x: 1.1, y: 0.55, h: 7.3, r: 0.025 } };
+const REVEAL = 3; // seconds until the snow is off a photo
+
+/** What of a drawing the small painter would see: 32 x 32 numbers. */
+export function dotsOf(list) {
+  const c = canvas(SIZE * 4);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  strokes(g, list, INKS, 0, 0, SIZE * 4, 3.6, '#000');
+  const { data } = g.getImageData(0, 0, SIZE * 4, SIZE * 4);
+  return Float32Array.from({ length: DOTS }, (_, i) => {
+    let a = 0;
+    for (let k = 0; k < 16; k++) a += data[((Math.floor(i / SIZE) * 4 + (k >> 2)) * SIZE * 4 + (i % SIZE) * 4 + (k & 3)) * 4 + 3];
+    return (a / 16 / 255) * 2 - 1;
+  });
+}
 
 export class PaintStage {
-  constructor(el, { small = false, calm = false, onChange = () => {}, onSound = () => {} } = {}) {
-    Object.assign(this, { canvas: el, calm, onChange, onSound, small });
+  constructor(el, { small = false, calm = false, mine = false, pictures, onChange = () => {}, onSound = () => {} } = {}) {
+    // mine: this window may see the secret drawing
+    Object.assign(this, { canvas: el, calm, mine, pictures, onChange, onSound, small });
     this.renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = !small;
@@ -38,10 +53,11 @@ export class PaintStage {
     this.ratio = Math.min(devicePixelRatio || 1, small ? 1 : 2);
     this.region = { w: 1, h: 1 };
     this.time = 0;
-    this.step = 0; // looks of the painter that are on the canvas by now
+    this.step = LOOKS; // looks of the painter that are on the canvas by now
     this.queue = [];
     this.wait = 0;
-    this.wet = new Map();
+    this.wet = [];
+    this.reveal = null;
     this.painter = new Painter();
     const scene3 = (this.scene = new THREE.Scene());
     scene3.background = new THREE.Color('#1d1230');
@@ -112,7 +128,7 @@ export class PaintStage {
     this.scene.add(this.crumbs);
 
     this.oak = new THREE.MeshStandardMaterial({ map: wood('#b47a45', '#6a3f1e', 1024, 256, 4), roughness: 0.55 });
-    this.boards = [this.easel(), this.easel()];
+    this.boards = [this.easel(EDGE, EDGE), this.easel(...WIDE)];
     this.robot = new Robot();
     this.robot.position.set(-3.75, FLOOR, 1.5);
     this.robot.rotation.y = 0.35;
@@ -134,30 +150,25 @@ export class PaintStage {
     hat.rotation.z = -0.16;
     this.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), felt, this.robot.head, 0.16, 1.2, 0);
 
-    // film strip under the canvas: more pictures than one can see at once
-    this.reel = new THREE.Group();
-    const c = (this.reelCanvas = canvas(256 * FRAMES, 340));
-    this.reelMap = texture(c);
-    this.reelMap.wrapS = THREE.RepeatWrapping;
-    this.reelMap.repeat.x = 10 / FRAMES;
-    const long = REEL.w * 10;
-    this.mesh(new THREE.PlaneGeometry(long, (REEL.w * 340) / 256), new THREE.MeshStandardMaterial({ map: this.reelMap, roughness: 0.35 }), this.reel, 0.95, REEL.y, 0.5);
-    const gate = new THREE.MeshBasicMaterial({ color: '#ffc04d', toneMapped: false });
-    for (const [w, h, x, y] of [[REEL.w + 0.16, 0.09, 0, 0.98], [REEL.w + 0.16, 0.09, 0, -0.98], [0.09, 2.05, REEL.w / 2 + 0.04, 0], [0.09, 2.05, -REEL.w / 2 - 0.04, 0]]) this.mesh(new THREE.BoxGeometry(w, h, 0.12), gate, this.reel, 0.95 + x, REEL.y + y, 0.56);
-    this.scene.add(this.reel);
-
-    this.signs = Array.from({ length: 3 }, () => {
-      const m = this.mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false }), this.scene);
-      m.castShadow = m.receiveShadow = m.visible = false;
-      return m;
-    });
+    // the printed page, and the stamp that comes down on it
+    this.print = new THREE.Group();
+    this.sheetMesh = this.mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), this.print);
+    this.sheetMesh.castShadow = false;
+    const shade = this.mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.45 }), this.print, 0.02, -0.02, -0.06);
+    shade.castShadow = shade.receiveShadow = false;
+    this.print.visible = false;
+    this.scene.add(this.print);
+    const c = canvas(560, 300);
+    this.sealCanvas = c;
+    this.seal = this.mesh(new THREE.PlaneGeometry(560, 300), new THREE.MeshBasicMaterial({ map: texture(c), transparent: true, toneMapped: false }), this.print);
+    this.seal.castShadow = this.seal.receiveShadow = this.seal.visible = false;
   }
 
-  easel() {
+  easel(w, h) {
     const g = new THREE.Group();
     const wide = 1.1;
     this.mesh(new RoundedBoxGeometry(wide, wide, 0.09, 4, 0.03), this.oak, g);
-    const c = canvas(EDGE);
+    const c = canvas(w, h);
     const map = texture(c);
     const face = this.mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, toneMapped: false }), g, 0, 0, 0.05);
     face.castShadow = false;
@@ -168,7 +179,7 @@ export class PaintStage {
     this.mesh(new THREE.BoxGeometry(1.16, 0.05, 0.16), this.oak, g, 0, -0.575, 0.05);
     this.mesh(new THREE.BoxGeometry(0.07, 0.2, 0.05), this.oak, g, 0, 0.62, -0.02);
     this.scene.add(g);
-    return Object.assign(g, { ctx: c.getContext('2d'), map, now: null });
+    return Object.assign(g, { ctx: c.getContext('2d'), map, now: null, flat: h / w });
   }
 
   dispose() {
@@ -206,78 +217,68 @@ export class PaintStage {
     this.fontReady = ready;
     if (fonts) this.robot.title = undefined;
     this.robot.call(nameOf(state.a));
+    this.pictures?.image(p.pic === OWN ? '' : p.pic);
+    this.pictures?.image(p.np === OWN ? '' : p.np);
     if (before === p && !fonts) return;
     if (!before) {
       this.painter.stop();
       this.queue = [];
-      this.step = 0;
-      this.wet.clear();
+      this.step = LOOKS;
+      this.wet = [];
+      this.reveal = null;
+      this.printed = this.shown = '';
     }
-    this.layout = screen === 'clean' ? 'two' : screen === 'film' ? 'film' : 'one';
-    this.reel.visible = screen === 'film';
-    this.signs.forEach((m) => (m.visible = false));
     this[screen](p, before, fonts);
     if (!old || this.calm) this.boards.forEach((b) => (b.now = null)); // no travelling at the start
   }
 
-  // ---- the five screens ----
+  // ---- the screens ----
   snow(p, before) {
-    const x = drawing(RIDDLES[p.k]);
-    const level = RIDDLE_SNOW[p.lv];
-    const wiped = before && before.k === p.k && p.lv > before.lv;
-    this.put(0, (g) => (level ? squares(g, cover(x, level, 90 + p.k)) : (paper(g), lines(g, x, INKS[[5, 1, 6][p.k]]))));
-    if (wiped) this.crumble(0, level ? 45 : 110);
+    this.layout = 'one';
+    if (!p.hid) {
+      if (before?.hid || (before && p.sk.length < before.sk.length)) this.wet = [];
+      this.tip.color.set(INKS[0]);
+      this.sheet();
+      return this.robot.feel(p.sk.length ? 'think' : 'happy');
+    }
+    this.wet = [];
+    const level = LEVELS[p.lv];
+    const x = p.sd < 0 ? dotsOf(p.sk) : drawing(RIDDLES[p.sd]);
+    this.put(0, (g) => {
+      if (level) return squares(g, cover(x, level, 90 + p.sk.length + p.sd));
+      paper(g);
+      if (p.sd < 0) strokes(g, p.sk, INKS, 0, 0, EDGE);
+      else lines(g, x, WORD_INKS[[5, 1, 4][p.sd]]);
+    });
+    if (before && (p.lv > before.lv || !before.hid)) this.crumble(0, level ? 45 : 120);
     this.robot.feel(level ? 'think' : 'happy');
   }
 
-  clean(p) {
-    const [i, t] = [SAMPLES[p.d], AMOUNTS[p.n]];
-    this.put(0, (g) => squares(g, cover(drawing(i), t, i + 3)));
-    this.put(1, (g) => (paper(g), write(g, '…', EDGE / 2, EDGE / 2, 200)));
-    this.robot.feel('think');
-    this.painter.order({ look: [i, t] }, (_, x, guess) => {
-      this.put(1, (g) => (paper(g), lines(g, guess, DARK, EDGE, p.n > 2 ? 0 : 0.6)));
-      this.robot.feel(p.n > 2 ? 'wow' : 'happy');
-    });
-    this.sign(0, 'با برفک', 2.72, -0.72, 2.6, '#cfd8f5');
-    this.sign(1, `حدسِ ${nameOf(this.state.a)}`, -2.62, -0.72, 2.9, '#ffc04d');
-  }
-
-  paint(p, before, fonts) {
-    if (!p.on) {
-      this.painter.stop();
-      this.queue = [];
-      this.step = 0;
-      this.last = null;
-      for (const [i, until] of this.wet) if (until < this.time || ((p.ink[Math.floor(i / SIDE)] ?? 0) >> (SIDE - 1 - (i % SIDE))) & 1) this.wet.delete(i);
-      if (before && sketched(before) && !sketched(p)) this.wet.clear();
-      this.sheet();
-      this.robot.feel(p.say.length ? 'happy' : 'calm');
-      return;
+  find(p, before, fonts) {
+    this.layout = 'one';
+    if (p.w < 0) {
+      this.put(0, (g) => squares(g, cover(new Float32Array(DOTS), 1000, 7)));
+      return this.robot.feel('happy');
     }
-    const same = before?.on && before.seed === p.seed && before.looks === p.looks;
-    if (same) return void (fonts && this.last && this.brush(...this.last));
-    const looks = LOOKS[p.looks];
-    const start = sketched(p) ? null : cover(new Float32Array(DOTS), 1000, snowOf(p.seed));
+    if (before && before.w === p.w && before.n === p.n) return void (fonts && this.last && this.brush(...this.last));
+    const seed = SEEDS[p.w][p.n];
     this.queue = [];
     this.step = 0;
-    this.wait = 0.35;
-    if (start) this.put(0, (g) => squares(g, start));
+    this.wait = 0.5;
+    this.put(0, (g) => squares(g, cover(new Float32Array(DOTS), 1000, seed)));
     this.robot.feel('think');
-    this.tip.color.set(INKS[p.say[0]]);
-    this.painter.order({ words: p.say, seed: snowOf(p.seed), looks, ink: sketched(p) ? p.ink : null }, (step, x, guess) => this.queue.push([step, x, guess]));
+    this.tip.color.set(WORD_INKS[p.w]);
+    this.painter.order({ words: [NUMBER[p.w]], seed, looks: LOOKS }, (step, x, guess) => this.queue.push([step, x, guess]));
   }
 
-  /** One more look of the painter comes onto the canvas. */
+  /** One more look of the small painter comes onto the canvas. */
   brush(step, x, guess) {
-    const { p } = this.state;
-    const looks = LOOKS[p.looks];
-    const done = step >= looks;
-    const color = INKS[p.say[0]];
-    const k = step / looks;
+    const done = step >= LOOKS;
+    const color = WORD_INKS[this.state.p.w];
+    const k = step / LOOKS;
     this.last = [step, x, guess];
     this.put(0, (g) => {
-      if (done) return paper(g), lines(g, guess, color, EDGE, looks === 1 ? 0 : 1);
+      if (done) return paper(g), lines(g, guess, color);
       squares(g, x, DARK);
       g.globalAlpha = k * k * 0.75;
       paper(g);
@@ -286,120 +287,185 @@ export class PaintStage {
       g.globalAlpha = 1;
     });
     this.crumble(0, done ? 60 : 14);
-    if (done) this.robot.feel(looks === 1 ? 'wow' : 'happy');
+    if (done) this.robot.feel('happy');
   }
 
-  /** The empty sheet with his own lines. */
-  sheet() {
-    const { p } = this.state;
-    const rows = p.ink.length ? [...p.ink] : Array(SIDE).fill(0);
-    for (const i of this.wet.keys()) rows[Math.floor(i / SIDE)] |= 1 << (SIDE - 1 - (i % SIDE));
-    this.put(0, (g) => {
-      paper(g);
-      if (rows.some((r) => r)) lines(g, fromInk(rows), DARK);
-      else {
-        write(g, p.say.length ? 'این‌جا یه خط بکش' : '؟', EDGE / 2, EDGE / 2, p.say.length ? 74 : 300, '#d9cdb8');
-        if (p.say.length) write(g, 'یا بزن «نقاشی کن!»', EDGE / 2, EDGE / 2 + 90, 48, '#d9cdb8');
-      }
+  make(p, before) {
+    const step = makeStep(p);
+    if (before && p.ink.length < before.ink.length) this.wet = [];
+    this.tip.color.set(INKS[p.pen]);
+    if (!p.pic && p.busy === null) {
+      this.layout = 'one';
+      this.reveal = null;
+      this.shown = '';
+      this.sheet();
+      return this.robot.feel(step === 'ink' ? 'calm' : p.fail ? 'sad' : 'happy');
+    }
+    this.photo(p, 0);
+  }
+
+  news(p) {
+    if (newsStep(p) === 'page' && p.busy === null) {
+      this.reveal = null;
+      this.shown = '';
+      this.layout = 'page';
+      this.press(`page ${p.np}`, PAGE);
+      return this.robot.feel('wow');
+    }
+    this.photo(p, p.busy === 1 ? 1 : 0);
+  }
+
+  /** The easel with a photo: nothing but snow while it is made, then the snow goes. */
+  photo(p, i) {
+    this.layout = 'photo';
+    const id = p.busy !== null ? 'snow' : (i ? p.np : p.pic) || OWN;
+    this.put(0, (g) => (paper(g), strokes(g, creature(p).ink, INKS, 0, 0, EDGE)));
+    if (id === this.shown && id !== OWN) return;
+    this.shown = id;
+    this.which = i;
+    this.reveal = { id, t: id === 'snow' ? -1 : 0, next: 0 };
+    this.robot.feel(id === 'snow' ? 'think' : 'wow');
+  }
+  image(id, i) {
+    if (id !== OWN) return this.pictures?.image(id) ?? null;
+    const key = `${i}${this.state.p.ink.join()}`;
+    if (this.ownKey !== key) Object.assign(this, { ownKey: key, own: blurred(this.state.p, i) });
+    return this.own;
+  }
+  /** Coloured snow, or the picture `k` (0..1) of the way out of it. */
+  flurry(image, k) {
+    const [w, h] = [128, 72];
+    const c = (this.grain ??= canvas(w, h));
+    const t = c.getContext('2d', { willReadFrequently: true });
+    if (image) t.drawImage(image, 0, 0, w, h);
+    const d = image ? t.getImageData(0, 0, w, h) : t.createImageData(w, h);
+    const keep = Math.sqrt(k);
+    for (let n = 0; n < d.data.length; n += 4) for (let q = 0; q < 3; q++) d.data[n + q] = (image ? d.data[n + q] * keep : 0) + (1 - keep) * Math.random() * 255;
+    for (let n = 3; n < d.data.length; n += 4) d.data[n] = 255;
+    t.putImageData(d, 0, 0);
+    this.put(1, (g) => {
+      g.imageSmoothingEnabled = false;
+      g.drawImage(c, 0, 0, ...WIDE);
+      g.imageSmoothingEnabled = true;
+      if (image && k > 0.45) (g.globalAlpha = (k - 0.45) / 0.55), g.drawImage(image, 0, 0, ...WIDE), (g.globalAlpha = 1);
     });
   }
-
-  film(p, before) {
-    const film = `${p.f}${p.same}`;
-    if (film !== this.filmKey || !this.frames) {
-      this.filmKey = film;
-      const u = Uint8Array.from(atob(FILMS[p.f][p.same ? 0 : 1]), (c) => c.charCodeAt(0));
-      const inks = [[1, 1], [0, 5], [3, 7]][p.f];
-      const g = this.reelCanvas.getContext('2d');
-      g.fillStyle = '#140a1f';
-      g.fillRect(0, 0, 256 * FRAMES, 340);
-      this.frames = Array.from({ length: FRAMES }, (_, f) => {
-        const x = Float32Array.from({ length: DOTS }, (_, i) => (((u[(f * DOTS + i) >> 2] >> ((i & 3) * 2)) & 3) / 3) * 2 - 1);
-        const c = canvas(384);
-        const q = c.getContext('2d');
-        paper(q, 384);
-        lines(q, x, INKS[inks[f > 3 && f < 9 ? 1 : 0]], 384);
-        // the strip runs from right to left, like Persian: so the pictures lie the other way round
-        const at = (FRAMES - 1 - f) * 256;
-        g.drawImage(c, at + 14, 56, 228, 228);
-        g.fillStyle = '#fbf6ea';
-        for (let i = 0; i < 4; i++) for (const y of [14, 300]) g.beginPath(), g.roundRect(at + 16 + i * 64, y, 32, 25, 6), g.fill();
-        return c;
-      });
-      this.reelMap.needsUpdate = true;
-      this.f = -1;
+  develop(dt) {
+    const r = this.reveal;
+    if (!r || this.layout !== 'photo') return;
+    r.next -= dt;
+    if (r.id === 'snow') {
+      if (r.next <= 0) (r.next = this.small ? 0.25 : 0.1), this.flurry(null, 0);
+      return;
     }
-    if (!before) this.f = -1;
-    this.robot.feel(SPEEDS[p.sp] < 12 ? 'think' : p.same ? 'happy' : 'wow');
+    const image = this.image(r.id, this.which);
+    if (!image) return void (r.next <= 0 && ((r.next = 0.25), this.flurry(null, 0))); // still on its way
+    if (r.t === 0) this.onSound('brush');
+    r.t += this.calm ? REVEAL : dt;
+    const k = Math.min(1, r.t / REVEAL);
+    if (k < 1) {
+      if (r.next <= 0) (r.next = 0.09), this.flurry(image, k), this.crumble(1, 10);
+      return;
+    }
+    this.put(1, (g) => g.drawImage(image, 0, 0, ...WIDE));
+    this.reveal = null;
+    this.robot.feel('happy');
+    this.onSound('good');
+    this.onChange();
   }
 
-  safe(p) {
-    if (p.end) {
-      this.put(0, (g) => paper(g));
-      RULES.forEach(([text, color], i) => this.sign(i, text, 0.95, 2.95 - i * 1.8, 5.9, color, 1.3));
-      return this.robot.feel('happy');
-    }
-    this.put(0, (g) => (p.q >= 0 ? scene(g, p.q) : birthday(g, p.found)));
-    if (p.q >= 0 && p.v !== null) this.sign(0, p.v === RIGHT[p.q] ? 'آفرین!' : 'مواظب باش!', 0.95, -0.9, 4.6, p.v === RIGHT[p.q] ? '#59b56d' : '#e5644e', 1.4, 0.06);
-    this.robot.feel(p.q >= 0 ? (p.v === null ? 'calm' : p.v === RIGHT[p.q] ? 'happy' : 'sad') : p.found.length === SPOTS ? 'happy' : 'think');
+  check(p) {
+    this.layout = 'page';
+    const answer = p.v === null && !p.end ? null : RIGHT[p.c];
+    this.press(`clip ${p.c}`, CLIP, `${answer}`);
+    this.robot.feel(p.v === null ? 'think' : p.v === RIGHT[p.c] ? 'happy' : 'sad');
   }
 
-  sign(i, text, x, y, w, color, h = 0.95, r = 0) {
-    const m = this.signs[i];
-    const key = `${text}${color}${this.fontReady}`;
-    if (m.key !== key) {
-      m.key = key;
-      const had = !!m.material.map;
-      m.material.map?.dispose();
-      m.material.map = strip(text, { w: Math.round((w / h) * 128), size: 82, paper: color, ink: '#1b1408' });
-      if (!had) m.material.needsUpdate = true;
+  gift(p, before) {
+    this.layout = 'page';
+    this.press(`page ${p.np}`, PAGE);
+    if (p.st && before && !before.st) (this.hit = 0), this.onSound('open');
+    this.robot.feel(p.st ? 'happy' : 'calm');
+  }
+
+  /** Prints a page. A new one comes turning in, like in old films. */
+  press(key, size, extra = '') {
+    const { p } = this.state;
+    const image = key.startsWith('page') && p.np ? this.image(p.np, 1) : null;
+    const full = `${key}${extra}${!!image}${this.fontReady}${p.ink.length}${p.nm}${p.pl}${p.dd}`;
+    if (full === this.printed) return;
+    const fresh = !this.printed?.startsWith(key);
+    this.printed = full;
+    if (this.printCanvas?.width !== size.w || this.printCanvas?.height !== size.h) {
+      this.sheetMesh.material.map?.dispose();
+      this.printCanvas = canvas(size.w, size.h);
+      this.sheetMesh.material.map = texture(this.printCanvas);
+      this.sheetMesh.material.needsUpdate = true;
     }
-    m.visible = true;
-    m.scale.set(w, h, 1);
-    m.position.set(x, y, 1);
-    m.rotation.z = r;
+    const g = this.printCanvas.getContext('2d');
+    if (size === PAGE) page(g, p, image);
+    else clip(g, p.c, extra === 'null' ? null : extra === 'true');
+    this.sheetMesh.material.map.needsUpdate = true;
+    const goal = SHEETS[size === PAGE ? 'page' : 'clip'];
+    for (const m of this.print.children.slice(0, 2)) m.scale.set((goal.h * size.w) / size.h, goal.h, 1);
+    this.seal.scale.setScalar(goal.h / size.h);
+    this.seal.userData.at = [(330 / size.w - 0.5) * ((goal.h * size.w) / size.h), (0.5 - 830 / size.h) * goal.h];
+    this.goal = goal;
+    if (fresh) (this.fly = this.calm ? 1 : 0), this.onSound('open');
+    const s = this.sealCanvas.getContext('2d');
+    s.clearRect(0, 0, 560, 300);
+    seal(s, 280, 150, { turn: 0, own: p.np === OWN || !p.np });
+    this.seal.material.map.needsUpdate = true;
+  }
+
+  /** The sheet he draws on. */
+  sheet() {
+    const { p } = this.state;
+    const snow = PAINT_SCREENS[this.state.s] === 'snow';
+    const list = snow ? p.sk : p.ink;
+    this.put(0, (g) => {
+      paper(g);
+      if (snow && !this.mine) return write(g, list.length ? 'داره می‌کشه…' : '؟', EDGE / 2, EDGE / 2, list.length ? 110 : 320, '#b9aecb');
+      if (!list.length && !this.wet.length) {
+        const text = snow ? ['این‌جا بکش', 'داداشت نمی‌بینه!'] : makeStep(p) === 'ink' ? ['این‌جا بکش', 'نیم‌رخ یا از روبه‌رو، بزرگ'] : ['؟', ''];
+        write(g, text[0], EDGE / 2, EDGE / 2 - 20, text[1] ? 92 : 320, '#d9cdb8');
+        if (text[1]) write(g, text[1], EDGE / 2, EDGE / 2 + 70, 46, '#d9cdb8');
+        return;
+      }
+      strokes(g, list, INKS, 0, 0, EDGE);
+      strokes(g, this.wet.map((w) => w.s), INKS, 0, 0, EDGE);
+    });
   }
 
   /** Little squares of snow fall off a canvas. */
   crumble(b, n) {
     if (this.calm || this.small) return;
-    const { x, y, w } = PLACES[this.layout][b];
+    const { x, y, w } = b < 0 ? { x: -0.5, y: -1.2, w: 3.4 } : PLACES[this.layout][b];
     for (let i = 0; i < n; i++) {
       const bit = this.bits[(this.nextBit = (this.nextBit + 1) % this.bits.length)];
-      Object.assign(bit, { life: 1, at: V(x + (Math.random() - 0.5) * w, y + (Math.random() - 0.5) * w, 0.45), v: V((Math.random() - 0.5) * 1.6, Math.random() * 1.8, 0.6 + Math.random() * 1.6), r: Math.random() * 6, s: 0.07 + Math.random() * 0.11 });
+      Object.assign(bit, { life: 1, at: V(x + (Math.random() - 0.5) * w, y + (Math.random() - 0.5) * w * (b ? 0.56 : 1), b < 0 ? 1.4 : 0.45), v: V((Math.random() - 0.5) * 1.6, Math.random() * 1.8, 0.6 + Math.random() * 1.6), r: Math.random() * 6, s: 0.07 + Math.random() * 0.11 });
     }
   }
 
   // ---- fingers ----
-  /** Where on the big canvas a pixel lies, 0..1 from the upper left; null outside. */
-  spot(x, y) {
+  /** The point of the 64 x 64 sheet under a pixel, or null. */
+  pointUnder(x, y) {
+    const { p } = this.state;
+    const screen = PAINT_SCREENS[this.state.s];
+    if (screen === 'snow' ? p.hid : screen !== 'make' || makeStep(p) !== 'ink') return null;
     const place = PLACES.one[0];
     const q = this.at(x, y, 0.35);
-    const [u, v] = [(q.x - place.x) / place.w + 0.5, 0.5 - (q.y - place.y) / place.w];
-    return u >= 0 && u < 1 && v >= 0 && v < 1 ? [u, v] : null;
+    const at = [(q.x - place.x) / place.w + 0.5, 0.5 - (q.y - place.y) / place.w].map((n) => Math.floor(n * GRID));
+    return at.every((n) => n >= 0 && n < GRID) ? at : null;
   }
-
-  dotUnder(x, y) {
-    const { p } = this.state;
-    if (PAINT_SCREENS[this.state.s] !== 'paint' || p.on) return -1;
-    const q = this.spot(x, y);
-    if (!q) return -1;
-    const [c, r] = q.map((n) => Math.floor(n * SIZE - 2));
-    return c < 0 || r < 0 || c > SIDE - 2 || r > SIDE - 2 ? -1 : r * SIDE + c;
-  }
-
-  wetInk(dots) {
-    for (const i of dots) this.wet.set(i, this.time + 2);
+  /** His line is seen at once on his own device, before it comes back from the teacher. */
+  wetInk(point, fresh) {
+    const color = PAINT_SCREENS[this.state.s] === 'snow' ? 0 : this.state.p.pen;
+    if (fresh || !this.wet.length) this.wet.push({ s: `${color}` });
+    const last = this.wet.at(-1);
+    last.s += code(point);
+    last.at = this.time;
     this.sheet();
-  }
-
-  mistakeAt(x, y) {
-    const q = this.spot(x, y);
-    if (!q) return -1;
-    return Array.from({ length: SPOTS }, (_, i) => i).findIndex((i) => {
-      const [a, b, r] = spotAt(i);
-      return !this.state.p.found.includes(i) && Math.hypot(q[0] * 512 - a, q[1] * 512 - b) < r + 6;
-    });
   }
 
   frame(dt) {
@@ -408,47 +474,57 @@ export class PaintStage {
     this.time += dt;
     const k = this.calm ? 1 : 1 - Math.exp(-6 * dt);
     const screen = PAINT_SCREENS[this.state.s];
-    // the painter
-    if (screen === 'paint' && this.queue.length && (this.wait -= dt) <= 0) {
+    // the small painter
+    if (screen === 'find' && this.queue.length && (this.wait -= dt) <= 0) {
       const next = this.queue.shift();
       this.step = next[0];
-      this.wait = this.state.p.looks === 1 ? 0.6 : 0.2;
+      this.wait = 0.2;
       this.brush(...next);
-      this.onChange();
+      this.onSound('brush');
+      if (this.step >= LOOKS) this.onChange();
     }
-    // the film
-    if (screen === 'film') {
-      const v = SPEEDS[this.state.p.sp];
-      this.reelAt = ((this.reelAt ?? 0) + dt * v) % (FRAMES * 1000);
-      const f = Math.floor(this.reelAt) % FRAMES;
-      if (f !== this.f) {
-        this.f = f;
-        this.put(0, (g) => g.drawImage(this.frames[f], 0, 0, EDGE, EDGE));
-        if (v < 12) this.onSound('click');
-      }
-      // stands still in front of the lamp, then jumps on, like a real projector
-      const rest = this.reelAt % 1;
-      const go = v >= 12 ? 0 : Math.max(0, (rest - 0.75) / 0.25);
-      // the plane shows ten pictures; its middle is the border between two of them
-      this.reelMap.offset.x = (FRAMES - 1 - (f + go * go * (3 - 2 * go)) + 0.5 - 5) / FRAMES;
-    }
+    if (this.wet.length && this.wet.some((w) => w.at < this.time - 3)) this.wet = this.wet.filter((w) => w.at >= this.time - 3), this.layout === 'one' && !this.state.p.hid && this.sheet();
+    this.develop(dt);
+    if (this.layout === 'page' && screen !== 'check' && this.state.p.np) this.press(`page ${this.state.p.np}`, PAGE); // its photo may come later
+    this.page(dt);
     // easels
     const places = PLACES[this.layout];
     this.boards.forEach((b, i) => {
       const goal = places[i];
       b.visible = !!goal;
       if (!goal) return void (b.now = null);
-      b.now ??= i ? { ...goal, x: goal.x - 3 } : { ...goal };
+      b.now ??= i ? { ...goal, y: goal.y + 4 } : { ...goal };
       for (const key of ['x', 'y', 'w']) b.now[key] += (goal[key] - b.now[key]) * k;
       b.position.set(b.now.x, b.now.y, 0);
-      b.scale.setScalar(b.now.w);
+      b.scale.set(b.now.w, b.now.w * b.flat, b.now.w);
     });
     this.fall(dt);
     this.robot.frame(dt, this.calm);
-    const busy = screen === 'paint' && this.state.p.on && this.step < LOOKS[this.state.p.looks];
+    const busy = (screen === 'find' && this.step < LOOKS) || (this.layout === 'photo' && this.reveal);
     if (busy && !this.calm) this.robot.arms[1].rotation.set(-1.5 + Math.sin(this.time * 9) * 0.25, 0, 0.5 + Math.cos(this.time * 7) * 0.35);
     this.look();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  page(dt) {
+    this.print.visible = this.layout === 'page' && !!this.goal;
+    if (!this.print.visible) return;
+    const { x, y, r } = this.goal;
+    this.fly = Math.min(1, (this.fly ?? 1) + dt / 0.9);
+    const e = 1 - (1 - this.fly) ** 3;
+    this.print.position.set(x, y, 1.2);
+    this.print.scale.setScalar(Math.max(0.02, e));
+    this.print.rotation.z = r + (1 - e) * 9;
+    const on = PAINT_SCREENS[this.state.s] === 'gift' && this.state.p.st;
+    this.seal.visible = on;
+    if (!on) return void (this.hit = null);
+    const was = this.hit ?? 1;
+    this.hit = Math.min(1, was + dt / 0.28);
+    if (was < 1 && this.hit >= 1) this.onSound('thud'), this.crumble(-1, 70);
+    const k = this.calm ? 1 : this.hit;
+    this.seal.position.set(...this.seal.userData.at, 0.05 + (1 - k) * 3);
+    this.seal.rotation.z = 0.2 + (1 - k) * 0.5;
+    this.seal.material.opacity = 0.3 + 0.7 * k;
   }
 
   fall(dt) {

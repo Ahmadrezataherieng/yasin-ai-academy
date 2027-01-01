@@ -26,6 +26,7 @@ node test/ai.mjs                                       # his own AI, taught and 
 node test/talk.mjs                                     # the robot with his voice, its film and its link
 node test/pictures.mjs /tmp/pic 390 780                # pictures of single moments of the computer lesson
 node test/film.mjs /tmp/pic [pictures for the painter]  # the time machine film: three windows, made-up painter and microphone
+node test/news.mjs                                     # the strange newspaper: three windows, made-up painter, the saved page
 ```
 
 Every build carries its time as a version (`build.mjs`). A phone or show window that is older than the teacher window renews itself; an older teacher window gets a button. If two teacher windows are open, the one that is used leads.
@@ -83,14 +84,15 @@ The fifth lesson, `state.lesson === 'talk'`; its state is `state.w`, its actions
 - Book and voice survive a visit to another lesson; "درس از اول" clears them.
 - Tests: `test/talk.test.mjs`, `test/talk.mjs` (three windows, a pretended microphone, the film, the link; about 3 min), pictures: `test/talk-pictures.mjs`.
 
-## How an AI paints and films (`src/paint/`)
+## The strange newspaper (`src/paint/`)
 
-The sixth lesson, `state.lesson === 'paint'`; its state is `state.p`, its actions start with `p.`. Five screens: riddles under the snow, the painter's class, painting, film, detective and safe use. Its last beat announces the duel with school questions.
+The sixth lesson, `state.lesson === 'paint'`; its state is `state.p`, its actions start with `p.`. Goal: the front page of Yasin's own newspaper, with a photo of a creature that he invented and drew. Six screens: `snow` (his secret drawing, only on his phone, is wiped free step by step) · `find` (the small painter finds a word in pure snow) · `make` (animal, extra, name, drawing with colours, photo, one change) · `news` (where, what it did, the page) · `check` (three news from the world: true or made? who says so?) · `gift` (the red stamp «made up», save and share). Its last beat announces the duel.
 
-- `mind.js` is a real, small diffusion model (32 x 32 dots, eight words, about 240,000 numbers in `weights.js`, trained on Google's Quick, Draw! drawings, CC BY 4.0). The same number gives the same snow, so every device paints the same picture.
-- `painter.js` runs it in its own thread. `build.mjs` packs `worker.js` without the weights; the page hands them over, so they are in the file only once. `stage.step` is how many looks are on the canvas; the panel waits for it.
-- `frames.js`: three films painted beforehand by the same model with `node test/make-film.mjs` (about a minute), each once from one snow and once from twelve.
-- A sketch with the finger uses `paper()` in `show.js` like the fourth lesson, action `p.ink`. Test: `test/paint.test.mjs`, pictures: `test/paint-pictures.mjs`.
+- `mind.js` is a real, small diffusion model (32 x 32 dots, about 240,000 numbers in `weights.js`, trained on Google's Quick, Draw! drawings, CC BY 4.0). `painter.js` runs it in its own thread; `build.mjs` packs `worker.js` without the weights, the page hands them over. `SEEDS` in `words.js` are snows that give a good drawing.
+- `ink.js`: finger strokes as short text on a grid of 64 x 64, so that a whole drawing fits into one message. `news.js`: draws the newspaper, the clippings, the stamp and the blurred "photo".
+- The big painter is `src/studio.js` (see the film lesson): the drawing goes along as the reference image, at most `MAX_PICTURES` orders in a lesson. Without it: the blurred photo made from his drawing (`OWN`), or a picture from the laptop (button, paste) with a ready order for Gemini.
+- Who may see the secret drawing: `mine` in `stage.js` (the phone and `#solo`); the teacher and show windows only say that he is drawing.
+- Tests: `test/paint.test.mjs`, `test/news.mjs` (three windows, real touch, made-up painter), pictures: `test/paint-pictures.mjs`.
 
 ## The duel (`src/duel/`)
 

@@ -18,10 +18,12 @@ import { over } from './bits/state.js';
 import { letterLink } from './bits/letters.js';
 import { bitsPanel } from './bits/panel.js';
 import { AiStage } from './ai/stage.js';
+import { paperBlob } from './paint/news.js';
 import { aiPanel } from './ai/panel.js';
 import { brainLink, nameOf } from './ai/state.js';
 import { TalkStage } from './talk/stage.js';
 import { talkPanel } from './talk/panel.js';
+import { code } from './paint/ink.js';
 import { Mouth } from './talk/mouth.js';
 import { missing, radioLink } from './talk/state.js';
 import { PaintStage } from './paint/stage.js';
@@ -77,6 +79,7 @@ export class Show {
     this.watchPointer();
     this.lamps();
     this.paper();
+    this.strokes();
     this.pixels();
     this.parts();
     this.player();
@@ -111,7 +114,7 @@ export class Show {
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name), onMiss: (x) => this.act({ type: 'a.miss', ...x }) })
         : lesson === 'talk' ? new TalkStage(canvas, { small, calm, mouth: this.mouth, onChange: () => this.write(), onSay: (list) => this.say(list), onAir: (on, id) => this.onair(on, id) })
-        : lesson === 'paint' ? new PaintStage(canvas, { small, calm, onChange: () => (this.sound.play('brush'), this.write()), onSound: (name) => this.sound.play(name) })
+        : lesson === 'paint' ? new PaintStage(canvas, { small, calm, mine: this.role === 'phone' || this.role === 'solo', pictures: this.pictures, onChange: () => this.write(), onSound: (name) => this.sound.play(name) })
         : lesson === 'duel' ? new DuelStage(canvas, { small, calm, onSound: (name) => this.sound.play(name) })
         : new PcStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name) });
     } catch (error) {
@@ -251,6 +254,7 @@ export class Show {
     if (e.target.closest('[data-gift]')) return void this.gift(e.target.closest('[data-gift]'));
     if (e.target.closest('[data-brain]')) return void this.mind(e.target.closest('[data-brain]'));
     if (e.target.closest('[data-letter]')) return void this.letter(e.target.closest('[data-letter]'));
+    if (e.target.closest('[data-news]')) return void this.newspaper(e.target.closest('[data-news]'));
     const paper = e.target.closest('[data-paper]');
     if (paper) return void savePaper(paper.dataset.paper, this.state);
     const act = e.target.closest('[data-act]');
@@ -266,10 +270,7 @@ export class Show {
       const w = picker(this.state.d);
       return void (i >= 0 && (this.role !== 'phone' || w === 0) && this.act({ type: 'd.card', i, w }));
     }
-    if (this.lesson === 'paint') {
-      const i = this.screen === 'safe' && this.state.p.q < 0 ? this.stage.mistakeAt(e.offsetX, e.offsetY) : -1;
-      return void (i >= 0 && this.act({ type: 'p.spot', i }));
-    }
+    if (this.lesson === 'paint') return; // see strokes()
     if (this.lesson === 'time') {
       const i = this.stage.film ? -1 : this.stage.cellAt(e.offsetX, e.offsetY);
       return void (i >= 0 && this.act({ type: 't.shot', i }));
@@ -322,7 +323,7 @@ export class Show {
     let timer = null;
     const send = () => {
       timer = null;
-      if (dots.length) this.act({ type: this.lesson === 'paint' ? 'p.ink' : 'a.ink', d: dots });
+      if (dots.length) this.act({ type: 'a.ink', d: dots });
       dots = [];
     };
     // in the game the robot fires by itself as soon as the hand rests
@@ -338,7 +339,7 @@ export class Show {
       }, 900);
     };
     const stroke = (e) => {
-      const i = (this.lesson === 'ai' || this.lesson === 'paint') && this.stage && e.target.tagName === 'CANVAS' && this.allowed() ? this.stage.dotUnder(e.offsetX, e.offsetY) : -1;
+      const i = this.lesson === 'ai' && this.stage && e.target.tagName === 'CANVAS' && this.allowed() ? this.stage.dotUnder(e.offsetX, e.offsetY) : -1;
       if (i < 0) return (last = -1);
       const from = last < 0 ? i : last;
       const [x0, y0, x1, y1] = [from % SIDE, Math.floor(from / SIDE), i % SIDE, Math.floor(i / SIDE)];
@@ -360,6 +361,56 @@ export class Show {
     });
     this.root.addEventListener('pointermove', (e) => last >= 0 && e.buttons && stroke(e));
     for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => (rest(), (last = -1)));
+  }
+
+  /** Drawing with lines: seen here at once, sent on in small bundles. */
+  strokes() {
+    let last = null;
+    let points = '';
+    let fresh = true;
+    let timer = null;
+    const send = () => {
+      clearTimeout(timer);
+      timer = null;
+      if (points) this.act({ type: 'p.ink', d: points, n: fresh });
+      fresh = false;
+      points = '';
+    };
+    const under = (e) => (this.lesson === 'paint' && this.stage && e.target.tagName === 'CANVAS' && this.allowed() ? this.stage.pointUnder(e.offsetX, e.offsetY) : null);
+    const put = (at, first) => {
+      last = at;
+      points += code(at);
+      this.stage.wetInk(at, first);
+      timer ??= setTimeout(send, 90);
+    };
+    this.root.addEventListener('pointerdown', (e) => {
+      if (e.button > 0 || (e.pointerType === 'touch' && !e.isPrimary)) return;
+      send();
+      last = null;
+      const at = under(e);
+      if (!at) return;
+      fresh = true;
+      put(at, true);
+    });
+    this.root.addEventListener('pointermove', (e) => {
+      if (!last || !e.buttons || (e.pointerType === 'touch' && !e.isPrimary)) return;
+      const at = under(e);
+      if (at && Math.hypot(at[0] - last[0], at[1] - last[1]) >= 2) put(at, false);
+    });
+    for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => last && (send(), (last = null)));
+  }
+
+  /** His front page as a picture: into his friends' chat, or into Downloads. */
+  async newspaper(button) {
+    const blob = await paperBlob(this.state.p, this.pictures);
+    const file = new File([blob], 'rooznameh-yasin.jpg', { type: 'image/jpeg' });
+    try {
+      if (this.role !== 'show' && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'روزنامه‌ی یاسین' });
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+    }
+    keepFile(blob, file.name);
+    button.textContent = 'توی دانلودهاست!';
   }
 
   // ---- the computer he builds: carrying parts, drawing dots, playing ----
@@ -747,10 +798,12 @@ export class Show {
     }
     if (now.lesson === 'paint') {
       const [a, b] = [old.p, now.p];
-      if (old.s !== now.s || a === b || b.ink !== a.ink) return;
+      if (old.s !== now.s || a === b || b.ink.length > a.ink.length || b.sk.length > a.sk.length) return;
       if (b.v !== null && a.v === null) p(b.hits > a.hits ? 'good' : 'bad');
-      else if (b.found.length > a.found.length || (b.end && !a.end) || (b.same && !a.same) || (now.s === 0 && b.lv === 3 && a.lv === 2)) p('good');
-      else p(now.s === 0 ? 'brush' : 'click');
+      else if (b.fail && !a.fail) p('bad');
+      else if (b.pic !== a.pic || b.np !== a.np || b.st !== a.st || b.c !== a.c) return; // the stage makes these sounds
+      else if (b.hid && b.lv === 3 && a.lv === 2) p('good');
+      else if (b.ink === a.ink && b.sk === a.sk) p(b.lv !== a.lv || b.hid !== a.hid || b.busy !== a.busy ? 'brush' : b.nm !== a.nm || b.dd !== a.dd ? 'hop' : 'click');
       return;
     }
     if (now.lesson === 'duel') {
@@ -776,7 +829,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
     if (html === this.html) return;
     this.html = html;
     const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;
@@ -908,6 +961,14 @@ export class Show {
       this.stage.resize();
     }
   }
+}
+
+export function keepFile(blob, name) {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
 const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';

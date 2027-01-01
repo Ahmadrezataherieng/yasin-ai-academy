@@ -1,6 +1,7 @@
 // The laptop window: what to say, what to press, the clock, and a small live
 // copy of the show that can be used like the show itself.
 import { renew } from './link.js';
+import { keepFile } from './show.js';
 import { LESSONS, screensOf, scoreOf } from './state.js';
 import { BEFORE_CALL } from './content.js';
 import { pcBeat, PC_NOTES } from './pc/script.js';
@@ -25,14 +26,18 @@ import { radioLink } from './talk/state.js';
 import { talkBeat, TALK_NOTES } from './talk/script.js';
 import { talkControls } from './talk/teach.js';
 import { paintBeat, PAINT_NOTES } from './paint/script.js';
-import { paintControls } from './paint/teach.js';
+import { paperBlob } from './paint/news.js';
+import { PAINT_SCREENS } from './paint/state.js';
+import { paintControls, paintCopies } from './paint/teach.js';
 import { duelBeat, DUEL_NOTES } from './duel/script.js';
 import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
+const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
+
+const orders = (state) => (state.lesson === 'time' ? copies(state) : state.lesson === 'paint' ? paintCopies(state) : []);
 
 /** The buttons that make sense right now. */
 function controls(state, more) {
@@ -40,7 +45,7 @@ function controls(state, more) {
   if (state.lesson === 'bits') return bitsControls(state);
   if (state.lesson === 'ai') return aiControls(state, more);
   if (state.lesson === 'talk') return talkControls(state);
-  if (state.lesson === 'paint') return paintControls(state);
+  if (state.lesson === 'paint') return paintControls(state, more);
   if (state.lesson === 'duel') return duelControls(state);
   return pcControls(state, more);
 }
@@ -164,6 +169,11 @@ export function teacher(root, hub) {
   };
   async function take(file) {
     const { state } = hub;
+    if (file && state.lesson === 'paint' && ['make', 'news'].includes(PAINT_SCREENS[state.s])) {
+      const got = await readFile(file);
+      if (got?.kind === 'pic' && !got.clip) hub.offer(got.blob, { type: 'p.pic' });
+      return;
+    }
     const screen = state.lesson === 'time' ? TIME_SCREENS[state.s] : '';
     if (!file || !['cast', 'shots', 'voice'].includes(screen)) return;
     const { i } = state.t;
@@ -220,7 +230,7 @@ export function teacher(root, hub) {
     note(turn, state.turn ? 'نوبت یاسین: خودش می‌تونه بزنه' : 'نوبت یاسین: خاموش', state.turn ? 'good' : '');
     $('[data-step="-1"]').disabled = state.s === 0;
     $('[data-step="1"]').disabled = state.s === screensOf(state).length - 1;
-    const now = `${state.lesson} ${state.s} ${time ? copies(state).map((x) => x[2]).join() : ''}`;
+    const now = `${state.lesson} ${state.s} ${orders(state).map((x) => x[2]).join()}`;
     if (page === now) return;
     page = now;
     const notes = { time: TIME_NOTES, bits: BITS_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
@@ -232,7 +242,7 @@ export function teacher(root, hub) {
     });
     const n = notes[state.s];
     const first = state.s === 0;
-    const texts = time ? copies(state) : [];
+    const texts = orders(state);
     $('.extra').innerHTML = `
       ${texts.length ? `<h2>برای کپی کردن</h2>${texts.map(([title, how, text], i) => `<div class="copy"><b>${title}</b><button data-text="${i}">کپی</button><p>${how}</p><pre dir="ltr">${esc(text)}</pre></div>`).join('')}` : ''}
       <p class="goal"><b>هدف این صفحه</b>${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
@@ -344,7 +354,7 @@ export function teacher(root, hub) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.text) {
-      const text = copies(hub.state)[+b.dataset.text][2];
+      const text = orders(hub.state)[+b.dataset.text][2];
       await navigator.clipboard.writeText(text).then(() => (b.textContent = 'کپی شد!'), () => getSelection().selectAllChildren(b.parentElement.querySelector('pre')));
       setTimeout(() => (b.textContent = 'کپی'), 2500);
     }
@@ -367,6 +377,10 @@ export function teacher(root, hub) {
     if ('radio' in b.dataset) {
       const url = radioLink(hub.state.w, nameOf(hub.state.a));
       await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک ربات:', url));
+    }
+    if ('news' in b.dataset) {
+      keepFile(await paperBlob(hub.state.p, pictures), 'rooznameh-yasin.jpg');
+      b.textContent = 'توی دانلودهاست!';
     }
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));

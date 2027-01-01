@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, reduce, screensOf, GUEST_ACTIONS } from '../src/state.js';
+import { initial, reduce, forPhones, screensOf, GUEST_ACTIONS } from '../src/state.js';
 import { TIME_SCREENS, READY, MAX_WORDS, planOf, lengthOf } from '../src/time/state.js';
 import { timeBeat, copies, TIME_NOTES } from '../src/time/script.js';
 import { timePanel } from '../src/time/panel.js';
@@ -86,7 +86,7 @@ test('ready answers fit, the fullest state still fits through the relay, the pho
   s = play(s, { type: 'go', s: 4 }, { type: 't.bot', text: long }, { type: 't.kind', i: 2 }, ...[1, 2, 3].map((n) => ({ type: 't.rule', text: n + long })), { type: 't.ask', text: long }, { type: 't.answer', text: long });
   assert.ok(s.t.ans && s.t.rules.length === 3);
   check(s);
-  const size = JSON.stringify({ k: 'state', v: 123456789, ver: 1798759761, state: { ...s, notice: 'x'.repeat(90) } }).length;
+  const size = JSON.stringify({ k: 'state', v: 123456789, ver: 1798759761, state: forPhones({ ...s, notice: 'x'.repeat(90) }) }).length;
   assert.ok(size < 3950, String(size));
   assert.ok(!GUEST_ACTIONS.has('lesson') && !GUEST_ACTIONS.has('go') && !GUEST_ACTIONS.has('t.en') && !GUEST_ACTIONS.has('t.load'));
   assert.equal(TIME_NOTES.length, screensOf(s).length);

@@ -1,86 +1,80 @@
-// The words beside the easel, for every state of "how an AI paints and films".
-import { AMOUNTS, LOOKS, PAINT_SCREENS, RIDDLES, RIDDLE_SNOW, RIGHT, SPEEDS, SPOTS, sketched } from './state.js';
-import { WORDS } from './words.js';
+// The words beside the easel, for every state of "the strange newspaper".
+import { LEVELS, MAX_PICTURES, OWN, PAINT_SCREENS, RIDDLES, RIGHT, creature, makeStep, newsStep } from './state.js';
+import { ASK, CLIPS, INKS, INK_NAMES, WORDS } from './words.js';
 import { nameOf } from '../ai/state.js';
 import { fa, esc } from '../util.js';
 
 const btn = (action, text, kind = '', key = '') =>
   `<button class="btn ${kind}" data-p="${action.type}-${key || (action.i ?? action.v ?? '')}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
-const row = (...x) => `<div class="row">${x.join('')}</div>`;
-const pick = (type, names, now, field = 'i') => row(...names.map((x, i) => btn({ type, [field]: i }, x, 'small').replace('<button', `<button aria-pressed="${i === now}"`)));
+const row = (...x) => `<div class="row">${x.filter(Boolean).join('')}</div>`;
 
-export const MISSION = 'یه عکس یا ویدیوی عجیب پیدا کن و مثل کارآگاه بپرس: کی ساخته؟ از کجا اومده؟';
-export const RIDDLE_TEXT = [
-  { t: 'بستنی بود!', p: 'کی زودتر از همه دیدش؟' },
-  { t: 'ماهی بود!', p: 'مغزتون از چند تا نقطه یه ماهی ساخت.' },
-  { t: 'دوچرخه بود!', p: 'هر چی برفک کمتر، حدس راحت‌تر. هوش مصنوعی هم نقاشی رو همین‌جوری یاد می‌گیره.' },
-];
-export const SAMPLE_NAMES = ['گربه', 'گل', 'آدم‌برفی'];
-export const AMOUNT_NAMES = ['کم', 'نصفه', 'زیاد', 'فقط برفک'];
-export const LOOK_NAMES = LOOKS.map((n) => `${fa(n)} بار`);
-export const FILM_NAMES = ['ماهی', 'گربه‌ی قیفی', 'خورشید'];
-export const SPOT_TEXT = ['دستش شیش تا انگشت داره!', 'ساعت دو تا ۶ داره، ولی ۱۲ نداره!', 'گربه سه تا گوش داره!', 'شمع روی هواست، به کیک نچسبیده!'];
+export const RIDDLE_NAMES = ['دوچرخه', 'بستنی', 'ماهی'];
+const LONG = { bd: 18, ad: 24, nm: 12, pl: 20, dd: 26 };
+/** «گربه‌ی», «خرسِ», «آهوی» */
+const of = (x) => (/([^ا]ه)$/.test(x) ? `${x}‌ی` : /[او]$/.test(x) ? `${x}ی` : /ی$/.test(x) ? x : `${x}ِ`);
+export const asked = (p, step) => (step === 'ad' ? `${of(p.bd)} تو چی داره که بقیه ندارن؟` : step === 'dd' ? 'داشت چی‌کار می‌کرد؟' : ASK[step].t);
+const question = (p, step) => `<h1>${esc(asked(p, step))}</h1><p>${ASK[step].p}</p>
+  <form class="ask" data-send="p.${step}"><input name="q" maxlength="${LONG[step]}" autocomplete="off" aria-label="${ASK[step].t}" placeholder="${ASK[step].hint}"><button class="btn main">بنویس</button></form>${row(btn({ type: `p.${step}` }, 'یکی تو بگو', 'small'), step !== 'bd' && step !== 'pl' && btn({ type: 'p.back' }, 'قبلی رو عوض کن', 'small'))}`;
 
-/** Five situations: what happens, two answers, and why. RIGHT in state.js says which one is good. */
-export const CASES = [
-  { t: 'جایزه‌ی مجانی!', q: 'توی یه ویدیو، یه فوتبالیستِ معروف می‌گه: «شماره‌ی کارتِ بابات رو بفرست، یه پلی‌استیشن ببر!»', a: ['زود می‌فرستم', 'ساختگیه'], p: 'هوش مصنوعی می‌تونه صورت و صدای هر کسی رو بسازه. به این می‌گن <b class="hot">دیپ‌فیک</b>.' },
-  { t: 'داداش زنگ زد؟', q: 'یه شماره‌ی غریبه زنگ می‌زنه. صدای داداشه: «زود پول بفرست، به کسی هم نگو!»', a: ['قطع می‌کنم، به خودش زنگ می‌زنم', 'زود پول می‌فرستم'], p: 'صدا رو می‌شه با چند ثانیه ضبط ساخت. «زود باش» و «به کسی نگو» یعنی خطر!' },
-  { t: 'عکسِ دوستت', q: 'می‌خوای عکس دوستت رو با هوش مصنوعی خنده‌دار کنی.', a: ['اول ازش اجازه می‌گیرم', 'بی‌خبر می‌سازم و می‌فرستم'], p: 'عکسِ هر کس مالِ خودشه. اگه با تو همین کار رو می‌کردن، می‌خندیدی؟' },
-  { t: 'رباتِ فضول', q: 'یه چت‌بات می‌پرسه: «اسم مدرسه‌ت چیه؟ خونه‌تون کجاست؟»', a: ['می‌گم، ربات که آدم نیست', 'نمی‌گم'], p: 'آدرس، مدرسه، رمز و عکسِ خصوصی رو به ربات نمی‌گیم. معلوم نیست کجا ذخیره می‌شه.' },
-  { t: 'مشقِ فردا', q: 'فردا انشا داری و حوصله نداری.', a: ['خودم می‌نویسم، بعد نظرش رو می‌پرسم', 'می‌دم کلش رو بنویسه'], p: 'اگه اون بنویسه، مغزِ اون ورزش کرده، نه مالِ تو!' },
-];
-
-function snow(p) {
-  const x = RIDDLE_TEXT[p.k];
-  const clean = p.lv === RIDDLE_SNOW.length - 1;
-  if (clean) return `<h1>${x.t}</h1><p>${x.p}</p>${p.k < RIDDLES.length - 1 ? row(btn({ type: 'p.wipe' }, 'یکی دیگه', 'main')) : ''}`;
-  return `<h1>${['زیر این برفک چیه؟', 'حالا چی؟', 'دیگه معلومه، نه؟'][p.lv]}</h1><p>${p.lv ? 'چشم‌هاتون رو ریز کنید، یا برید عقب‌تر.' : 'یه نقاشی این زیر قایم شده. هر کی زودتر بگه، برنده‌ست.'}</p>${row(btn({ type: 'p.wipe' }, 'یه کم پاک کن', 'main'))}`;
-}
-
-function clean(p, nm) {
-  const [t, text] = [
-    ['این که آسونه!', `برفکِ کم. ${nm} راحت می‌گه زیرش چی بوده.`],
-    ['هنوز می‌بینه!', `سمت راست رو نگاه کن، بعد حدسِ ${nm} رو.`],
-    [`تو می‌بینی؟ ${nm} می‌بینه!`, 'چون هزاران نقاشیِ برفکی دیده و برای هر کدوم حدس زده.'],
-    ['این دیگه فقط برفکه', 'نمی‌دونه چیه، پس یه چیزِ گردِ محو می‌گه. حالا اگه یه کلمه هم بهش بگیم چی؟'],
-  ][p.n];
-  return `<h1>${t}</h1><p>${text}</p><div class="knobs"><span>چقدر برفک؟</span>${pick('p.snow', AMOUNT_NAMES, p.n)}<span>کدوم نقاشی؟</span>${pick('p.draw', SAMPLE_NAMES, p.d)}</div>`;
-}
-
-const both = (p) => p.say.map((i) => WORDS[i]).join(' و ');
-function paint(p, nm, stage) {
-  const total = LOOKS[p.looks];
-  const step = stage ? stage.step : p.on ? total : 0;
-  const busy = p.on && step < total;
-  const [t, text] = busy ? ['داره برفک رو پاک می‌کنه…', `بار ${fa(step)} از ${fa(total)}. هر بار حدس می‌زنه زیرش چیه.`]
-    : p.on ? (p.looks === 0 ? ['محو شد!', 'باید یواش‌یواش پاک کنه، نه یه‌ضرب.']
-      : p.say.length > 1 ? ['قاطی‌پاتی!', `${both(p)} با هم. تا حالا ندیده بودش!`]
-        : [`یه ${both(p)}یِ تازه!`.replace('هیِ', 'ه‌ی'), 'این نقاشی قبلاً هیچ‌جای دنیا نبود!'])
-      : p.say.length ? [`بکش: ${both(p)}`, sketched(p) ? 'از خط‌های تو شروع می‌کنه و کاملش می‌کنه.' : 'می‌تونی اول خودت با انگشت روی صفحه یه خط بکشی.']
-        : [`${nm}، نقاشی بکش!`, 'یه کلمه انتخاب کن. دو تا هم می‌شه!'];
-  const chips = row(...WORDS.map((x, i) => btn({ type: 'p.say', i }, x, 'small').replace('<button', `<button aria-pressed="${p.say.includes(i)}"`)));
-  const main = busy ? '' : row(...(p.say.length ? [btn({ type: 'p.go' }, p.on ? 'یکی دیگه' : 'نقاشی کن!', 'main')] : []), ...(p.on || sketched(p) ? [btn({ type: 'p.wash' }, 'صفحه‌ی خالی')] : []));
-  return `<h1>${t}</h1><p>${text}</p>${chips}${main}${p.on && !busy ? `<div class="knobs"><span>چند بار نگاه کنه؟</span>${pick('p.looks', LOOK_NAMES, p.looks)}</div>` : ''}`;
-}
-
-function film(p) {
-  const [t, text] = !p.same && p.sp >= 2 ? ['چرا می‌پره؟', 'چون هر عکس از یه برفکِ جدا اومده. عکس‌ها از هم خبر ندارن!']
-    : p.same && p.sp >= 2 ? ['حالا شد فیلم!', p.sp === 3 ? 'فیلم سینما هم ۲۴ تاست. همه‌ی عکس‌ها از یه برفک اومدن.' : 'همه‌ی عکس‌ها از یه برفک اومدن، پس به هم می‌خورن.']
-      : ['فیلم یا عکس؟', p.sp ? 'هنوز تک‌تک می‌بینی. تندترش کن!' : 'فیلم یعنی عکس، پشت سر هم. الان هر ثانیه یکی.'];
-  return `<h1>${t}</h1><p>${text}</p><div class="knobs"><span>چند عکس در ثانیه؟</span>${pick('p.speed', SPEEDS.map((x) => fa(x)), p.sp)}<span>برفک</span>${row(...[[false, 'هر عکس یکی'], [true, 'همه یکی']].map(([x, name]) => btn({ type: 'p.same', v: x }, name, 'small').replace('<button', `<button aria-pressed="${x === p.same}"`)))}<span>فیلم</span>${pick('p.film', FILM_NAMES, p.f)}</div>`;
-}
-
-function safe(p, nm) {
-  if (p.end) return `<h1>سه تا قانونِ طلایی</h1><p>هوش مصنوعی ابزارِ خفنیه، به شرطی که رئیس تو باشی.</p><div class="mission"><b>مأموریت مخفی</b>${MISSION}</div>`;
-  if (p.q >= 0) {
-    const c = CASES[p.q];
-    if (p.v === null) return `<h1>${c.t}</h1><p class="say">${c.q}</p><div class="answers">${c.a.map((x, v) => btn({ type: 'p.vote', v }, x)).join('')}</div>`;
-    return `<h1>${p.v === RIGHT[p.q] ? 'آفرین، زرنگ!' : 'آخ، گولت زد!'}</h1><p>${c.p}</p><p class="hint">${fa(p.hits)} درست از ${fa(p.q + 1)}</p>`;
+function snow(p, nm, stage, role) {
+  const mine = role === 'phone' || role === 'solo';
+  if (!p.hid) {
+    if (!mine) return `<h1>یاسین یه راز می‌کشه</h1><p>فقط خودش می‌بیندش. بعد قایمش می‌کنیم زیرِ برفک، و بقیه باید حدس بزنن!</p>`;
+    return `<h1>یه چیزی بکش!</h1><p>با انگشت، بزرگ و ساده. داداشت نمی‌بیندش!</p>${row(p.sk.length && btn({ type: 'p.hide' }, 'بره زیرِ برفک', 'main'), p.sk.length ? btn({ type: 'p.undo' }, 'خطِ آخر پاک', 'small') : btn({ type: 'p.hide' }, 'حسش نیست، یکی آماده بده', 'small'))}`;
   }
-  const last = p.found.at(-1);
-  if (p.found.length === SPOTS) return `<h1>هر ${fa(SPOTS)} تا رو گرفتی!</h1><p>${SPOT_TEXT[last]}</p><p class="hint">ولی مواظب باش: عکس‌های امروز دیگه معمولاً این اشتباه‌ها رو ندارن.</p>`;
-  return `<h1>کارآگاه، بیا!</h1><p>${last === undefined ? `این عکس ${fa(SPOTS)} تا اشتباه داره. پیداشون کن و بزن روشون.` : SPOT_TEXT[last]}</p><p class="hint">${fa(p.found.length)} از ${fa(SPOTS)}</p>`;
+  if (p.lv < LEVELS.length - 1) return `<h1>${['زیرِ این برفک چیه؟', 'حالا چی؟', 'دیگه معلومه، نه؟'][p.lv]}</h1><p>${p.lv ? 'چشم‌هاتون رو ریز کنید، یا برید عقب‌تر.' : 'هر کی زودتر بگه، یه امتیاز داره.'}</p>${row(btn({ type: 'p.wipe' }, 'یه کم پاک کن', 'main'))}`;
+  return `<h1>${p.sd < 0 ? 'این بود!' : `${RIDDLE_NAMES[p.sd]} بود!`}</h1><p>مغزت توی نقطه‌های شلوغ دنبالِ یه شکل می‌گرده. نقاشِ هوش مصنوعی هم همین کار رو می‌کنه.</p>${row(btn({ type: 'p.fresh' }, 'دوباره می‌کشم', 'main'), btn({ type: 'p.ready' }, 'یکی آماده'))}`;
 }
 
-const PANELS = { snow, clean, paint, film, safe };
-export const paintPanel = (state, stage) => PANELS[PAINT_SCREENS[state.s]](state.p, esc(nameOf(state.a)), stage);
+function find(p, nm, stage) {
+  const busy = p.w >= 0 && stage && stage.step < 16;
+  const words = row(...WORDS.map((x, i) => btn({ type: 'p.say', i }, x, 'small').replace('<button', `<button aria-pressed="${p.w === i}"`)));
+  if (p.w < 0) return `<h1>این زیر هیچی نیست!</h1><p>برفکِ خالیه. ولی ما به ${nm} دروغ می‌گیم: «این زیر یه چیزی هست، پیداش کن!»</p>${words}`;
+  if (busy) return `<h1>داره می‌گرده…</h1><p>${nm} ذره‌ذره برفک رو پاک می‌کنه و دنبالِ ${WORDS[p.w]} می‌گرده.</p>${words}`;
+  return `<h1>از هیچی، ${WORDS[p.w]}!</h1><p>${p.n ? 'برفکِ تازه، نقاشیِ تازه. هیچ‌وقت دوتاش یکی نمی‌شه.' : 'این نقاشی رو هیچ‌کس نکشیده بود. دوباره بزن، ببین همین میاد؟'}</p>${words}`;
+}
+
+const wait = (nm) => `<h1>صبر کن…</h1><p>نقاشِ بزرگ داره از توی برفک درش میاره. چند ثانیه طول می‌کشه.</p><p class="hint">${nm} فقط هفت تا کلمه بلد بود. این یکی میلیون‌ها عکس دیده.</p>`;
+const trouble = (p) => `<h1>نقاش خوابش برد!</h1><p>${p.fail === 'budget' ? 'امروز زیاد نقاشی کرده، خسته‌ست.' : 'جواب نمی‌ده.'} خودمون یه عکسِ تار می‌گیریم!</p>${row(btn({ type: 'p.own' }, 'عکسِ تارِ خودمون', 'main'), p.fail !== 'budget' && btn({ type: 'p.paint' }, 'دوباره بیدارش کن', 'small'))}`;
+
+function make(p, nm, stage) {
+  const step = makeStep(p);
+  if (p.busy !== null) return wait(nm);
+  if (p.fail) return trouble(p);
+  if (step === 'ink') {
+    const pens = `<div class="inks six">${INKS.map((c, i) => `<button style="background:${c}" aria-label="${INK_NAMES[i]}" aria-pressed="${i === p.pen}" data-p="p.pen-${i}" data-act='{"type":"p.pen","i":${i}}'></button>`).join('')}</div>`;
+    return `<h1>${esc(p.nm)} رو بکش!</h1><p>یه ${esc(p.bd)} با ${esc(p.ad)}.</p>${pens}${row(btn({ type: 'p.ok' }, p.ink.length ? 'تموم شد!' : 'یکی آماده بده', p.ink.length ? 'main' : 'small'), btn({ type: 'p.undo' }, 'خطِ آخر پاک', 'small'), !p.ink.length && btn({ type: 'p.back' }, 'اسمش رو عوض کن', 'small'))}`;
+  }
+  if (step === 'go') return `<h1>حالا واقعیش کنیم!</h1><p>نقاشی و حرف‌هات می‌ره پیشِ یه نقاشِ خیلی بزرگ. اون از رو‌شون یه عکس می‌سازه.</p>${row(btn({ type: 'p.paint' }, 'واقعیش کن!', 'main'), btn({ type: 'p.back' }, 'نقاشیم رو عوض کنم', 'small'))}`;
+  if (step !== 'pic') return question(p, step);
+  if (stage?.reveal) return `<h1>داره میاد…</h1><p>از توی برفک!</p>`;
+  if (p.pic === OWN) return `<h1>گیرش انداختیم!</h1><p>${esc(p.nm)}، نصفِ شب، با دستِ لرزون. همه‌ی عکسِ هیولاها همین‌جوری تارن!</p>${row(p.ai && p.made < MAX_PICTURES && btn({ type: 'p.paint' }, 'بدیم نقاشِ بزرگ', 'small'), btn({ type: 'p.back' }, 'نقاشیم رو عوض کنم', 'small'))}`;
+  const more = p.ai && p.made < MAX_PICTURES - 1;
+  return `<h1>${esc(p.nm)} زنده شد!</h1><p>${p.wish ? 'حرفت رو گوش کرد؟ هر چی دقیق‌تر بگی، بیشتر مالِ خودته.' : 'کدوم‌هاش رو تو گفتی؟ کدوم‌ها رو خودش از خودش درآورد؟'}</p>${more ? `<form class="ask" data-send="p.wish"><input name="q" maxlength="40" autocomplete="off" aria-label="چی عوض بشه؟" placeholder="یه چیز اضافه کن: کلاهِ قرمز"><button class="btn main">عوضش کن</button></form>` : ''}`;
+}
+
+function news(p, nm, stage) {
+  const step = newsStep(p);
+  if (p.busy !== null) return wait(nm);
+  if (p.fail) return trouble(p);
+  if (step === 'pl' || step === 'dd') return (step === 'pl' ? '<b class="no">خبرِ فوری!</b>' : '') + question(p, step);
+  if (step === 'go') return `<h1>عکسِ خبر رو بگیریم</h1><p>${esc(creature(p).nm)} توی ${esc(p.pl)}، ${esc(p.dd)}!</p>${row(btn({ type: 'p.paint' }, 'عکس بگیر!', 'main'), btn({ type: 'p.back' }, 'عوضش کنم', 'small'))}`;
+  return `<h1>چاپ شد!</h1><p>سردبیر یاسین، روزنامه‌ت دراومد. بلند بخونش، مثلِ اخبار!</p><p class="hint">اگه این رو بی‌توضیح بفرستی، چند نفر باورش می‌کنن؟</p>${row(btn({ type: 'p.back' }, 'خبر رو عوض کنم', 'small'))}`;
+}
+
+function check(p) {
+  const x = CLIPS[p.c];
+  const source = `<p class="quote"><b>کی گفته؟</b> ${x.src}</p>`;
+  if (p.end) return `<h1>سه تا سؤالِ کارآگاه</h1><div class="mission"><b>قبل از باور کردن بپرس:</b>۱. کی گفته؟<br>۲. جای دیگه هم نوشتن؟<br>۳. ازم چی می‌خواد؟</div><p class="hint">${fa(p.hits)} درست از ${fa(RIGHT.length)}</p>`;
+  if (p.v === null) return `<h1>راسته یا الکی؟</h1>${p.src ? source : '<p>با چشم نمی‌شه فهمید. می‌تونی اول بپرسی کی گفته.</p>'}${row(btn({ type: 'p.vote', v: true }, 'راسته', 'main'), btn({ type: 'p.vote', v: false }, 'الکیه', 'danger'))}${p.src ? '' : row(btn({ type: 'p.src' }, 'کی گفته؟'))}`;
+  return `<h1>${p.v === RIGHT[p.c] ? 'آفرین، کارآگاه!' : 'ای وای، گول خوردی!'}</h1><p>${x.p}</p>${p.src ? '' : source}${row(btn({ type: 'p.next' }, p.c < RIGHT.length - 1 ? 'خبرِ بعدی' : 'جمع‌بندی', 'main'))}`;
+}
+
+function gift(p, nm, stage, role) {
+  if (!p.st) return `<h1>مُهرِ راستگویی</h1><p>خبرت الکیه و خیلی هم خنده‌داره. ولی یه شوخیِ خوب، آخرش می‌گه شوخی بود.</p>${row(btn({ type: 'p.stamp' }, 'مُهر بزن!', 'main'))}`;
+  const send = role === 'phone' || role === 'solo' ? 'بفرست برای دوستات' : 'عکسِ روزنامه رو نگه دار';
+  return `<h1>روزنامه‌ی یاسین</h1><p>خودت فکرش رو کردی، خودت کشیدیش، خودت نوشتیش. نقاش فقط کمک کرد.</p><div class="row"><button class="btn main" data-news data-p="news">${send}</button></div>`;
+}
+
+const PANELS = { snow, find, make, news, check, gift };
+export const paintPanel = (state, stage, role) => PANELS[PAINT_SCREENS[state.s]](state.p, esc(nameOf(state.a)), stage, role);

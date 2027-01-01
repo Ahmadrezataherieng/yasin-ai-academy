@@ -1,4 +1,4 @@
-// Pictures of "how an AI paints": node test/paint-pictures.mjs <folder> <width> <height> [names…]
+// Pictures of the strange newspaper: node test/paint-pictures.mjs <folder> <width> <height> [names…]
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -6,14 +6,19 @@ const [out, w, h, ...only] = process.argv.slice(2);
 await mkdir(out, { recursive: true });
 const say = (type, rest = {}) => ({ type: `p.${type}`, ...rest });
 const go = (s) => ({ type: 'go', s });
-const times = (n, x) => Array(n).fill(x);
-const line = Array.from({ length: 14 }, (_, i) => [6 * 28 + 6 + i, (6 + i) * 28 + 6, (6 + i) * 28 + 19, 19 * 28 + 6 + i]).flat();
+const wipes = (n) => Array(n).fill(say('wipe'));
+const words = ['bd', 'ad', 'nm'].map((x) => say(x));
+const sun = [say('ink', { d: 'WGaHeNeVaZWaQYMUMOQIWG', n: true }), say('ink', { d: 'W4W8', n: true }), say('ink', { d: 'mOtO', n: true }), say('ink', { d: 'WiWp', n: true }), say('ink', { d: '8OFO', n: true }), say('ink', { d: 'RMRO', n: true }), say('ink', { d: 'aMaO', n: true })];
+const made = [go(2), ...words, say('ok'), say('own')];
+const paper = [...made, 'rest', go(3), say('pl'), say('dd'), say('own')];
 const moments = {
-  riddle: [[], 2], half: [[say('wipe'), say('wipe')], 2], ice: [times(3, say('wipe')), 1], bike: [times(11, say('wipe')), 3],
-  class: [[go(1), 'wait'], 2], much: [[go(1), say('snow', { i: 2 }), 'wait'], 2], none: [[go(1), say('snow', { i: 3 }), 'wait'], 2],
-  empty: [[go(2)], 2], word: [[go(2), say('say', { i: 0 })], 2], busy: [[go(2), say('say', { i: 0 }), say('go'), 'wait'], 1.6], cat: [[go(2), say('say', { i: 0 }), say('go'), 'wait'], 9], once: [[go(2), say('say', { i: 0 }), say('go'), say('looks', { i: 0 }), 'wait'], 3], two: [[go(2), say('say', { i: 1 }), say('say', { i: 7 }), say('go'), 'wait'], 9], draw: [[go(2), say('say', { i: 2 }), say('ink', { d: line })], 2], both: [[go(2), say('say', { i: 2 }), say('ink', { d: line }), say('go'), 'wait'], 9],
-  film: [[go(3)], 2.4], jump: [[go(3), say('speed', { i: 2 })], 2], cream: [[go(3), say('speed', { i: 3 }), say('same', { v: true }), say('film', { i: 1 })], 2.3],
-  hunt: [[go(4)], 2], found: [[go(4), ...[0, 1, 2, 3].map((i) => say('spot', { i }))], 2], tv: [[go(4), say('quiz')], 2], phone: [[go(4), say('quiz'), say('vote', { v: 0 }), say('quiz')], 2], photo: [[go(4), ...times(2, [say('quiz'), say('vote', { v: 0 })]).flat(), say('quiz')], 2], nosy: [[go(4), ...times(3, [say('quiz'), say('vote', { v: 0 })]).flat(), say('quiz')], 2], home: [[go(4), ...times(4, [say('quiz'), say('vote', { v: 0 })]).flat(), say('quiz')], 2], why: [[go(4), ...times(2, [say('quiz'), say('vote', { v: 0 })]).flat()], 2], end: [[go(4), ...times(5, [say('quiz'), say('vote', { v: 0 })]).flat(), say('quiz')], 2],
+  blank: [[], 1], drawn: [sun, 1], under: [[...sun, say('hide')], 1], half: [[...sun, say('hide'), ...wipes(1)], 1], nearly: [[...sun, say('hide'), ...wipes(2)], 1], solved: [[...sun, say('hide'), ...wipes(3)], 2], ready: [[say('hide'), ...wipes(3)], 2],
+  trick: [[go(1)], 1], busy: [[go(1), say('say', { i: 0 }), 'wait'], 1.6], cat: [[go(1), say('say', { i: 0 }), 'wait'], 9], ice: [[go(1), say('say', { i: 4 }), say('say', { i: 4 }), 'wait'], 9],
+  ask: [[go(2)], 1], extra: [[go(2), say('bd')], 1], name: [[go(2), ...words.slice(0, 2)], 1], sheet: [[go(2), ...words], 1], go: [[go(2), ...words, say('ok')], 1],
+  wait: [[say('ai', { on: true }), go(2), ...words, say('ok'), say('paint')], 2], fail: [[say('ai', { on: true }), go(2), ...words, say('ok'), say('paint'), say('fail', { why: 'ai' })], 2], coming: [made, 1.9], own: [made, 6],
+  place: [[...made, go(3)], 5], deed: [[...made, go(3), say('pl')], 5], shoot: [[...made, go(3), say('pl'), say('dd')], 5], fly: [paper, 0.35], page: [paper, 3],
+  news1: [[go(4)], 2], news2: [[go(4), say('vote', { v: false }), say('next'), say('src')], 2], news3: [[go(4), ...[0, 1].flatMap(() => [say('vote', { v: true }), say('next')]), say('vote', { v: true })], 2], three: [[go(4), ...[0, 1, 2].flatMap(() => [say('vote', { v: true }), say('next')])], 2],
+  stamp: [[...paper, go(5)], 2], hit: [[...paper, go(5), 'rest', say('stamp')], 0.2], done: [[...paper, go(5), 'rest', say('stamp')], 2],
 };
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });
@@ -37,7 +42,8 @@ for (const name of only.length ? only : Object.keys(moments)) {
       renderer.render = render;
     };
     for (const a of actions) {
-      if (a !== 'wait') hub.dispatch(a);
+      if (a === 'rest') run(4);
+      else if (a !== 'wait') hub.dispatch(a);
       else { // until the painter in its own thread has finished
         await new Promise((r) => setTimeout(r, 100));
         while (stage.painter.busy) await new Promise((r) => setTimeout(r, 50));
@@ -51,7 +57,7 @@ for (const name of only.length ? only : Object.keys(moments)) {
     if (low > 0) return `UNDER THE BUTTONS ${Math.round(low)}`;
     return panel.scrollHeight > panel.clientHeight + 2 || panel.scrollWidth > panel.clientWidth + 2 ? `TOO MUCH TEXT ${panel.scrollHeight} > ${panel.clientHeight}` : 'ok';
   }, { actions, seconds });
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(700);
   await page.screenshot({ path: `${out}/${name}-${w}.png` });
   console.log(name, wide);
 }
