@@ -9,6 +9,7 @@ import { letterPage } from './bits/letter.js';
 import { readQuiz } from './duel/state.js';
 import { quizPage } from './duel/quiz.js';
 import { duelClock } from './duel/clock.js';
+import { labPage } from './lab/frame.js';
 import { initial } from './state.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
@@ -84,13 +85,19 @@ function radioPage({ name, bk }) {
 }
 
 // Another address after the # is another page, also in a tab that is open already.
-addEventListener('hashchange', () => location.reload());
+// Only between two studios nothing has to be loaded again.
+addEventListener('hashchange', () => {
+  const to = new URLSearchParams(location.hash.slice(1));
+  if (root.classList.contains('lab') && to.has('lab')) labPage(root, to.get('lab'));
+  else location.reload();
+});
 
 async function start() {
   const present = hash.has('bazi') && readGift(hash.get('bazi'));
   if (present) return giftPage(root, present);
   if (hash.has('nameh')) return letterPage(root, readLetter(hash.get('nameh')));
   if (hash.has('mosabeghe')) return quizPage(root, readQuiz(hash.get('mosabeghe')));
+  if (hash.has('lab')) return labPage(root, hash.get('lab'));
   const mind = hash.has('jadu') && readBrain(hash.get('jadu'));
   if (mind) return brainPage(mind);
   const radio = hash.has('radio') && readRadio(hash.get('radio'));
@@ -124,7 +131,12 @@ async function start() {
         ['paint', 'روزنامه‌ی عجیب', 'فقط خودِ درس، بدون یادداشت'],
         ['duel', 'دوئلِ بزرگ', 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],
         ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],
+        ['lab', 'استودیوها', 'خودت بساز و امتحان کن'],
       ]);
+  if (who === 'lab') {
+    history.replaceState(null, '', '#lab');
+    return labPage(root);
+  }
   if (who === 'nameh') return letterPage(root, null);
   if (who === 'teacher') {
     const hub = new Hub({ online: true });
