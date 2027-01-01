@@ -22,6 +22,8 @@ import { aiPanel } from './ai/panel.js';
 import { brainLink, nameOf } from './ai/state.js';
 import { TalkStage } from './talk/stage.js';
 import { talkPanel } from './talk/panel.js';
+import { Mouth } from './talk/mouth.js';
+import { missing, radioLink } from './talk/state.js';
 import { PaintStage } from './paint/stage.js';
 import { paintPanel } from './paint/panel.js';
 import { DuelStage } from './duel/stage.js';
@@ -60,6 +62,7 @@ export class Show {
     this.tagList = [...this.tags.children];
     this.pictures = new Pictures(link, () => this.write());
     this.mic = new Voice(() => this.write());
+    this.mouth = new Mouth(() => this.write());
 
     root.addEventListener('pointerdown', () => (this.sound.start(), role !== 'preview' && ear().resume?.().then(() => this.tell())));
     root.addEventListener('click', (e) => this.click(e));
@@ -107,7 +110,7 @@ export class Show {
         ? new FilmStage(canvas, { small, calm, pictures: this.pictures, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
         : lesson === 'ai' ? new AiStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name), onMiss: (x) => this.act({ type: 'a.miss', ...x }) })
-        : lesson === 'talk' ? new TalkStage(canvas, { small, calm, onChange: () => (this.sound.play('hop'), this.write()) })
+        : lesson === 'talk' ? new TalkStage(canvas, { small, calm, mouth: this.mouth, onChange: () => this.write(), onSay: (list) => this.say(list), onAir: (on, id) => this.onair(on, id) })
         : lesson === 'paint' ? new PaintStage(canvas, { small, calm, onChange: () => (this.sound.play('brush'), this.write()), onSound: (name) => this.sound.play(name) })
         : lesson === 'duel' ? new DuelStage(canvas, { small, calm, onSound: (name) => this.sound.play(name) })
         : new PcStage(canvas, { small, calm, onChange: () => this.write(), onSound: (name) => this.sound.play(name) });
@@ -198,7 +201,7 @@ export class Show {
   tell() {
     const notice = this.$('.notice');
     // a browser keeps quiet until somebody has touched the window
-    const mute = this.lesson === 'time' && this.role === 'show' && this.screen !== 'cast' && ear().state !== 'running';
+    const mute = ((this.lesson === 'time' && this.screen !== 'cast') || (this.lesson === 'talk' && ['talk', 'fake', 'gift'].includes(this.screen))) && this.role === 'show' && ear().state !== 'running';
     const text = this.state?.notice || this.own || (mute ? 'یه بار روی این صفحه کلیک کن تا صدا بیاد' : '');
     notice.hidden = !text;
     notice.textContent = text;
@@ -233,6 +236,12 @@ export class Show {
     if (this.dragged) return void (this.dragged = false); // a part was carried, this is not a press
     const go = e.target.closest('[data-go]');
     if (go) return this.link.dispatch({ type: 'go', s: this.state.s + +go.dataset.go });
+    if (e.target.closest('[data-save]') && this.lesson === 'talk') {
+      this.wish = !!window.MediaRecorder && !!this.stage;
+      return this.act({ type: 'w.film' });
+    }
+    if (e.target.closest('[data-radio]')) return void this.radio(e.target.closest('[data-radio]'));
+    if (e.target.closest('[data-mic]') && this.lesson === 'talk') return void this.take();
     if (e.target.closest('[data-save]')) {
       this.wish = !!window.MediaRecorder && !!this.stage;
       return this.act({ type: 't.film' });
@@ -248,8 +257,9 @@ export class Show {
     if (act) return this.act(JSON.parse(act.dataset.act));
     if (e.target.tagName !== 'CANVAS' || !this.stage || this.lesson === 'bits' || this.lesson === 'ai') return; // see lamps() and paper()
     if (this.lesson === 'talk') {
-      const word = this.screen === 'write' && this.stage.told >= this.state.w.say.length ? this.stage.crateAt(e.offsetX, e.offsetY) : null;
-      return void (word && this.act({ type: 'w.pick', word }));
+      if (this.state.w.film) return;
+      const i = this.screen === 'talk' && this.stage.told >= this.state.w.say.length ? this.stage.pieceAt(e.offsetX, e.offsetY) : -1;
+      return void (i >= 0 && this.act({ type: 'w.pick', i }));
     }
     if (this.lesson === 'duel') {
       const i = this.screen === 'oral' && this.state.d.c === null ? this.stage.cardAt(e.offsetX, e.offsetY) : -1;
@@ -280,6 +290,7 @@ export class Show {
       return this.link.dispatch({ type: 'go', s: this.state.s + step });
     }
     if (this.lesson === 'duel' && +e.key >= 1 && +e.key <= 3) return this.act({ type: 'd.lock', w: this.role === 'solo' && this.state.d.r[this.state.s]?.lk[0] === null ? 0 : 1, v: +e.key - 1 });
+    if (this.lesson === 'talk' && this.state.w.film && e.key === 'Escape') return this.act({ type: 'w.stop' });
     if (this.filming && e.key === 'Escape') return this.act({ type: 't.stop' });
     if (e.code === 'KeyF') this.fullscreen();
     if (e.code === 'KeyM') this.sound.on = !this.sound.on;
@@ -491,6 +502,149 @@ export class Show {
     const { a } = this.state;
     return this.give(button, { title: nameOf(a), text: `${nameOf(a)} رو خودم ساختم و خودم بهش یاد دادم! ببین خطِ تو رو هم می‌خونه؟`, url: brainLink(a) });
   }
+  /** His talking robot as a link: the sentences, never the voice. */
+  radio(button) {
+    const nm = nameOf(this.state.a);
+    return this.give(button, { title: `رادیو ${nm}`, text: `${nm} رو خودم ساختم! جمله‌هایی می‌گه که هیچ‌کس ننوشته. صدای خودت رو بهش بده!`, url: radioLink(this.state.w, nm) });
+  }
+
+  // ---- the robot that talks ----
+
+  /** One piece after the other from his microphone. */
+  async take() {
+    if (!this.allowed()) return;
+    if (this.mouth.phase) return void this.mouth.stop();
+    const done = new Set();
+    let sending = Promise.resolve();
+    let told = -2;
+    await this.mouth.session(() => {
+      const i = this.lesson === 'talk' && this.screen === 'voice' ? missing(this.state.w).find((x) => !done.has(x)) ?? -1 : -1;
+      if (i !== told) this.act({ type: 'w.rec', i: (told = i) });
+      return i;
+    }, (i, { blob, a, b }) => {
+      done.add(i);
+      this.sound.play('click');
+      sending = sending.then(() => this.link.offer(blob, { type: 'w.voice', i, a, b })).catch(() => {});
+    });
+    this.act({ type: 'w.rec', i: -1 });
+    this.busy('صدات داره می‌ره…');
+    await sending;
+    this.busy('');
+  }
+  /** The stage says these pieces now: his voice, or a beeping robot where it is missing. */
+  say(list) {
+    if (!this.sound.on) return;
+    const voices = list.map((x) => x.v && this.pictures.voice(x.v[0]));
+    this.soundOf((ctx, out) => {
+      const now = ctx.currentTime + 0.02;
+      const to = ctx.createGain();
+      to.connect(out);
+      if (this.tape) to.connect(this.tape);
+      list.forEach((x, k) => {
+        const at = now + x.at;
+        const g = ctx.createGain();
+        g.connect(to);
+        if (voices[k]) {
+          const data = voices[k].getChannelData(0);
+          const { sampleRate } = voices[k];
+          let peak = 0.02;
+          for (let i = Math.floor(x.v[1] * sampleRate); i < Math.min(data.length, x.v[2] * sampleRate); i += 5) peak = Math.max(peak, Math.abs(data[i]));
+          const loud = Math.min(8, 0.85 / peak);
+          g.gain.setValueAtTime(0, at);
+          g.gain.linearRampToValueAtTime(loud, at + 0.015);
+          g.gain.setValueAtTime(loud, at + x.d - 0.03);
+          g.gain.linearRampToValueAtTime(0, at + x.d);
+          const node = ctx.createBufferSource();
+          node.buffer = voices[k];
+          node.connect(g);
+          node.start(at, x.v[1], x.d);
+          return;
+        }
+        const n = Math.max(2, Math.round([...x.text].length / 2));
+        for (let i = 0; i < n; i++) {
+          const o = ctx.createOscillator();
+          o.type = 'square';
+          o.frequency.value = 190 + ((x.text.charCodeAt(i * 2) || 7) * 53) % 260;
+          const s = at + (i * x.d) / n;
+          const e = ctx.createGain();
+          e.gain.setValueAtTime(0, s);
+          e.gain.linearRampToValueAtTime(0.07, s + 0.01);
+          e.gain.linearRampToValueAtTime(0, s + (x.d / n) * 0.85);
+          o.connect(e).connect(g);
+          o.start(s);
+          o.stop(s + x.d / n);
+        }
+      });
+    });
+  }
+  /** The radio show begins (true), is over (null) or was stopped (false). */
+  onair(on, x) {
+    if (on === null) return this.act({ type: 'w.stop', id: x });
+    this.root.classList.toggle('full', on);
+    this.layout();
+    this.whole = !on && x;
+    if (on) {
+      if (this.wish) this.record3d();
+      this.jingle();
+    } else this.reel?.();
+    this.wish = false;
+    this.write();
+  }
+  jingle() {
+    this.soundOf((ctx, out) => [392, 523, 659, 784, 1047].forEach((f, i) => {
+      const t = ctx.currentTime + 0.25 + i * 0.16;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      o.connect(g).connect(out);
+      if (this.tape) g.connect(this.tape);
+      o.start(t);
+      o.stop(t + 0.75);
+    }));
+  }
+  /** Keeps the show as a film: the picture of the stage with its sound. */
+  record3d() {
+    const mimeType = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((x) => MediaRecorder.isTypeSupported(x));
+    const canvas = this.$('.world');
+    try {
+      // always the same size, whatever the window is
+      const copy = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 });
+      const g = copy.getContext('2d');
+      const stream = copy.captureStream(30);
+      this.tape = ear().createMediaStreamDestination();
+      for (const track of this.tape.stream.getAudioTracks()) stream.addTrack(track);
+      const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6e6 });
+      const bits = [];
+      let whole = false;
+      rec.ondataavailable = (e) => e.data.size && bits.push(e.data);
+      this.copy = () => {
+        const k = Math.max(1280 / canvas.width, 720 / canvas.height);
+        g.drawImage(canvas, (1280 - canvas.width * k) / 2, (720 - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
+      };
+      rec.onstop = () => {
+        if (!whole) return;
+        const type = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(bits, { type: `video/${type}` })), download: `radio-yasin.${type}` });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      };
+      this.reel = () => {
+        whole = this.whole;
+        this.reel = this.copy = this.tape = null;
+        rec.stop();
+      };
+      rec.start(1000);
+    } catch (error) {
+      console.warn('no film', error);
+      this.reel = this.copy = this.tape = null;
+      this.busy('این دستگاه نمی‌تونه ضبط کنه. روی لپ‌تاپ ضبطش کنید.');
+      setTimeout(() => this.busy(''), 5000);
+    }
+  }
   async give(button, what) {
     const { url } = what;
     try {
@@ -510,6 +664,7 @@ export class Show {
   render(state) {
     const old = this.state;
     this.state = state;
+    if (old?.lesson === 'talk' && state.lesson !== 'talk') this.mouth.stop(), this.reel?.();
     this.world(state.lesson);
     if (state.lesson !== 'time' && this.filming) this.hush(), (this.filming = this.recorder = null);
     this.stage?.show(state);
@@ -583,11 +738,11 @@ export class Show {
     }
     if (now.lesson === 'talk') {
       const [a, b] = [old.w, now.w];
-      if (old.s !== now.s || a === b || b.say.length > a.say.length) return; // the train makes its own sound
-      if (b.vote !== null && a.vote === null) p(b.hits > a.hits ? 'good' : 'bad');
-      else if ((b.open && !a.open) || b.own.length > a.own.length || (b.end && !a.end) || (b.more && !a.more)) p('good');
-      else if (b.n > a.n) p('thud');
-      else p(b.glue > a.glue ? 'hop' : 'click');
+      if (old.s !== now.s || a === b || this.mouth.phase || b.rec >= 0 || a.rec >= 0 || b.vo !== a.vo) return; // quiet, please
+      if (b.say !== a.say || b.film !== a.film || (b.trap && b.trap.a === null)) return; // the robot speaks
+      if (b.trap && b.trap.a !== a.trap?.a) p(b.fool > a.fool ? 'good' : 'bad');
+      else if ((b.open && !a.open) || b.like.length > a.like.length || (b.end && !a.end) || (b.safe && !a.safe) || (b.bk.length === 12 && a.bk.length < 12)) p('good');
+      else p(b.bk.length > a.bk.length ? 'hop' : 'click');
       return;
     }
     if (now.lesson === 'paint') {
@@ -621,7 +776,7 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
+    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
     if (html === this.html) return;
     this.html = html;
     const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;
@@ -713,6 +868,7 @@ export class Show {
     if (!this.state) return;
     if (this.stage) {
       this.stage.frame(dt);
+      this.copy?.();
       if (this.stage.film && this.recorder) this.recorder.frame(this.stage.film.t, this.stage.info());
       if (this.stage.film) this.whole = this.stage.film.t > this.stage.film.long - 0.5;
       this.keepQuick(dt);

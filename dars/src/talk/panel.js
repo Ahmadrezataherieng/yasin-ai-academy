@@ -1,96 +1,99 @@
-// The words beside the station, for every state of "how an AI talks".
-import { TALK_SCREENS, WATCH, PLACES, RIDDLES, TRUTH, ended, watched } from './state.js';
-import { AMOUNTS, BOOK, END, MAX_GLUE, capital, followers, pieces, rules, wordsOf } from './mind.js';
+// The words beside the radio studio, for every state of "the robot that talks".
+import { MAX_PIECE, RIDDLES, TALK_SCREENS, TRAPS, full, liked, missing, wanted } from './state.js';
+import { COLS, GO, GO_TEXT, LINES, bookOf, chances, inBook, possible, sentence } from './mind.js';
 import { nameOf } from '../ai/state.js';
 import { fa, esc } from '../util.js';
 
 const btn = (action, text, kind = '', key = '') =>
-  `<button class="btn ${kind}" data-p="${action.type}-${key || (action.i ?? action.n ?? action.v ?? '')}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
-const row = (...x) => `<div class="row">${x.join('')}</div>`;
-const form = (type, max, text) => `<form class="ask" data-send="${type}"><input name="q" maxlength="${max}" autocomplete="off" aria-label="${text}" placeholder="${text}"><button class="btn">بزن</button></form>`;
-const pressed = (html, on) => html.replace('<button', `<button aria-pressed="${on}"`);
+  `<button class="btn ${kind}" data-p="${action.type}-${key || (action.i ?? action.v ?? '')}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
+const row = (...x) => `<div class="row">${x.filter(Boolean).join('')}</div>`;
+const go = (name) => ({ type: 'go', s: TALK_SCREENS.indexOf(name) });
 
-export const MISSION = 'از یه هوش مصنوعی یه چیزی بپرس که جوابش رو خودت می‌دونی. مچش رو بگیر!';
-export const SAMPLE = 'یاسین کتاب‌های اژدهاها رو دوست داره';
-export const TEXTS = [SAMPLE, 'گربه‌ی گرسنه پنیر می‌خوره', 'Erdbeere'];
-
-/** The sentences without an end: start, possible ends, title and text afterwards. */
+/** The sentences without an end. */
 export const ENDS = [
-  { start: 'یکی بود، یکی', ends: ['نبود'], t: 'همه گفتن «نبود»!', p: 'چون هزار بار شنیدینش. کسی فکر نکرد، خودش اومد.' },
-  { start: 'یه توپ دارم قلقلیه، سرخ و سفید و', ends: ['آبیه'], t: 'آبیه!', p: 'یه کلمه بیشتر بهش نمیاد. مغزت از قبل بلد بود.' },
-  { start: 'بابا در یخچال رو باز کرد و دید', ends: ['پنیر', 'هیچی', 'یه پنگوئن', 'یاسین'], t: 'این یکی چند تا جواب داره!', p: 'بعضی کلمه‌ها بیشتر بهش میان، بعضی کمتر. ولی «دوچرخه‌سواری» اصلاً نمیاد!' },
+  { start: 'یکی بود، یکی', ends: ['نبود!'] },
+  { start: 'بابا در یخچال رو باز کرد و دید', ends: ['پنیر', 'هیچی', 'یه پنگوئن', 'یاسین!'] },
 ];
-
-/** Four things an AI could say with full confidence. */
-export const CLAIMS = [
-  { q: 'اختاپوس سه تا قلب داره.', a: 'واقعاً سه تا داره! عجیب بود، ولی درست.' },
-  { q: 'از روی ماه می‌شه دیوار چین رو با چشم دید.', a: 'نه، از اون‌جا دیده نمی‌شه. ولی آدم‌ها این رو کلی جا نوشتن، هوش مصنوعی هم از نوشته‌ها یاد می‌گیره.' },
-  { q: 'توی سیاره‌ی زهره، یه دور چرخیدن دور خودش از یه سالش طولانی‌تره.', a: 'درسته! زهره خیلی تنبله. ۲۴۳ روز طول می‌کشه تا یه دور بچرخه، ولی سالش ۲۲۵ روزه.' },
-  { q: 'طبق یه تحقیق در سال ۲۰۱۹، گربه‌ها سه‌شنبه‌ها ۱۲ درصد بیشتر می‌خوابن.', a: 'از خودمون درآوردیم! عدد و سال داشت، پس راست به نظر می‌اومد. هوش مصنوعی هم همین‌جوری گول می‌زنه.' },
-];
+export const ASKS = ['کی؟', 'رفت توی کجا؟', 'و چیکار کرد؟'];
+const HINTS = ['مثلاً: بابا', 'مثلاً: یخچال', 'مثلاً: آواز خوند'];
 
 function guess(w) {
-  const x = ENDS[w.k];
-  if (!w.open) return `<h1>${w.k ? 'این یکی چی؟' : 'بقیه‌ش رو بگو!'}</h1><p>${w.k === 2 ? 'همه با هم، هر کی هر چی به ذهنش رسید!' : 'هر کی زودتر کلمه‌ی آخر رو بگه، برنده‌ست.'}</p>${row(btn({ type: 'w.open' }, 'نشون بده', 'main'))}`;
-  return `<h1>${x.t}</h1><p>${x.p}</p>${w.k < RIDDLES - 1 ? row(btn({ type: 'w.open' }, 'یکی دیگه', 'main')) : '<p class="hint">ChatGPT هم همین بازی رو می‌کنه: حدسِ کلمه‌ی بعدی.</p>'}`;
+  if (!w.open) return `<h1>بقیه‌ش رو بگو!</h1><p>${w.k ? 'هر کی هر چی به ذهنش رسید، داد بزنه!' : 'هر کی زودتر بگه، برنده‌ست.'}</p>${row(btn({ type: 'w.open' }, 'نشون بده', 'main'))}`;
+  if (w.k < RIDDLES - 1) return `<h1>نبود!</h1><p>مغزت کلمه‌ی بعدی رو از قبل آماده داشت.</p>${row(btn({ type: 'w.open' }, 'یکی دیگه', 'main'))}`;
+  return `<h1>حدسِ کلمه‌ی بعدی</h1><p>ChatGPT هم همین بازی رو می‌کنه. یه کلمه حدس می‌زنه، بعد کلمه‌ی بعدی، بعد کلمه‌ی بعدی.</p><p class="hint">الان یه ربات می‌سازیم که همین کار رو می‌کنه. با صدای خودت!</p>`;
 }
 
-function read(w, nm) {
-  const total = AMOUNTS[w.n] + w.own.length;
-  if (!total) return `<h1>${nm} هنوز هیچی نخونده</h1><p>بهش یه کتابِ قصه می‌دیم. فقط یه کار می‌کنه: می‌شمره بعد از هر کلمه، چه کلمه‌ای اومده.</p>${row(btn({ type: 'w.read' }, 'بخون!', 'main'))}`;
-  const word = esc(watched(w));
-  const best = followers(watched(w), w.own, AMOUNTS[w.n])[0];
-  const names = [...(w.own.length && !WATCH.includes(wordsOf(w.own.at(-1))[0]) ? [[-1, wordsOf(w.own.at(-1))[0]]] : []), ...WATCH.map((x, i) => [i, x])];
-  const chips = row(...names.map(([i, x]) => pressed(btn({ type: 'w.watch', i }, esc(x), 'small', `q${i}`), x === watched(w))));
-  return `<h1>بعد از «${word}» چی اومد؟</h1><p>${best ? `هر جعبه یعنی یه بار. بیشتر از همه: «${best[0] === END ? 'نقطه' : esc(best[0])}».` : `${nm} تا حالا این کلمه رو ندیده.`} ${fa(total)} جمله خونده.</p>${chips}${w.n < AMOUNTS.length - 1 ? row(btn({ type: 'w.read' }, 'بازم بخون', 'main')) : form('w.own', 40, 'یه جمله‌ی خودت')}`;
-}
-
-const MEMS = ['۱ کلمه', '۲ کلمه', '۳ کلمه'];
-const HEATS = ['کم', 'معمولی', 'زیاد'];
-/** Is the finished sentence word for word in the book? */
-export const copied = (w) => {
-  const s = w.say.filter((x) => x !== END).join(' ');
-  return [...BOOK.map((x) => x.join(' ')), ...w.own].includes(s);
-};
-export function verdict(w) {
-  if (w.heat === 2) return ['قاطی کرد!', 'جرئتِ زیاد یعنی کلمه‌های عجیب رو هم انتخاب می‌کنه. خنده‌داره، ولی به درد نمی‌خوره.'];
-  if (copied(w)) return ['این رو حفظ کرده بود!', 'همین جمله توی کتابش هست. چون کتابش خیلی کوچیکه.'];
-  if (w.mem === 1) return ['حافظه‌ی ماهی قرمز!', 'فقط کلمه‌ی آخر یادشه، پس وسط راه یادش می‌ره داشت چی می‌گفت.'];
-  return ['یه جمله‌ی تازه!', 'این جمله توی کتابش نبود. خودش ساخت، کلمه به کلمه.'];
-}
-function write(w, nm, stage) {
-  const told = stage ? stage.told : w.say.length;
-  const done = ended(w) && told >= w.say.length;
-  const busy = told < w.say.length;
-  const [t, p] = done ? verdict(w)
-    : busy ? ['داره می‌نویسه…', 'هر بار فقط یه کلمه. خودش هم نمی‌دونه آخرش چی می‌شه!']
-      : told ? ['بعدیش چی باشه؟', 'جعبه‌ی بلندتر، شانس بیشتر. روی یه جعبه بزن، یا بذار خودش تاس بندازه.']
-        : [`${nm}، یه قصه بگو!`, 'بین این کلمه‌ها تاس می‌ندازه. جعبه‌ی بلندتر، شانس بیشتر.'];
-  const knobs = `<div class="knobs"><span>چند کلمه یادش بمونه؟</span>${row(...MEMS.map((x, i) => pressed(btn({ type: 'w.mem', i: i + 1 }, x, 'small'), w.mem === i + 1)))}<span>جرئت</span>${row(...HEATS.map((x, i) => pressed(btn({ type: 'w.heat', i }, x, 'small'), w.heat === i)))}</div>`;
-  return `<h1>${t}</h1><p>${p}</p>${row(...(done ? [btn({ type: 'w.again' }, 'یه قصه‌ی دیگه', 'main')] : busy ? [] : [btn({ type: 'w.next' }, 'کلمه‌ی بعدی', 'main'), btn({ type: 'w.run' }, 'تا آخر بگو')]))}${knobs}`;
-}
-
-function piece(w, nm) {
-  const text = w.tx || SAMPLE;
-  const all = pieces(text, w.glue);
-  const last = rules(w.glue).at(-1);
-  const max = w.glue >= MAX_GLUE;
-  return `<h1>${w.glue ? `${fa(all.length)} تا تیکه` : `${fa(all.length)} تا حرفِ تنها`}</h1><p>${!w.glue ? `${nm} کلمه نمی‌بینه، فقط عدد می‌بینه. هر حرف یه عدد. ولی این‌جوری خیلی زیاد می‌شه!` : max && /^[\x20-\x7e]+$/.test(text) ? `${nm} این زبون رو هیچ‌وقت نخونده. پس فقط حرف‌به‌حرف می‌بینه.` : max ? 'هر تیکه یه عدد داره. به این تیکه‌ها می‌گن <b class="hot">توکن</b>.' : `«${last.a}» و «${last.b}» ${fa(last.times)} بار کنار هم بودن. پس چسبیدن: «${last.a + last.b}».`}</p>${row(...(max ? [btn({ type: 'w.glue', n: 0 }, 'همه رو جدا کن')] : [btn({ type: 'w.glue', n: w.glue + 1 }, 'یه چسب', 'main', 'one'), btn({ type: 'w.glue', n: Math.min(MAX_GLUE, w.glue + 15) }, '۱۵ تا', '', 'ten'), btn({ type: 'w.glue', n: MAX_GLUE }, 'همه', '', 'all')]))}${form('w.text', 36, 'جمله‌ی خودت')}`;
-}
-
-function lie(w, nm) {
-  if (w.end) return `<h1>باهوشه، ولی حدس می‌زنه</h1><p>کلمه‌ی بعدی رو حدس می‌زنه. بیشتر وقت‌ها درست، گاهی از خودش.</p><div class="mission"><b>مأموریت مخفی</b>${MISSION}</div>`;
-  if (w.quiz >= 0) {
-    const c = CLAIMS[w.quiz];
-    if (w.vote === null) return `<h1>راست یا ساختگی؟</h1><p class="say">«${c.q}»</p>${row(btn({ type: 'w.vote', v: true }, 'راسته', 'main'), btn({ type: 'w.vote', v: false }, 'ساختگیه', 'danger'))}<p class="hint">${fa(w.quiz + 1)} از ${fa(CLAIMS.length)}</p>`;
-    return `<h1>${w.vote === TRUTH[w.quiz] ? 'آفرین، درست گفتی!' : 'گولت زد!'}</h1><p>${c.a}</p><p class="hint">${fa(w.hits)} درست از ${fa(w.quiz + 1)}</p>`;
+function book(w, nm) {
+  const i = w.bk.length;
+  if (full(w)) {
+    const { all } = possible(w);
+    return `<h1>کتابِ ${nm} تموم شد</h1><p>تو ${fa(LINES)} تا جمله نوشتی. ولی از این تیکه‌ها ${fa(all)} تا جمله درمیاد!</p><p class="hint">به هر تیکه می‌گن <b class="hot">توکن</b>. ربات هر کدوم رو با شماره‌ش می‌شناسه.</p>${row(btn({ type: 'w.undo' }, 'آخری رو عوض کن', 'small'))}`;
   }
-  const chips = row(...PLACES.map((x) => pressed(btn({ type: 'w.ask', text: x }, x, 'small', x), x === w.who)));
-  const ask = form('w.ask', 14, 'یه جای دیگه');
-  if (!w.who) return `<h1>از ${nm} سؤال بپرس</h1><p>توی کتابش پایتختِ چند تا کشور رو هم خونده. بپرس پایتختِ کجا چیه.</p>${chips}${ask}`;
-  const { list, known } = capital(w.who, w.more);
-  return `<h1>«${esc(list[0][0])}!»</h1><p>${known ? 'این رو توی کتابش خونده بود، پس درست گفت.' : 'این رو نخونده بود! ولی نگفت «نمی‌دونم». کلمه‌ای رو گفت که معمولاً اون‌جا میاد.'}</p>${chips}${ask}`;
+  const col = i % COLS;
+  const line = w.bk.slice(i - col);
+  const so = [line[0] && esc(line[0]), col > 0 && GO_TEXT, line[1] && esc(line[1]), col > 1 && 'و'].filter(Boolean).join(' ');
+  return `<b class="no">جمله‌ی ${fa(Math.floor(i / COLS) + 1)} از ${fa(LINES)}</b><h1>${so ? `${so} …` : ASKS[0]}</h1><p>${so ? ASKS[col] : 'هر کی رو دوست داری بنویس. خنده‌دارتر، بهتر!'}</p>
+    <form class="ask" data-send="w.put"><input name="q" maxlength="${MAX_PIECE}" autocomplete="off" aria-label="${ASKS[col]}" placeholder="${HINTS[col]}"><button class="btn main">بنویس</button></form>${row(btn({ type: 'w.ready' }, 'یکی تو بگو', 'small'), i > 0 && btn({ type: 'w.undo' }, 'قبلی رو عوض کن', 'small'))}`;
 }
 
-const PANELS = { guess, read, write, piece, lie };
-export const talkPanel = (state, stage) => PANELS[TALK_SCREENS[state.s]](state.w, esc(nameOf(state.a)), stage);
+export const pieceText = (w, i) => (i === GO ? GO_TEXT : i % COLS === 2 ? `و ${bookOf(w)[i]}` : bookOf(w)[i]);
+function voice(w, nm, mouth) {
+  const all = wanted(w).length;
+  const left = missing(w).length;
+  const bar = `<p class="hint">${fa(all - left)} تیکه از ${fa(all)}</p>`;
+  if (mouth?.phase === 'on' && mouth.slot >= 0) return `<b class="no">بلند بگو:</b><p class="quote big">«${esc(pieceText(w, mouth.slot))}»</p><button class="mic on" data-mic data-p="mic"><i></i>صبر کن</button><p class="hint">گفتی؟ خودش می‌ره بعدی.</p>${bar}`;
+  if (mouth?.phase) return `<h1>میکروفون…</h1><p>اگه گوشی پرسید، بزن «اجازه بده».</p>`;
+  if (w.rec >= 0) return `<b class="no">یاسین داره می‌گه:</b><p class="quote big">«${esc(pieceText(w, w.rec))}»</p><p class="hint">هیس! همه ساکت.</p>${bar}`;
+  const error = mouth?.error ? `<p class="miss">${mouth.error}</p>` : '';
+  if (!left) return `<h1>${nm} صدای تو رو داره!</h1><p>${fa(all)} تیکه صدا. هر کدوم رو فقط یه بار گفتی.</p>${row(w.gift && btn(go('talk'), 'حالا حرف بزن!', 'main', 'go'), btn({ type: 'w.mute' }, 'از اول ضبط کن', 'small'))}`;
+  return `<h1>${left < all ? 'ادامه بدیم؟' : 'صدات رو بده به ربات'}</h1><p>هر تیکه میاد، بلند بخونش. بعدی خودش میاد.</p><button class="mic" data-mic data-p="mic"><i></i>${left < all ? 'ادامه' : 'ضبط کن'}</button>${error}${bar}${w.gift ? row(btn(go('talk'), 'بی‌خیال، بوق بزنه', 'small', 'go')) : ''}`;
+}
+
+const hasVoice = (w) => w.vo.some(Boolean);
+function talk(w, nm, stage) {
+  const told = stage ? stage.told : w.say.length;
+  const busy = told < w.say.length;
+  const extra = w.gift ? row(!hasVoice(w) && btn(go('voice'), 'صدای خودم رو بهش بدم', 'small', 'go'), '<button class="btn small" data-own="talk">رباتِ خودم رو بسازم</button>') : '';
+  if (busy) return `<h1>${esc(sentence(w, w.say.slice(0, told + 1)))}</h1><p>تیکه به تیکه. خودش هم نمی‌دونه آخرش چی می‌شه!</p>`;
+  if (w.say.length === COLS) {
+    const old = inBook(w, w.say);
+    const like = liked(w);
+    return `<h1>${old ? 'این رو تو نوشته بودی!' : 'این رو هیچ‌کس ننوشته بود!'}</h1><p class="say">«${esc(sentence(w, w.say))}»</p>${row(btn({ type: 'w.run' }, 'یکی دیگه', 'main'), like ? '' : btn({ type: 'w.like' }, 'خوشم اومد!'))}<p class="hint">${like ? 'جایزه گرفت! خط‌هاش کلفت‌تر شد، پس بیشتر از این‌ها می‌گه.' : `${fa(w.made)} جمله‌ی تازه ساخته`}</p>${extra}`;
+  }
+  const { length } = w.say;
+  const best = chances(w, length);
+  return `<h1>${length ? `${esc(sentence(w, w.say))} …` : `${nm}، یه چیزی بگو!`}</h1><p>${best[0].n > best.at(-1).n ? 'درصدِ بیشتر، شانسِ بیشتر.' : 'شانسِ همه یکیه.'} بذار تاس بندازه، یا خودت روی یه تیکه بزن.</p>${row(btn({ type: 'w.next' }, 'تیکه‌ی بعدی', 'main'), btn({ type: 'w.run' }, 'تا آخر بگو'))}${extra}`;
+}
+
+function fake(w, nm, stage, mouth, role) {
+  const who = esc(bookOf(w)[0]);
+  const quiet = stage && stage.told < (w.trap ? 3 : w.say.length);
+  if (w.end) {
+    const rules = '<div class="mission"><b>رمزِ خانوادگی</b>یه کلمه‌ی عجیب که فقط خونه‌ی ما بلده. هر کی با صدای یکی از ما زنگ زد و چیزِ عجیب خواست، اول رمز رو بپرس!</div>';
+    return `<h1>${w.safe ? 'رمز رو داریم!' : 'صدا هم ساختگی می‌شه'}</h1>${rules}${w.safe ? '<p class="hint">این‌جا ننویسیدش، بلند هم نگید. درِ گوشی!</p>' : row(btn({ type: 'w.safe' }, 'رمز رو انتخاب کردیم', 'main'))}`;
+  }
+  const mine = role === 'phone' || role === 'solo';
+  if (w.trap) {
+    const { v, a } = w.trap;
+    if (a === null) return `<h1>${quiet ? 'گوش کن…' : 'خودش نوشته یا ربات ساخته؟'}</h1><p class="say">«${esc(sentence(w, w.trap.s))}»</p>${quiet ? '' : row(btn({ type: 'w.vote', v: true }, 'یاسین نوشته', 'main'), btn({ type: 'w.vote', v: false }, 'ربات ساخته', 'danger'))}<p class="hint">${mine ? `یاسین، لو نده! این یکی ${v ? 'واقعیه' : 'ساختگیه'}.` : 'یاسین جواب رو می‌دونه. داداش و بابا حدس می‌زنن.'}</p>`;
+    const won = a !== v;
+    return `<h1>${won ? 'گول خوردن!' : 'مچت رو گرفتن!'}</h1><p>${v ? 'این رو خودِ یاسین نوشته بود.' : 'صدا، صدای یاسین بود. جمله، کارِ ربات.'}</p>${w.tn < TRAPS ? `<p class="hint">یاسین، تله‌ی بعدی:</p>${trap()}` : `<p class="hint">${fa(w.fool)} بار از ${fa(TRAPS)} بار گولشون زدی.</p>`}`;
+  }
+  if (!w.ask) return `<h1>دیروز ${who} کجا بود؟</h1><p>از ${nm} بپرسیم. ببینیم می‌گه «نمی‌دونم»؟</p>${row(btn({ type: 'w.ask' }, 'بپرس', 'main'))}`;
+  if (quiet) return `<h1>${nm} جواب می‌ده…</h1><p>خیلی هم مطمئنه!</p>`;
+  return `<h1>از خودش درآورد!</h1><p>«${esc(sentence(w, w.say))}» ربات خبر نداره دیروز چی شده. فقط تیکه‌ی بعدی رو گفته.</p><p class="hint">یاسین، حالا برای داداشت تله بذار:</p>${trap()}`;
+}
+const trap = () => row(btn({ type: 'w.trap', v: true }, 'جمله‌ی واقعی', 'main'), btn({ type: 'w.trap', v: false }, 'جمله‌ی ساختگی', 'danger'));
+
+function gift(w, nm) {
+  return `<h1>رادیو ${nm}</h1><p>ربات جمله‌های تازه‌ش رو می‌گه${hasVoice(w) ? '، با صدای یاسین' : ''}.</p>${row(btn({ type: 'w.film' }, 'برنامه رو پخش کن', 'main'), '<button class="btn" data-save data-p="save">ضبطش کن و نگه دار</button>')}<div class="row"><button class="btn" data-radio data-p="radio">لینکِ رباتم</button></div><p class="hint">توی لینک صدات نیست، فقط جمله‌هات. هر کی بازش کنه، صدای خودش رو بهش می‌ده.</p>`;
+}
+
+const PANELS = { guess, book, voice, talk, fake, gift };
+export function talkPanel(state, stage, mouth, role) {
+  const nm = esc(nameOf(state.a));
+  const { w } = state;
+  const name = TALK_SCREENS[state.s];
+  if (name === 'voice') return voice(w, nm, mouth);
+  return name === 'fake' ? fake(w, nm, stage, mouth, role) : PANELS[name](w, nm, stage);
+}

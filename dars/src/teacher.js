@@ -20,7 +20,8 @@ import { bitsControls } from './bits/teach.js';
 import { letterLink } from './bits/letters.js';
 import { aiBeat, AI_NOTES } from './ai/script.js';
 import { aiControls } from './ai/teach.js';
-import { brainCode, brainLink } from './ai/state.js';
+import { brainCode, brainLink, nameOf } from './ai/state.js';
+import { radioLink } from './talk/state.js';
 import { talkBeat, TALK_NOTES } from './talk/script.js';
 import { talkControls } from './talk/teach.js';
 import { paintBeat, PAINT_NOTES } from './paint/script.js';
@@ -30,7 +31,7 @@ import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعیِ خودم', talk: 'چطور حرف می‌زنه', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
+const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'چطور نقاشی می‌کشه', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 /** The buttons that make sense right now. */
@@ -361,6 +362,10 @@ export function teacher(root, hub) {
     if ('brain' in b.dataset) {
       const url = brainLink(hub.state.a);
       await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک هوش مصنوعی:', url));
+    }
+    if ('radio' in b.dataset) {
+      const url = radioLink(hub.state.w, nameOf(hub.state.a));
+      await navigator.clipboard.writeText(url).then(() => (b.textContent = 'کپی شد!'), () => prompt('لینک ربات:', url));
     }
     if (b.dataset.paper) savePaper(b.dataset.paper, hub.state);
     if (b.dataset.act) dispatch(JSON.parse(b.dataset.act));

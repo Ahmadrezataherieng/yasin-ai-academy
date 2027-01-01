@@ -1,74 +1,29 @@
-// A real, small language model: it reads sentences, counts which word follows
-// which, and writes by guessing the next word again and again. Plus the real
-// way big models cut words into pieces (byte pair encoding). Pure and the same
-// on every device.
+// A real, tiny language model: it has read four sentences, counts which piece
+// comes next, and speaks by guessing one piece after the other. It looks back
+// one word only, so it can build sentences nobody ever wrote. Pure and the
+// same on every device.
 
-const BASE = `یه روز یه اژدهای کوچولو از خواب بیدار شد|یاسین رفت توی جنگل|ربات خیلی مهربون بود|اژدهای کوچولو خیلی گرسنه بود|یاسین یه بستنی بزرگ خورد|گربه رفت توی یخچال|یه روز یه ربات رفت توی مدرسه|ربات یه گربه‌ی کوچولو پیدا کرد|گربه خیلی گرسنه بود|گربه رفت توی آشپزخونه و همه‌ی پنیر رو خورد|یاسین رفت توی مدرسه|اژدهای کوچولو رفت توی جنگل|یاسین یه اژدهای مهربون دید|اژدهای مهربون گفت بیا با هم بازی کنیم|یاسین گفت بیا با هم بستنی بخوریم|ربات گفت من بلدم پرواز کنم|گربه گفت من خیلی گرسنه بودم|یه شب یه ستاره افتاد توی حیاط|یه شب یه ربات افتاد توی استخر|یاسین ستاره رو گذاشت توی جیبش|یاسین و ربات رفتن توی فضا|توی فضا یه گربه‌ی بزرگ دیدن|گربه‌ی بزرگ گفت من بلدم بستنی درست کنم|همه با هم خندیدن و بستنی خوردن|یه روز یه گربه از خواب بیدار شد|ربات یه ستاره پیدا کرد|ربات از خواب بیدار شد و خندید|اژدهای مهربون همه‌ی بستنی رو خورد|یاسین خیلی خندید|یه شب یه گربه رفت توی کفش بابا`;
-export const BOOK = BASE.split('|').map((s) => s.split(' '));
-export const AMOUNTS = [0, 6, 14, BOOK.length];
-export const END = '.';
-export const MAX_WORDS = 14;
-export const HEATS = [0.3, 1, 3];
-const START = '^';
+export const LINES = 4; // sentences in the book
+export const COLS = 3; // who · went into where · and did what
+export const GO = LINES * COLS; // the slot of «رفت توی», which stands in every sentence
+export const GO_TEXT = 'رفت توی';
+/** Sentences that lie ready when nobody has an idea. */
+export const READY = ['بابا', 'یخچال', 'آواز خوند', 'گربه', 'مدرسه', 'دیکته نوشت', 'داداشم', 'استخر', 'ماکارونی پخت', 'یه دایناسور', 'نونوایی', 'توی صف وایساد'];
 
-export const wordsOf = (text) => String(text ?? '').replace(/[.،,؛;!؟?:«»"()]/g, ' ').trim().split(/\s+/).filter(Boolean);
+/** Always four whole sentences: what he wrote, then the ready ones. */
+export const bookOf = ({ bk }) => [...bk, ...READY.slice(bk.length)];
+/** The same piece twice is one piece: its first place in the book. */
+export const slotOf = (book, i) => book.findIndex((x, k) => k % COLS === i % COLS && x === book[i]);
+export const slotsOf = (book, col) => [...new Set(Array.from({ length: LINES }, (_, l) => slotOf(book, l * COLS + col)))];
+export const lineOf = (book, l) => Array.from({ length: COLS }, (_, c) => slotOf(book, l * COLS + c));
 
-const kept = new Map();
-/** Remembers the last few results; the same question comes many times a second. */
-function keep(key, make) {
-  if (!kept.has(key)) {
-    if (kept.size > 60) kept.delete(kept.keys().next().value);
-    kept.set(key, make());
-  }
-  return kept.get(key);
-}
-
-/** Everything the robot has read, as counts: context (0 to 3 words) -> next word -> how often. */
-export function model(own = [], amount = BOOK.length) {
-  return keep(`m${amount}|${own.join('|')}`, () => {
-    const counts = new Map();
-    for (const s of [...BOOK.slice(0, amount), ...own.map(wordsOf)]) {
-      const w = [START, START, START, ...s, END];
-      for (let i = 3; i < w.length; i++) {
-        for (let n = 0; n <= 3; n++) {
-          const key = w.slice(i - n, i).join(' ');
-          if (!counts.has(key)) counts.set(key, new Map());
-          const m = counts.get(key);
-          m.set(w[i], (m.get(w[i]) ?? 0) + 1);
-        }
-      }
-    }
-    return counts;
-  });
-}
-
-const ranked = (map) => [...map].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-
-/** What came after a word, counted: [[word, times], …] */
-export const followers = (word, own, amount) => ranked(new Map([...(model(own, amount).get(word) ?? [])].map(([w, n]) => [w, n])));
-
-/**
- * Chances for the next word: [[word, chance], …], best first.
- * memory = how many words it looks back, heat = how brave it is.
- */
-export function chances(words, { own = [], memory = 2, heat = 1 } = {}) {
-  return keep(`c${memory}${heat}${words.join(' ')}|${own.join('|')}`, () => {
-    const counts = model(own);
-    const past = [START, START, START, ...words];
-    const sum = new Map();
-    let left = 1;
-    for (let n = memory; n >= 0; n--) {
-      const m = counts.get(past.slice(past.length - n).join(' ').trim());
-      if (!m) continue;
-      const all = [...m.values()].reduce((a, b) => a + b, 0);
-      const part = n ? left * 0.95 : left; // a little from shorter memories
-      left -= part;
-      for (const [w, c] of m) if (n || w !== END) sum.set(w, (sum.get(w) ?? 0) + (part * c) / all);
-    }
-    const hot = [...sum].map(([w, p]) => [w, p ** (1 / HEATS[heat])]);
-    const total = hot.reduce((a, [, p]) => a + p, 0);
-    return ranked(new Map(hot.map(([w, p]) => [w, p / total])));
-  });
+/** What may come next in this column: [{i, n, p}], most frequent first. A sentence he liked counts once more. */
+export function chances(w, col) {
+  const book = bookOf(w);
+  const n = new Map(slotsOf(book, col).map((i) => [i, 0]));
+  const read = [...Array.from({ length: LINES }, (_, l) => lineOf(book, l)), ...w.like];
+  for (const line of read) if (n.has(line[col])) n.set(line[col], n.get(line[col]) + 1);
+  return [...n].map(([i, k]) => ({ i, n: k, p: k / read.length })).sort((a, b) => b.n - a.n || a.i - b.i);
 }
 
 /** The same "dice" on every device: 0 … 1 from two numbers. */
@@ -78,59 +33,58 @@ export function dice(seed, i) {
   x = Math.imul(x ^ (x >>> 12), 0x297a2d39);
   return ((x ^ (x >>> 15)) >>> 0) / 2 ** 32;
 }
+export function nextPiece(w, col, x) {
+  const list = chances(w, col);
+  for (const { i, p } of list) if ((x -= p) < 0) return i;
+  return list[0].i;
+}
+export const whole = (w, seed) => Array.from({ length: COLS }, (_, c) => nextPiece(w, c, dice(seed, c)));
 
-export function choose(list, x) {
-  for (const [w, p] of list) if ((x -= p) < 0) return w;
-  return list[0][0];
+const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
+/** Word for word in the book? */
+export const inBook = (w, say) => Array.from({ length: LINES }, (_, l) => lineOf(bookOf(w), l)).some((line) => same(line, say));
+/** How many sentences can come out, and how many of them nobody wrote. */
+export function possible(w) {
+  const book = bookOf(w);
+  const all = [0, 1, 2].reduce((k, c) => k * slotsOf(book, c).length, 1);
+  return { all, fresh: all - new Set(Array.from({ length: LINES }, (_, l) => lineOf(book, l).join())).size };
+}
+/** A sentence that is not in the book, or null if the book allows none. */
+export function invented(w, seed) {
+  if (!possible(w).fresh) return null;
+  for (let k = 0; k < 400; k++) {
+    const say = whole(w, seed * 401 + k);
+    if (!inBook(w, say)) return say;
+  }
+  return null;
+}
+export function sentence(w, say) {
+  const book = bookOf(w);
+  return [book[say[0]], say.length > 1 && `${GO_TEXT} ${book[say[1]]}`, say.length > 2 && `و ${book[say[2]]}`].filter(Boolean).join(' ');
+}
+/** The radio show: up to four new sentences, the liked ones first. */
+export function showOf(w) {
+  const out = w.like.filter((say) => !inBook(w, say));
+  for (let k = 0; out.length < 4 && k < 60; k++) {
+    const say = invented(w, w.film * 97 + k);
+    if (say && !out.some((x) => same(x, say))) out.push(say);
+  }
+  return (out.length ? out : [lineOf(bookOf(w), 0)]).slice(0, 4);
 }
 
-// ---- facts: why it makes things up ----
-const FACTS = [['ایران', 'تهرانه'], ['ایران', 'تهرانه'], ['ایران', 'تهرانه'], ['آلمان', 'برلینه'], ['آلمان', 'برلینه'], ['فرانسه', 'پاریسه'], ['ژاپن', 'توکیوئه']];
-export const SPAIN = ['اسپانیا', 'مادریده'];
-/** The next word after «پایتختِ …». Never seen the country? Then whatever usually stands there. */
-export function capital(place, more = false) {
-  const facts = more ? [...FACTS, SPAIN] : FACTS;
-  const seen = facts.filter(([c]) => c === place);
-  const from = seen.length ? seen : facts;
-  const m = new Map();
-  for (const [, city] of from) m.set(city, (m.get(city) ?? 0) + 1 / from.length);
-  return { list: ranked(m), known: seen.length > 0 };
-}
-
-// ---- pieces ----
-const MORE = 'یاسین کتاب دوست داره کتاب کتاب ها دوست ها بازی بازی می کنه می خوره می خوابه می دوه می خنده بچه ها گربه ها سگ ها توپ ها اژدها ها داداش داداش داداش'.split(' ');
-const LETTERS = [...'اآبپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیئءأؤةًٌٍَُِّabcdefghijklmnopqrstuvwxyz'];
-export const MAX_GLUE = 90;
-const glued = [];
-let parts = null;
-const glue = (p, a, b) => {
+/** What is heard for the pieces `say`, one after the other, with times in seconds. */
+export function speech(w, say, from = 0) {
+  const book = bookOf(w);
   const out = [];
-  for (let i = 0; i < p.length; i++) p[i] === a && p[i + 1] === b ? (out.push(a + b), i++) : out.push(p[i]);
+  let at = 0;
+  for (let k = from; k < say.length; k++) {
+    for (const i of k === 1 ? [GO, say[1]] : [say[k]]) {
+      const text = i === GO ? GO_TEXT : k === 2 ? `و ${book[i]}` : book[i];
+      const v = w.vo[i] || null;
+      const d = v ? v[2] - v[1] : 0.2 + [...text.replace(/\s/g, '')].length * 0.085;
+      out.push({ i, k, text, v, at, d });
+      at += d + 0.07;
+    }
+  }
   return out;
-};
-/** The first n rules «these two stand together so often, make them one», learnt from the book. */
-export function rules(n) {
-  if (!parts) {
-    const c = new Map();
-    for (const w of [...BOOK.flat(), ...MORE]) for (const p of w.split('\u200c')) if (p) c.set(p, (c.get(p) ?? 0) + 1);
-    parts = [...c].map(([w, k]) => ({ p: [...w], k }));
-  }
-  while (glued.length < n) {
-    const c = new Map();
-    for (const { p, k } of parts) for (let i = 0; i + 1 < p.length; i++) c.set(`${p[i]}\n${p[i + 1]}`, (c.get(`${p[i]}\n${p[i + 1]}`) ?? 0) + k);
-    const [pair, times] = ranked(c)[0];
-    const [a, b] = pair.split('\n');
-    glued.push({ a, b, times });
-    for (const x of parts) x.p = glue(x.p, a, b);
-  }
-  return glued.slice(0, n);
 }
-/** A sentence as pieces with their numbers: [{t, id, word}] */
-export function pieces(text, n) {
-  const list = rules(n);
-  return wordsOf(text).flatMap((w, word) => w.split('\u200c').filter(Boolean).flatMap((part) => list.reduce((p, { a, b }) => glue(p, a, b), [...part.toLowerCase()]).map((t) => ({ t, id: idOf(t), word }))));
-}
-const idOf = (t) => {
-  if ([...t].length === 1) return LETTERS.indexOf(t) + 1 || 99;
-  return 100 + glued.findIndex(({ a, b }) => a + b === t);
-};

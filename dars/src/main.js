@@ -7,6 +7,7 @@ import { giftPage } from './pc/gift.js';
 import { readLetter } from './bits/letters.js';
 import { letterPage } from './bits/letter.js';
 import { initial } from './state.js';
+import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
 import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
 
 const root = document.getElementById('app');
@@ -65,12 +66,30 @@ function brainPage(mind) {
   window.dars = { hub, show };
 }
 
+/** What a friend sees who opens the link of Yasin's talking robot. */
+function radioPage({ name, bk }) {
+  const hub = new Solo();
+  hub.visit = true;
+  hub.state = { ...initial(), lesson: 'talk', s: TALK_SCREENS.indexOf('talk'), a: { ...initialAi(), name }, w: { ...initialTalk(), bk, gift: true } };
+  document.title = `رادیو ${name}، رباتِ سخنگوی یاسین`;
+  const show = new Show(root, hub, 'solo');
+  root.classList.add('gifted');
+  root.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-own]')) return;
+    location.hash = '#solo&lesson=talk';
+    location.reload();
+  });
+  window.dars = { hub, show };
+}
+
 async function start() {
   const present = hash.has('bazi') && readGift(hash.get('bazi'));
   if (present) return giftPage(root, present);
   if (hash.has('nameh')) return letterPage(root, readLetter(hash.get('nameh')));
   const mind = hash.has('jadu') && readBrain(hash.get('jadu'));
   if (mind) return brainPage(mind);
+  const radio = hash.has('radio') && readRadio(hash.get('radio'));
+  if (radio) return radioPage(radio);
   const room = hash.get('y');
   if (room && /^[0-9a-f]{16}$/.test(room)) {
     if (sessionStorage.getItem('dars-in') !== '1') await door('سلام یاسین!', 'بزن تا وصل شی. بعدش هر کاری احمدرضا بکنه، همین‌جا می‌بینی.', [['go', 'بزن بریم!']]);
@@ -95,7 +114,7 @@ async function start() {
         ['box', 'کامپیوترِ خودم', 'فقط خودِ درس، بدون یادداشت'],
         ['bits', 'صفر و یک', 'فقط خودِ درس، بدون یادداشت'],
         ['ai', 'هوش مصنوعیِ خودم', 'فقط خودِ درس، بدون یادداشت'],
-        ['talk', 'چطور حرف می‌زنه', 'فقط خودِ درس، بدون یادداشت'],
+        ['talk', 'رباتِ سخنگو', 'فقط خودِ درس، بدون یادداشت'],
         ['paint', 'چطور نقاشی می‌کشه', 'فقط خودِ درس، بدون یادداشت'],
         ['duel', 'دوئلِ بزرگ', 'سؤال‌های مدرسه، دو نفره'],
         ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],

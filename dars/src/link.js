@@ -138,7 +138,7 @@ export class Hub extends Emitter {
   restore() {
     try {
       const saved = JSON.parse(sessionStorage.getItem('dars-state'));
-      if (saved) return { ...initial(), ...saved, notice: '', c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w }, p: { ...initialPaint(), ...saved.p }, d: { ...initialDuel(), ...saved.d } };
+      if (saved) return { ...initial(), ...saved, notice: '', c: { ...initialPc(), ...saved.c, run: null }, t: { ...initialTime(), ...saved.t, busy: null, rec: false, wait: false, play: null, film: 0 }, b: { ...initialBits(), ...saved.b }, a: { ...initialAi(), ...saved.a }, w: { ...initialTalk(), ...saved.w, rec: -1, film: 0 }, p: { ...initialPaint(), ...saved.p }, d: { ...initialDuel(), ...saved.d } };
     } catch {}
     return initial();
   }
@@ -387,7 +387,7 @@ export class PhoneFollower extends Emitter {
   async offer(blob, a) {
     const id = newId();
     this.got(id, blob);
-    const there = () => JSON.stringify(this.state?.t ?? '').includes(id);
+    const there = () => JSON.stringify([this.state?.t, this.state?.w]).includes(id);
     for (let i = 0; i < 4 && !there(); i++) {
       const sent = await sendPieces(this.line, id, blob, a);
       for (let k = 0; k < (sent ? 20 : 6) && !there(); k++) await new Promise((r) => setTimeout(r, 400));

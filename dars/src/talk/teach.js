@@ -1,28 +1,31 @@
-// The buttons beside the small show in the teacher window, for "how an AI talks".
-import { TALK_SCREENS, PLACES, RIDDLES, TRUTH, WATCH, ended } from './state.js';
-import { AMOUNTS, MAX_GLUE } from './mind.js';
-import { TEXTS } from './panel.js';
+// The buttons beside the small show in the teacher window, for "the robot that talks".
+import { MAX_PIECE, RIDDLES, TALK_SCREENS, TRAPS, full, missing } from './state.js';
+import { COLS, bookOf, slotsOf } from './mind.js';
+import { ASKS } from './panel.js';
 import { nameOf } from '../ai/state.js';
-import { fa, esc } from '../util.js';
+import { esc } from '../util.js';
 
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 const form = (type, max, text) => `<form data-send="${type}"><input name="v" maxlength="${max}" autocomplete="off" aria-label="${text}" placeholder="${text}، بعد Enter"></form>`;
+const traps = () => act({ type: 'w.trap', v: true }, 'تله: واقعی') + act({ type: 'w.trap', v: false }, 'تله: ساختگی');
 
 export function talkControls(state) {
   const { w } = state;
   switch (TALK_SCREENS[state.s]) {
     case 'guess':
       return (w.open && w.k >= RIDDLES - 1 ? '' : act({ type: 'w.open' }, w.open ? 'یکی دیگه' : 'نشون بده', 'main')) + form('a.name', 8, `اسم ربات (الان: ${esc(nameOf(state.a))})`);
-    case 'read':
-      return (w.n < AMOUNTS.length - 1 ? act({ type: 'w.read' }, w.n ? 'بازم بخون' : 'بخون!', 'main') : '') + WATCH.map((x, i) => act({ type: 'w.watch', i }, x, i === w.q ? 'known' : '')).join('') + (w.own.length ? act({ type: 'w.forget' }, 'جمله‌ی آخر رو پاک کن') : '') + form('w.own', 40, 'جمله‌ی یاسین برای کتاب');
-    case 'write':
-      return (ended(w) ? act({ type: 'w.again' }, 'یه قصه‌ی دیگه', 'main') : act({ type: 'w.next' }, 'کلمه‌ی بعدی', 'main') + act({ type: 'w.run' }, 'تا آخر بگو')) +
-        [1, 2, 3].map((i) => act({ type: 'w.mem', i }, `یادش: ${fa(i)} کلمه`, i === w.mem ? 'known' : '')).join('') + ['کم', 'معمولی', 'زیاد'].map((x, i) => act({ type: 'w.heat', i }, `جرئت ${x}`, i === w.heat ? 'known' : '')).join('');
-    case 'piece':
-      return act({ type: 'w.glue', n: Math.min(MAX_GLUE, w.glue + 1) }, 'یه چسب', 'main') + act({ type: 'w.glue', n: Math.min(MAX_GLUE, w.glue + 15) }, '۱۵ تا') + act({ type: 'w.glue', n: MAX_GLUE }, 'همه') + act({ type: 'w.glue', n: 0 }, 'همه جدا') + TEXTS.map((text, i) => act({ type: 'w.text', text }, ['جمله‌ی اول', 'گربه و پنیر', 'یه کلمه‌ی آلمانی'][i])).join('') + form('w.text', 36, 'جمله‌ی خودت');
+    case 'book':
+      return (full(w) ? '' : form('w.put', MAX_PIECE, ASKS[w.bk.length % COLS]) + act({ type: 'w.ready' }, 'یه تیکه‌ی آماده')) + (w.bk.length ? act({ type: 'w.undo' }, 'آخری رو پاک کن') : '');
+    case 'voice':
+      return `<p class="answer">${missing(w).length ? 'یاسین دکمه‌ی قرمز رو روی گوشیش می‌زنه. اگه نشد، خودت توی پنجره‌ی نمایش بزن.' : 'همه‌ی صداها رسید.'}</p>` + (w.vo.some(Boolean) ? act({ type: 'w.mute' }, 'همه‌ی صداها از اول') : '') + (w.rec >= 0 ? act({ type: 'w.rec', i: -1 }, 'گیر کرده؟ ولش کن') : '');
+    case 'talk':
+      return (w.say.length < COLS ? act({ type: 'w.next' }, 'تیکه‌ی بعدی', 'main') + act({ type: 'w.run' }, 'تا آخر بگو') + slotsOf(bookOf(w), w.say.length).map((i) => act({ type: 'w.pick', i }, esc(bookOf(w)[i]))).join('') : act({ type: 'w.run' }, 'یکی دیگه', 'main') + act({ type: 'w.like' }, 'خوشش اومد') + act({ type: 'w.again' }, 'تیکه به تیکه'));
+    case 'fake':
+      if (w.end) return w.safe ? '' : act({ type: 'w.safe' }, 'رمز رو انتخاب کردیم', 'main');
+      if (!w.ask) return act({ type: 'w.ask' }, 'بپرس', 'main');
+      if (w.trap?.a === null) return act({ type: 'w.vote', v: true }, 'حدسم: یاسین نوشته') + act({ type: 'w.vote', v: false }, 'حدسم: ربات ساخته');
+      return (w.tn < TRAPS ? traps() : '') + act({ type: 'w.end' }, 'جمع‌بندی', w.tn ? 'main' : '');
     default:
-      if (w.end) return '';
-      if (w.quiz >= 0) return w.vote === null ? `<p class="answer">جواب (نگو!): <b>${TRUTH[w.quiz] ? 'راسته' : 'ساختگیه'}</b></p>` + act({ type: 'w.vote', v: true }, 'گفت: راسته') + act({ type: 'w.vote', v: false }, 'گفت: ساختگیه') : act({ type: 'w.quiz' }, w.quiz < TRUTH.length - 1 ? 'بعدی' : 'جمع‌بندی', 'main');
-      return PLACES.map((text) => act({ type: 'w.ask', text }, text, text === w.who ? 'known' : '')).join('') + (w.more ? '' : act({ type: 'w.teach' }, 'اسپانیا رو یادش بده')) + act({ type: 'w.quiz' }, 'راست یا ساختگی؟', 'main') + form('w.ask', 14, 'پایتختِ کجا؟');
+      return w.film ? act({ type: 'w.stop' }, 'قطعش کن', 'danger') : act({ type: 'w.film' }, 'پخش کن', 'main') + '<button data-radio>کپی لینکِ ربات</button>';
   }
 }

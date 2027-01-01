@@ -1,35 +1,44 @@
-// "How an AI talks": its own part of the lesson state (state.w) and its
-// actions (all of them start with "w."). Pure, like ../state.js.
-import { AMOUNTS, END, HEATS, MAX_GLUE, MAX_WORDS, chances, choose, dice, wordsOf } from './mind.js';
+// "The robot that talks": its own part of the lesson state (state.w) and its
+// actions (all of them start with "w."). Pure, like ../state.js. Recorded
+// pieces are only names here; the sound travels beside (../media.js).
+import { COLS, GO, LINES, READY, bookOf, dice, inBook, invented, lineOf, nextPiece, slotOf, slotsOf } from './mind.js';
 
-export const TALK_SCREENS = ['guess', 'read', 'write', 'piece', 'lie'];
-export const RIDDLES = 3;
-export const WATCH = ['یاسین', 'گربه', 'خیلی', 'توی'];
-export const PLACES = ['ایران', 'ماه', 'اسپانیا', 'قرمه‌سبزی'];
-export const TRUTH = [true, false, true, false]; // of the four claims in panel.js
-export const MAX_OWN = 3;
+export const TALK_SCREENS = ['guess', 'book', 'voice', 'talk', 'fake', 'gift'];
+export const RIDDLES = 2;
+export const TRAPS = 3;
+export const MAX_PIECE = 16; // letters
+const ID = /^[0-9a-z]{6,16}$/;
 
 export const initialTalk = () => ({
-  k: 0, open: false, // riddles: which sentence, end shown?
-  n: 0, q: 0, own: [], // read AMOUNTS[n] sentences; watched word (-1: first word of the newest own sentence)
-  say: [], mem: 1, heat: 1, roll: 0, // the story, words it looks back, courage, which dice
-  tx: '', glue: 0, // sentence in pieces, rules used
-  who: '', more: false, quiz: -1, vote: null, hits: 0, end: false,
+  k: 0, open: false, // half sentences: which one, end shown?
+  bk: [], // the book: who, where, did what, who, where, …
+  vo: [], rec: -1, // recorded pieces by slot: [name, from, to]; the slot somebody is recording
+  say: [], no: 0, like: [], made: 0, // the sentence he is saying, which try, liked ones, how many so far
+  ask: false, tn: 0, trap: null, fool: 0, end: false, safe: false, // what it cannot know; traps for the brother
+  film: 0, seen: false, gift: false,
 });
-
-const FRESH = { guess: ['k', 'open'], read: ['n', 'q'], write: ['say', 'mem', 'heat', 'roll'], piece: ['tx', 'glue'], lie: ['who', 'more', 'quiz', 'vote', 'hits', 'end'] };
+const calm = { rec: -1, say: [], ask: false, film: 0 };
 export function enterTalk(w, screen) {
-  const fresh = initialTalk();
-  return { ...w, end: false, ...Object.fromEntries(FRESH[screen].map((key) => [key, fresh[key]])) }; // his own sentences stay in the book
+  return { ...w, ...calm, no: w.no + 1, ...(screen === 'guess' ? { k: 0, open: false } : {}), ...(screen === 'fake' ? { trap: null, tn: 0, fool: 0, end: false, safe: false } : {}) };
 }
+/** What survives when somebody visits another lesson in between. */
+export const keepTalk = ({ bk, vo, like }) => ({ ...initialTalk(), bk, vo, like });
 
-export const watched = (w) => (w.q < 0 ? wordsOf(w.own.at(-1))[0] : WATCH[w.q]) ?? WATCH[0];
-export const ended = (w) => w.say.at(-1) === END || w.say.length >= MAX_WORDS;
-export const optionsOf = (w, say = w.say) => chances(say, { own: w.own, memory: w.mem, heat: w.heat });
+export const full = (w) => w.bk.length >= LINES * COLS;
+/** All slots that need a voice, in the order he says them. */
+export function wanted(w) {
+  const book = bookOf(w);
+  return [0, GO, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((i) => i === GO || slotOf(book, i) === i);
+}
+export const missing = (w) => wanted(w).filter((i) => !w.vo[i]);
 
-const whole = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
-const tidy = (text, max) => [...String(text ?? '').replace(/[\u0000-\u001f<>&"|^]/g, '').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim();
-const roll = (w) => ({ ...w, say: [...w.say, choose(optionsOf(w), dice(w.roll, w.say.length))] });
+/** One blank of the book, without what the sentence says anyway. */
+export function tidy(text, col) {
+  let x = String(text ?? '').replace(/[\u0000-\u001f<>&"|^.،!؟]/g, ' ').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ').trim();
+  if (col === 1) x = x.replace(/^(رفت )?(توی?|تو) /, '');
+  if (col === 2) x = x.replace(/^و /, '');
+  return [...x].slice(0, MAX_PIECE).join('').trim();
+}
 
 export function reduceTalk(w, screen, act) {
   const on = (name) => screen === name;
@@ -37,53 +46,90 @@ export function reduceTalk(w, screen, act) {
     case 'w.open':
       if (!on('guess') || (w.open && w.k >= RIDDLES - 1)) return w;
       return w.open ? { ...w, k: w.k + 1, open: false } : { ...w, open: true };
-    case 'w.read':
-      return on('read') && w.n < AMOUNTS.length - 1 ? { ...w, n: w.n + 1 } : w;
-    case 'w.watch':
-      return on('read') && whole(act.i, w.own.length ? -1 : 0, WATCH.length - 1) ? { ...w, q: act.i } : w;
-    case 'w.own': {
-      const text = wordsOf(tidy(act.text, 40)).slice(0, 8).join(' ');
-      if (!on('read') || !text || w.own.includes(text)) return w;
-      return { ...w, n: AMOUNTS.length - 1, own: [...w.own, text].slice(-MAX_OWN), q: -1 };
+    case 'w.put':
+    case 'w.ready': {
+      if (!on('book') || full(w)) return w;
+      const i = w.bk.length;
+      const text = act.type === 'w.ready' ? READY[i] : tidy(act.text, i % COLS);
+      return text ? { ...w, bk: [...w.bk, text] } : w;
     }
-    case 'w.forget':
-      return on('read') && w.own.length ? { ...w, own: w.own.slice(0, -1), q: w.own.length > 1 ? -1 : 0 } : w;
+    case 'w.undo': {
+      if (!on('book') || !w.bk.length) return w;
+      const bk = w.bk.slice(0, -1);
+      return { ...w, bk, like: [], vo: w.vo.map((v, i) => (i === GO || i < bk.length ? v : 0)) };
+    }
+    case 'w.rec':
+      return on('voice') && Number.isInteger(act.i) && act.i >= -1 && act.i <= GO ? { ...w, rec: act.i } : w;
+    case 'w.voice': {
+      const [a, b] = [+act.a, +act.b];
+      if (!ID.test(act.id) || !(act.i >= 0 && act.i <= GO) || !(a >= 0 && b - a > 0.05 && b - a < 6)) return w;
+      return { ...w, vo: Array.from({ length: GO + 1 }, (_, i) => (i === act.i ? [act.id, Math.round(a * 100) / 100, Math.round(b * 100) / 100] : w.vo[i] || 0)) };
+    }
+    case 'w.mute':
+      return on('voice') ? { ...w, rec: -1, vo: [] } : w;
     case 'w.next':
-      return on('write') && !ended(w) ? roll(w) : w;
+      return on('talk') && w.say.length < COLS ? added(w, nextPiece(w, w.say.length, dice(w.no, w.say.length))) : w;
+    case 'w.pick':
+      return on('talk') && w.say.length < COLS && slotsOf(bookOf(w), w.say.length).includes(act.i) ? added(w, act.i) : w;
     case 'w.run': {
-      if (!on('write') || ended(w)) return w;
-      let next = w;
-      while (!ended(next)) next = roll(next);
+      if (!on('talk')) return w;
+      let next = w.say.length < COLS ? w : { ...w, say: [], no: w.no + 1 };
+      if (!next.say.length) next = { ...next, say: [] };
+      while (next.say.length < COLS) next = added(next, nextPiece(next, next.say.length, dice(next.no, next.say.length)));
       return next;
     }
-    case 'w.pick':
-      return on('write') && !ended(w) && optionsOf(w).some(([x]) => x === act.word) ? { ...w, say: [...w.say, act.word] } : w;
     case 'w.again':
-      return on('write') ? { ...w, say: [], roll: w.roll + 1 } : w;
-    case 'w.mem':
-      return on('write') && whole(act.i, 1, 3) ? { ...w, mem: act.i, say: [] } : w;
-    case 'w.heat':
-      return on('write') && whole(act.i, 0, HEATS.length - 1) ? { ...w, heat: act.i, say: [] } : w;
-    case 'w.glue':
-      return on('piece') && whole(act.n, 0, MAX_GLUE) ? { ...w, glue: act.n } : w;
-    case 'w.text': {
-      const tx = tidy(act.text, 36);
-      return on('piece') && wordsOf(tx).length ? { ...w, tx } : w;
-    }
+      return on('talk') && w.say.length ? { ...w, say: [], no: w.no + 1 } : w;
+    case 'w.like':
+      return on('talk') && w.say.length === COLS && !liked(w) ? { ...w, like: [...w.like, w.say].slice(-4) } : w;
     case 'w.ask': {
-      const who = tidy(wordsOf(act.text).filter((x) => !x.startsWith('پایتخت')).join(' '), 14);
-      return on('lie') && who && w.quiz < 0 ? { ...w, who } : w;
+      if (!on('fake') || w.ask) return w;
+      const say = [0, 1, 2].map((c) => (c ? nextPiece(w, c, dice(w.no, c)) : 0));
+      return { ...w, ask: true, say: inBook(w, say) ? [0, ...(invented(w, w.no) ?? say).slice(1)] : say };
     }
-    case 'w.teach':
-      return on('lie') && !w.more && w.quiz < 0 ? { ...w, more: true, who: 'اسپانیا' } : w;
-    case 'w.quiz':
-      if (!on('lie') || w.end || (w.quiz >= 0 && w.vote === null)) return w;
-      return w.quiz >= TRUTH.length - 1 ? { ...w, end: true } : { ...w, quiz: w.quiz + 1, vote: null, hits: w.quiz < 0 ? 0 : w.hits };
+    case 'w.trap': {
+      if (!on('fake') || !w.ask || w.end || typeof act.v !== 'boolean' || (w.trap && w.trap.a === null)) return w;
+      if (w.tn >= TRAPS) return w;
+      const no = w.no + 1;
+      const line = (Math.floor(dice(no, 5) * LINES) + w.tn) % LINES;
+      const made = act.v ? null : invented(w, no);
+      return { ...w, no, tn: w.tn + 1, trap: { v: !made, s: made ?? lineOf(bookOf(w), line), a: null } };
+    }
     case 'w.vote':
-      return on('lie') && w.quiz >= 0 && w.vote === null && typeof act.v === 'boolean' ? { ...w, vote: act.v, hits: w.hits + (act.v === TRUTH[w.quiz]) } : w;
+      if (!on('fake') || !w.trap || w.trap.a !== null || typeof act.v !== 'boolean') return w;
+      return { ...w, trap: { ...w.trap, a: act.v }, fool: w.fool + (act.v !== w.trap.v) };
+    case 'w.end':
+      return on('fake') && w.ask && !w.end && w.trap?.a !== null ? { ...w, end: true } : w;
+    case 'w.safe':
+      return on('fake') && w.end && !w.safe ? { ...w, safe: true } : w;
+    case 'w.film':
+      return on('gift') ? { ...w, no: w.no + 1, film: w.no + 1 } : w;
+    case 'w.stop':
+      return w.film && (!act.id || act.id === w.film) ? { ...w, film: 0, seen: true } : w;
     default:
       return w;
   }
 }
+const added = (w, i) => ({ ...w, say: [...w.say, i], made: w.made + (w.say.length === COLS - 1 && !inBook(w, [...w.say, i]) ? 1 : 0) });
+export const liked = (w) => w.like.some((x) => x.join() === w.say.join());
 
-export const TALK_GUEST = ['w.open', 'w.read', 'w.watch', 'w.own', 'w.next', 'w.run', 'w.pick', 'w.again', 'w.mem', 'w.heat', 'w.glue', 'w.text', 'w.ask', 'w.vote'];
+export const TALK_GUEST = ['w.open', 'w.put', 'w.ready', 'w.undo', 'w.rec', 'w.voice', 'w.mute', 'w.next', 'w.pick', 'w.run', 'w.again', 'w.like', 'w.ask', 'w.trap', 'w.vote', 'w.safe', 'w.film', 'w.stop'];
+
+// ---- the link: format 1 = the robot's name and the twelve pieces ----
+const HOME = 'https://dars.ahmadreza.de/';
+export function radioCode(w, name) {
+  const bytes = new TextEncoder().encode([name, ...bookOf(w)].join('\n'));
+  return `1.${btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+}
+export const radioLink = (w, name) => `${HOME}#radio=${radioCode(w, name)}`;
+export function readRadio(code) {
+  try {
+    const [, body] = String(code).match(/^1\.([\w-]{20,900})$/);
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(body.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+    const [name, ...bk] = text.split('\n');
+    const clean = bk.map((x, i) => tidy(x, i % COLS));
+    return bk.length === LINES * COLS && clean.every(Boolean) ? { name: [...tidy(name, 0)].slice(0, 8).join(''), bk: clean } : null;
+  } catch {
+    return null;
+  }
+}

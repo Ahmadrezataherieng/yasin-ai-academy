@@ -1,105 +1,131 @@
-import { test } from 'node:test';
+// The lesson "the robot that talks": the model, the actions, the words, the link.
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, reduce, screensOf, GUEST_ACTIONS } from '../src/state.js';
-import { TALK_SCREENS, PLACES, TRUTH, ended } from '../src/talk/state.js';
-import { BOOK, END, MAX_GLUE, capital, chances, followers, pieces, rules } from '../src/talk/mind.js';
+import { initial, reduce, forPhones, GUEST_ACTIONS } from '../src/state.js';
+import { TALK_SCREENS, TRAPS, full, initialTalk, missing, radioCode, readRadio, tidy, wanted } from '../src/talk/state.js';
+import { GO, READY, bookOf, chances, inBook, possible, sentence, showOf, speech, whole } from '../src/talk/mind.js';
 import { talkBeat, TALK_NOTES } from '../src/talk/script.js';
-import { talkPanel, copied, CLAIMS, ENDS, TEXTS } from '../src/talk/panel.js';
+import { talkPanel } from '../src/talk/panel.js';
 import { talkControls } from '../src/talk/teach.js';
+import { spoken } from '../src/talk/mouth.js';
 
 const start = () => reduce(initial(), { type: 'lesson', id: 'talk' });
 const play = (s, ...actions) => actions.reduce(reduce, s);
-const w = (type, rest = {}) => ({ type: `w.${type}`, ...rest });
 const go = (name) => ({ type: 'go', s: TALK_SCREENS.indexOf(name) });
+const mine = ['من', 'کلاس', 'گل زد', 'بابا', 'یخچال', 'خوابید', 'من', 'فضا', 'بستنی خورد', 'معلممون', 'قابلمه', 'دیکته نوشت'];
+const written = () => play(start(), go('book'), ...mine.map((text) => ({ type: 'w.put', text })));
 
-function check(s) {
+function fine(s) {
   const beat = talkBeat(s);
-  assert.ok(beat.title && beat.say.length);
-  for (const text of [talkPanel(s), talkControls(s), beat.title, ...beat.say, ...(beat.hear ?? []).flat(), beat.next?.label ?? '']) assert.ok(typeof text === 'string' && !/undefined|NaN|\[object|\^/.test(text), text);
+  for (const role of ['phone', 'show', 'solo']) for (const mouth of [null, { phase: 'on', slot: GO }, { phase: 'ask', slot: 0 }, { phase: '', error: 'نشد' }]) {
+    const html = talkPanel(s, null, mouth, role);
+    assert.ok(!/undefined|NaN|null/.test(html), html);
+  }
+  for (const text of [talkControls(s), beat.title, ...beat.say, ...(beat.hear ?? []).flat(), beat.next?.label ?? '']) assert.ok(typeof text === 'string' && !/undefined|NaN/.test(text), text);
+  assert.ok(JSON.stringify({ k: 'state', v: 999999999, ver: 1999999999, state: forPhones(s) }).length < 3950);
   return beat;
 }
 
-test('the green button leads through the whole lesson', () => {
+test('the green button alone leads through the whole lesson', () => {
   let s = start();
-  const screens = new Set();
-  const titles = [];
-  for (let i = 0; i < 120; i++) {
-    screens.add(s.s);
-    const beat = check(s);
-    titles.push(beat.title);
-    if (!beat.next) break;
-    const next = reduce(s, beat.next.action);
-    if (next.lesson === 'paint') break; // the last moment leads to the next lesson
-    assert.notEqual(next, s, `stuck at «${beat.title}»`);
-    s = next;
+  const seen = new Set();
+  for (let i = 0; i < 80 && s.lesson === 'talk'; i++) {
+    const { next } = fine(s);
+    seen.add(TALK_SCREENS[s.s]);
+    if (next) s = reduce(s, next.action);
+    else if (s.w.film) s = play(s, { type: 'w.stop', id: s.w.film });
+    else if (s.w.trap?.a === null) s = play(s, { type: 'w.vote', v: true });
+    else s = play(s, { type: 'w.trap', v: i % 2 === 0 });
   }
-  assert.ok(s.w.end && screens.size === 5 && TALK_NOTES.length === 5);
-  assert.ok(titles.includes('ماهی قرمز!') && titles.includes('یه جمله‌ی تازه!') && titles.includes('قاطی کرد!'), titles.join());
-  assert.ok(CLAIMS.length === TRUTH.length && ENDS.length === 3);
+  assert.equal(s.lesson, 'paint');
+  assert.equal(seen.size, TALK_SCREENS.length);
+  assert.equal(TALK_NOTES.length, TALK_SCREENS.length);
 });
 
-test('it really counts, and his own sentence changes the counts', () => {
-  const real = BOOK.filter((x) => x.some((y, i) => y === 'گربه' && x[i + 1] === 'رفت')).length;
-  assert.equal(followers('گربه', [], BOOK.length)[0][1], real);
-  const before = chances([], { memory: 1 }).find(([x]) => x === 'پشمک');
-  assert.equal(before, undefined);
-  const s = play(start(), go('read'), w('own', { text: 'پشمک رفت توی کامپیوتر!' }));
-  assert.deepEqual(s.w.own, ['پشمک رفت توی کامپیوتر']);
-  assert.ok(chances([], { own: s.w.own, memory: 1 }).some(([x]) => x === 'پشمک'));
-  check(s);
-  assert.deepEqual(play(s, go('write'), go('read')).w.own, s.w.own, 'his sentence stays in the book');
+test('the book: every blank is cleaned, the last one can be changed', () => {
+  assert.equal(tidy('توی یخچال', 1), 'یخچال');
+  assert.equal(tidy('رفت تو مدرسه!', 1), 'مدرسه');
+  assert.equal(tidy('و آواز خوند.', 2), 'آواز خوند');
+  assert.equal(tidy('<b>x</b>', 0), 'b x /b');
+  assert.equal(tidy('وحید', 0), 'وحید');
+  let s = written();
+  assert.ok(full(s.w));
+  assert.equal(play(s, { type: 'w.put', text: 'زیادی' }), s);
+  s = play(s, { type: 'w.undo' }, { type: 'w.put', text: 'رقصید' });
+  assert.equal(s.w.bk[11], 'رقصید');
+  fine(play(start(), go('talk'))); // nobody wrote anything: the ready sentences are there
 });
 
-test('chances add up, and every story ends', () => {
-  for (const mem of [1, 2, 3]) for (const heat of [0, 1, 2]) {
-    let s = play(start(), go('write'), w('mem', { i: mem }), w('heat', { i: heat }));
-    for (let r = 0; r < 12; r++) {
-      assert.ok(Math.abs(chances(s.w.say, { memory: mem, heat }).reduce((a, [, p]) => a + p, 0) - 1) < 1e-9);
-      check((s = reduce(s, w('next'))));
-      check((s = reduce(s, w('run'))));
-      assert.ok(ended(s.w) && s.w.say.filter((x) => x !== END).length > 0);
-      s = reduce(s, w('again'));
-    }
+test('the model counts for real and builds what nobody wrote', () => {
+  const { w } = written();
+  const who = chances(w, 0);
+  assert.equal(who[0].n, 2); // «من» stands there twice
+  assert.ok(Math.abs(who.reduce((a, x) => a + x.p, 0) - 1) < 1e-9);
+  assert.deepEqual(possible(w), { all: 48, fresh: 44 });
+  const all = Array.from({ length: 400 }, (_, i) => whole(w, i));
+  assert.ok(all.some((x) => inBook(w, x)) && all.filter((x) => !inBook(w, x)).length > 300);
+  assert.ok(Math.abs(all.filter((x) => x[0] === 0).length / 400 - 0.5) < 0.1);
+  // a reward makes a sentence more likely
+  let s = play(written(), go('talk'), { type: 'w.pick', i: 9 }, { type: 'w.pick', i: 4 }, { type: 'w.pick', i: 2 });
+  assert.equal(sentence(s.w, s.w.say), 'معلممون رفت توی یخچال و گل زد');
+  assert.equal(s.w.made, 1);
+  const before = chances(s.w, 0).find((x) => x.i === 9).p;
+  s = play(s, { type: 'w.like' });
+  assert.ok(chances(s.w, 0).find((x) => x.i === 9).p > before);
+  assert.equal(play(s, { type: 'w.like' }), s);
+  assert.deepEqual(showOf({ ...s.w, film: 3 })[0], [9, 4, 2]);
+  for (const say of showOf({ ...s.w, film: 3 })) assert.ok(!inBook(s.w, say));
+});
+
+test('his voice: one recording for each different piece', () => {
+  let s = play(written(), go('voice'));
+  assert.equal(wanted(s.w).length, 12); // «من» only once, and «رفت توی»
+  s = play(s, { type: 'w.voice', i: GO, id: 'abcdef', a: 0.1, b: 0.6 }, { type: 'w.voice', i: 0, id: 'abcdeg', a: 0, b: 0.4 });
+  assert.equal(missing(s.w).length, 10);
+  assert.equal(play(s, { type: 'w.voice', i: 1, id: '../x', a: 0, b: 1 }), s);
+  const list = speech(s.w, [0, 1, 2]);
+  assert.deepEqual(list.map((x) => x.i), [0, GO, 1, 2]);
+  assert.ok(list.every((x, k) => !k || x.at >= list[k - 1].at + list[k - 1].d));
+  s = wanted(s.w).reduce((x, i) => reduce(x, { type: 'w.voice', i, id: 'abcdefghij', a: 0.11, b: 1.22 }), s);
+  assert.equal(missing(s.w).length, 0);
+  fine(s);
+  // another lesson in between costs nothing, "from the start" does
+  const back = play(s, { type: 'lesson', id: 'ai' }, { type: 'lesson', id: 'talk' });
+  assert.equal(missing(back.w).length, 0);
+  assert.equal(play(back, { type: 'reset' }).w.bk.length, 0);
+});
+
+test('spoken() finds the voice between the silence', () => {
+  const rate = 8000;
+  const data = Float32Array.from({ length: rate * 2 }, (_, i) => (i > 5600 && i < 10400 ? 0.3 * Math.sin(i / 3) : 0.001 * Math.sin(i)));
+  const [a, b] = spoken(data, rate);
+  assert.ok(Math.abs(a - 0.66) < 0.03 && Math.abs(b - 1.38) < 0.03, `${a} ${b}`);
+  assert.equal(spoken(new Float32Array(8000), rate), null);
+});
+
+test('traps: real ones stand in the book, made ones do not', () => {
+  let s = play(written(), go('fake'), { type: 'w.ask' });
+  assert.ok(!inBook(s.w, s.w.say));
+  for (let i = 0; i < TRAPS; i++) {
+    s = play(s, { type: 'w.trap', v: i === 1 });
+    assert.equal(inBook(s.w, s.w.trap.s), i === 1);
+    const secret = talkPanel(s, null, null, 'show') + JSON.stringify(talkBeat(s));
+    assert.ok(!/واقعیه|ساختگیه/.test(secret)); // only Yasin's phone tells
+    assert.match(talkPanel(s, null, null, 'phone'), /لو نده/);
+    s = play(s, { type: 'w.vote', v: true });
   }
-  const s = play(start(), go('write'), w('mem', { i: 2 }), w('run'));
-  assert.ok(!copied(s.w), 'the story in the script is a new one');
+  assert.equal(s.w.fool, 2);
+  assert.equal(play(s, { type: 'w.trap', v: true }), s);
 });
 
-test('pieces: fewer and fewer, nothing is lost, every piece has a number', () => {
-  for (const text of [...TEXTS, 'قسطنطنیه ۱۲']) {
-    let last = Infinity;
-    for (const n of [0, 1, 15, 40, MAX_GLUE]) {
-      const list = pieces(text, n);
-      assert.ok(list.length <= last && list.every((x) => x.id > 0));
-      assert.equal(list.map((x) => x.t).join(''), text.replace(/[\s\u200c]/g, '').toLowerCase());
-      last = list.length;
-    }
-  }
-  assert.ok(pieces('یاسین', MAX_GLUE).length === 1 && rules(MAX_GLUE).every((x) => x.times > 1));
-});
-
-test('it invents what it never read, until somebody teaches it', () => {
-  assert.deepEqual([capital('ایران').list[0][0], capital('ایران').known], ['تهرانه', true]);
-  assert.deepEqual([capital('ماه').list[0][0], capital('ماه').known], ['تهرانه', false]);
-  assert.equal(capital('اسپانیا', true).list[0][0], 'مادریده');
-  for (const text of [...PLACES, 'پایتختِ لگو؟', 'Mars']) check(play(start(), go('lie'), w('ask', { text })));
-  let s = play(start(), go('lie'), w('teach'), w('quiz'));
-  assert.equal(reduce(s, w('quiz')), s, 'first an answer');
-  for (let i = 0; i < 4; i++) check((s = play(s, w('vote', { v: false })))), (s = reduce(s, w('quiz')));
-  assert.deepEqual([s.w.hits, s.w.end], [2, true]);
-});
-
-test('the name comes along; the biggest state fits through the relay; nonsense does nothing', () => {
-  let s = play(initial(), { type: 'lesson', id: 'time' }, { type: 'go', s: screensOf({ lesson: 'time' }).indexOf('mind') }, { type: 't.fill' }, { type: 't.train' });
-  for (let i = 0; i < 8; i++) s = play(s, { type: 't.ask', text: `${i} یه جمله‌ی خیلی خیلی دراز برای امتحان` }, { type: 't.teach', c: i % 4 });
-  s = play(s, { type: 'lesson', id: 'ai' }, { type: 'a.name', text: 'پشمک‌خان' }, { type: 'lesson', id: 'talk' });
-  assert.match(talkPanel(play(s, go('read'))), /پشمک/);
-  assert.equal(reduce(s, { type: 'a.name', text: 'قلی' }).a.name, 'قلی');
-  s = play(s, go('read'), ...[1, 2, 3].map((i) => w('own', { text: `${i} ${'یییی '.repeat(12)}` })), go('piece'), w('text', { text: 'ی'.repeat(60) }), go('lie'), w('ask', { text: 'ی'.repeat(30) }), go('write'));
-  while (!ended(s.w)) s = reduce(s, w('pick', { word: chances(s.w.say, { own: s.w.own, memory: 1, heat: 1 }).filter(([x]) => x !== END)[0]?.[0] ?? END }));
-  s = play(s, { type: 'notice', text: 'ی'.repeat(90) });
-  const bytes = new TextEncoder().encode(JSON.stringify({ k: 'state', v: 123456789, state: s })).length;
-  assert.ok(bytes < 3950, String(bytes));
-  for (const bad of [w('pick', { word: 'toString' }), w('mem', { i: 9 }), w('vote', { v: true }), w('what'), w('own', { text: 'x' })]) assert.equal(reduce(s, bad), s);
-  assert.ok(!GUEST_ACTIONS.has('w.quiz') && GUEST_ACTIONS.has('w.vote'));
+test('the phone may do everything but turn pages; the link opens the same robot', () => {
+  assert.equal(start().turn, true);
+  for (const type of ['w.put', 'w.voice', 'w.trap', 'w.film']) assert.ok(GUEST_ACTIONS.has(type));
+  const code = radioCode(written().w, 'پشمک');
+  assert.ok(code.length < 500);
+  assert.deepEqual(readRadio(code), { name: 'پشمک', bk: mine });
+  for (const bad of ['', '1.', '2.abc', `${code}x%`, '1.aaaaaaaaaaaaaaaaaaaaaaaaaaa']) assert.equal(readRadio(bad), null);
+  // this very link is out there: it must open for ever
+  assert.deepEqual(readRadio(radioCode(initialTalk(), 'ربات')).bk, READY);
+  assert.equal(bookOf(initialTalk()).length, 12);
 });
