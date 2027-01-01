@@ -51,8 +51,9 @@ export class Studio {
     return x;
   }
 
-  /** The newspaper lesson wants to know too whether the painter is there. */
-  tell({ lesson, p }) {
+  /** Two lessons want to know whether the painter is there. */
+  tell({ lesson, p, t }) {
+    if (lesson === 'time' && this.on !== undefined && t.ai !== this.on) this.hub.dispatch({ type: 't.ai', on: this.on }); // the call starts on the map
     if (lesson === 'paint' && this.on !== undefined && p.ai !== this.on) this.hub.dispatch({ type: 'p.ai', on: this.on });
   }
 

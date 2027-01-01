@@ -36,6 +36,9 @@ import { DuelStage } from './duel/stage.js';
 import { duelPanel } from './duel/panel.js';
 import { savePaper } from './duel/paper.js';
 import { picker, quizLink } from './duel/state.js';
+import { wayPanel } from './way/panel.js';
+import { drawPage } from './way/paper.js';
+import { names, onNames } from './way/desk.js';
 import { timePanel } from './time/panel.js';
 import { filmSound, Recorder } from './time/film.js';
 import { TIME_SCREENS } from './time/state.js';
@@ -57,7 +60,7 @@ export class Show {
     root.innerHTML = `<canvas class="world"></canvas><div class="tags"></div>
       <section class="panel" data-p="panel" aria-live="polite"></section>
       <nav class="page"><button data-go="1" aria-label="${B.next}">${arrow}</button><b></b><button data-go="-1" aria-label="${B.prev}">${arrow}</button></nav>
-      <div class="hand" hidden>${hand}</div><div class="curtain"></div><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
+      <div class="hand" hidden>${hand}</div><div class="curtain"></div><button class="home" data-act='{"type":"lesson","id":"way"}' hidden>نقشه</button><p class="points" hidden></p><p class="notice" role="status" hidden></p>`;
     this.root = root;
     this.$ = (q) => root.querySelector(q);
     this.panel = this.$('.panel');
@@ -88,6 +91,7 @@ export class Show {
     this.parts();
     this.player();
 
+    onNames(() => this.pages(true));
     link.on('state', (s) => this.render(s)).on('point', (m) => this.point(m));
     if (link.state) this.render(link.state);
     new ResizeObserver(() => this.layout()).observe(root);
@@ -113,7 +117,8 @@ export class Show {
     const canvas = this.$('.world');
     const small = this.role === 'preview';
     try {
-      this.stage = lesson === 'time'
+      this.stage = lesson === 'way' ? null // no 3D on the map
+        : lesson === 'time'
         ? new FilmStage(canvas, { small, calm, pictures: this.pictures, onChange: () => this.staged() })
         : lesson === 'bits' ? new BitsStage(canvas, { small, calm })
         : lesson === 'num' ? new NumStage(canvas, { small, calm })
@@ -242,6 +247,8 @@ export class Show {
 
   click(e) {
     if (this.dragged) return void (this.dragged = false); // a part was carried, this is not a press
+    const lab = e.target.closest('[data-lab]');
+    if (lab) return void (this.allowed() && this.role !== 'preview' && (this.role === 'solo' ? (location.hash = `#${lab.dataset.lab}`) : open(`${location.href.split('#')[0]}#${lab.dataset.lab}`)));
     const go = e.target.closest('[data-go]');
     if (go) return this.link.dispatch({ type: 'go', s: this.state.s + +go.dataset.go });
     if (e.target.closest('[data-save]') && this.lesson === 'talk') {
@@ -741,6 +748,7 @@ export class Show {
     score.innerHTML = `<span>یاسین <b>${fa(state.score[0])}</b></span><span>داداش <b>${fa(state.score[1])}</b></span>`;
     this.tell();
     this.root.dataset.screen = this.screen;
+    this.$('.home').hidden = this.role !== 'solo' || this.link.visit || state.lesson === 'way';
     this.root.classList.toggle('dark', state.lesson === 'box' && this.screen === 'power' && !state.c.on);
     this.root.classList.toggle('mine', !!state.turn);
     this.$('.page b').textContent = `${fa(state.s + 1)} از ${fa(screensOf(state).length)}`;
@@ -771,6 +779,14 @@ export class Show {
   hear(old, now) {
     const p = (n) => this.sound.play(n);
     if (old.lesson !== now.lesson) return;
+    if (now.lesson === 'way') {
+      const [a, b] = [old.m, now.m];
+      if (a === b) return;
+      if (b.q && a.q && b.q.no.length > a.q.no.length) p('bad');
+      else if (b.q?.end ? !a.q?.end : b.q?.r && !a.q?.r) p('good');
+      else p('hop');
+      return;
+    }
     if (now.lesson === 'time') {
       const [a, b] = [old.t, now.t];
       if (b.play?.no > (a.play?.no ?? 0)) this.playVoice(b.shots[b.play.i].vo);
@@ -858,11 +874,12 @@ export class Show {
   write() {
     const { state } = this;
     if (!state) return;
-    const html = state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
-    if (html === this.html) return;
+    const html = state.lesson === 'way' ? wayPanel(state) : state.lesson === 'time' ? timePanel(state, this.stage, this.mic) : state.lesson === 'bits' ? bitsPanel(state, this.role) : state.lesson === 'num' ? numPanel(state) : state.lesson === 'ai' ? aiPanel(state, this.stage) : state.lesson === 'talk' ? talkPanel(state, this.stage, this.mouth, this.role) : state.lesson === 'paint' ? paintPanel(state, this.stage, this.role) : state.lesson === 'duel' ? duelPanel(state, this.role) : pcPanel(state, this.stage);
+    if (html === this.html) return void this.pages();
     this.html = html;
     const typed = this.panel.contains(document.activeElement) && document.activeElement.name === 'q' ? document.activeElement.value : null;
     this.panel.innerHTML = html;
+    this.pages();
     const field = typed !== null && this.panel.querySelector('[name=q]');
     if (field) (field.value = typed), field.focus();
     // some panels name their moment: numbers may change without the words jumping
@@ -872,6 +889,22 @@ export class Show {
     this.panel.classList.remove('in');
     void this.panel.offsetWidth;
     this.panel.classList.add('in');
+  }
+
+  /** Draws the two pages of the end. A phone never knows the family name or the signature. */
+  async pages(again) {
+    const places = [...this.panel.querySelectorAll('[data-doc]')];
+    if (!places.length) return;
+    const pick = this.state.t?.shots.map((s) => (s.pic ? !!this.pictures.image(s.pic) : 0)).join();
+    const now = `${JSON.stringify(this.state.g)} ${pick}`;
+    for (const c of places) {
+      if (c.drawn === now && !again) continue;
+      c.drawn = now;
+      const width = Math.round((c.clientWidth || 600) * Math.min(3, Math.max(2, devicePixelRatio)));
+      const page = await drawPage(c.dataset.doc, this.state, { names: this.role === 'phone' ? {} : names(), pictures: this.pictures, width });
+      [c.width, c.height] = [page.width, page.height];
+      c.getContext('2d').drawImage(page, 0, 0);
+    }
   }
 
   // ---- the hand: where the other one is pointing ----

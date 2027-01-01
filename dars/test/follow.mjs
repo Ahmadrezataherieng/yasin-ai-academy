@@ -33,7 +33,7 @@ await ready(old);
 const room = (await old.evaluate(() => window.dars.hub.link)).split('#')[1];
 const phone = await open(mobile, `${base}#${room}`);
 await phone.click('.door button');
-await follows(phone, 'time');
+await follows(phone, 'way');
 
 // 1. two teacher windows: the one that is used leads
 const second = await open(laptop, `${base}#teacher${tail}`);

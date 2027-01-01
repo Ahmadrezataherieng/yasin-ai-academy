@@ -39,7 +39,8 @@ const LAB = [
 
 const END = [
   { id: 'duel', pic: 'ch11', t: 'دوئلِ بزرگ', learn: 'به کار بردنِ همه‌ی درس‌ها در یک مسابقه‌ی عملی، و ساختنِ سؤال برای دیگران', did: (s) => s.d.won },
-  { id: 'way', s: 1, pic: 'ch14', t: 'آزمونِ بزرگ', learn: '' },
+  { id: 'quiz', lesson: 'way', s: 1, pic: 'ch10', t: 'آزمونِ بزرگ', learn: '' },
+  { id: 'papers', lesson: 'way', s: 2, pic: 'ch14', t: 'گواهی‌نامه', learn: '' },
 ];
 
 /** The lands of the map, in the order of the way. `short` is the heading on the school sheet. */

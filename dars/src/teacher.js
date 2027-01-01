@@ -36,15 +36,19 @@ import { duelBeat, DUEL_NOTES } from './duel/script.js';
 import { duelControls } from './duel/teach.js';
 import { savePaper } from './duel/paper.js';
 import { quizLink } from './duel/state.js';
+import { wayBeat, WAY_NOTES } from './way/script.js';
+import { wayControls } from './way/teach.js';
+import { desk, fillDesk } from './way/desk.js';
 import { timeControls } from './time/teach.js';
 
-const LESSON_NAMES = { time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', num: 'عددهای کامپیوتر', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
+const LESSON_NAMES = { way: 'نقشه، آزمون، گواهی', time: 'فیلمِ ماشین زمان', box: 'کامپیوترِ خودم', bits: 'صفر و یک', num: 'عددهای کامپیوتر', ai: 'هوش مصنوعیِ خودم', talk: 'رباتِ سخنگو', paint: 'روزنامه‌ی عجیب', duel: 'دوئلِ بزرگ' };
 const act = (action, text, kind = '') => `<button class="${kind}" data-act='${esc(JSON.stringify(action))}'>${text}</button>`;
 
 const orders = (state) => (state.lesson === 'time' ? copies(state) : state.lesson === 'paint' ? paintCopies(state) : []);
 
 /** The buttons that make sense right now. */
 function controls(state, more) {
+  if (state.lesson === 'way') return wayControls(state);
   if (state.lesson === 'time') return timeControls(state, more);
   if (state.lesson === 'bits') return bitsControls(state);
   if (state.lesson === 'num') return numControls(state);
@@ -157,6 +161,7 @@ export function teacher(root, hub) {
   // ---- the film: painter, files, this laptop's microphone ----
   const studio = new Studio(hub);
   const pictures = new Pictures(hub, () => {});
+  desk(root, hub, pictures, () => $('iframe').contentWindow.dars?.show.pages(true));
   const mic = new Voice(() => draw(hub.state));
   const older = () => {
     try {
@@ -229,6 +234,8 @@ export function teacher(root, hub) {
       const field = type && $(`.do [data-send="${type}"] input`);
       if (field) (field.value = words), field.focus();
     }
+    if (html.includes('data-desk') && !$('.do').filled) fillDesk(root);
+    $('.do').filled = html.includes('data-desk');
     const time = state.lesson === 'time';
     const turn = $('[data-turn]');
     turn.setAttribute('aria-pressed', state.turn);
@@ -238,7 +245,7 @@ export function teacher(root, hub) {
     const now = `${state.lesson} ${state.s} ${orders(state).map((x) => x[2]).join()}`;
     if (page === now) return;
     page = now;
-    const notes = { time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
+    const notes = { way: WAY_NOTES, time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES }[state.lesson] ?? PC_NOTES;
     $('.which').value = state.lesson;
     root.querySelectorAll('[data-s]').forEach((b, i) => {
       b.setAttribute('aria-current', i === state.s ? 'step' : 'false');
@@ -251,7 +258,7 @@ export function teacher(root, hub) {
     $('.extra').innerHTML = `
       ${texts.length ? `<h2>برای کپی کردن</h2>${texts.map(([title, how, text], i) => `<div class="copy"><b>${title}</b><button data-text="${i}">کپی</button><p>${how}</p><pre dir="ltr">${esc(text)}</pre></div>`).join('')}` : ''}
       <p class="goal"><b>هدف این صفحه</b>${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
-      ${first && (time || state.lesson === 'box') && (time || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
+      ${first && (time || ['way', 'box'].includes(state.lesson)) && (time || state.lesson === 'way' || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
       <h2>اگه پرسید</h2>${n.ask.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
       ${n.site ? `<p class="site"><a href="${n.site.url}" target="_blank" rel="noopener noreferrer">یه کلیک: ${n.site.name}</a>${n.site.text}</p>` : ''}
       <h2>اگه گیر کردی</h2>${RESCUE.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
@@ -261,7 +268,7 @@ export function teacher(root, hub) {
   let shown = '';
   let nextAction;
   function speak(state) {
-    const b = state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
+    const b = state.lesson === 'way' ? wayBeat(state) : state.lesson === 'time' ? timeBeat(state, { greeted }) : state.lesson === 'bits' ? bitsBeat(state) : state.lesson === 'num' ? numBeat(state) : state.lesson === 'ai' ? aiBeat(state) : state.lesson === 'talk' ? talkBeat(state) : state.lesson === 'paint' ? paintBeat(state) : state.lesson === 'duel' ? duelBeat(state) : pcBeat(state, { greeted, travelled: sessionStorage.getItem('dars-travelled') === '1' });
     nextAction = b.next?.quiet ? undefined : b.next?.action; // quiet: a click, never just Enter
     const line = (x) => (x.startsWith('>') ? `<p class="way">${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2>${b.say.map(line).join('')}
@@ -297,7 +304,7 @@ export function teacher(root, hub) {
     sessionStorage.removeItem('dars-greeted');
     sessionStorage.removeItem('dars-travelled');
     hub.dispatch({ type: 'reset' });
-    hub.dispatch({ type: 'lesson', id: 'time' }); // the call starts with the time machine
+    hub.dispatch({ type: 'lesson', id: 'way' }); // the call starts with the map
     speak(hub.state);
     started = Date.now();
     sessionStorage.setItem('dars-start', started);
@@ -331,7 +338,7 @@ export function teacher(root, hub) {
     hub.dispatch({ type: 'lesson', id });
   }
   const dispatch = (a) => a.type === 'lesson' ? lesson(a.id) : hub.dispatch(a.type === 'c.load' ? { ...a, c: olderPc() } : a.type === 'a.load' ? { ...a, code: localStorage.getItem('dars-ai') } : a);
-  if (!sessionStorage.getItem('dars-state')) hub.dispatch({ type: 'lesson', id: 'time' });
+  if (!sessionStorage.getItem('dars-state')) hub.dispatch({ type: 'lesson', id: 'way' }); // the map is the first page
   hub.on('state', render);
   render(hub.state);
   $('.message form').addEventListener('submit', (e) => {

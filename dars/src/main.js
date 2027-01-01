@@ -8,6 +8,7 @@ import { readLetter } from './bits/letters.js';
 import { letterPage } from './bits/letter.js';
 import { readQuiz } from './duel/state.js';
 import { quizPage } from './duel/quiz.js';
+import { keepWay } from './way/keep.js';
 import { duelClock } from './duel/clock.js';
 import { initial } from './state.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
@@ -115,6 +116,7 @@ async function start() {
   const who = hash.has('teacher') ? 'teacher' : hash.has('solo') ? 'solo'
     : await door('سلام! کجا بریم؟', handheld ? 'یاسین، برای دنبال کردن درس از لینکی که احمدرضا فرستاده بیا تو.' : 'درس کامپیوتر و هوش مصنوعیِ یاسین', [
         ['teacher', 'من احمدرضام', 'صفحه‌ی معلم، برای لپ‌تاپ'],
+        ['way', 'نقشه‌ی راه', 'همه‌ی درس‌ها، ستاره‌ها و آزمونِ بزرگ'],
         ['time', 'فیلمِ ماشین زمان', 'فقط خودِ درس، بدون یادداشت'],
         ['box', 'کامپیوترِ خودم', 'فقط خودِ درس، بدون یادداشت'],
         ['bits', 'صفر و یک', 'فقط خودِ درس، بدون یادداشت'],
@@ -131,11 +133,13 @@ async function start() {
     window.dars = { hub };
     if (!hash.has('teacher')) history.replaceState(null, '', '#teacher');
     duelClock(hub);
+    keepWay(hub);
     teacher(root, hub);
   } else {
     const hub = new Solo();
     const lesson = who === 'solo' ? hash.get('lesson') : who;
     duelClock(hub);
+    keepWay(hub);
     if (lesson) hub.dispatch({ type: 'lesson', id: lesson });
     window.dars = { hub, show: new Show(root, hub, 'solo') };
   }

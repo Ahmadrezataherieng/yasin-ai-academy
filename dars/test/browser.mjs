@@ -62,10 +62,10 @@ async function same(label) {
 const press = (page, action) => page.locator(`[data-act='${JSON.stringify(action)}']`).first().dispatchEvent('click');
 const next = () => teacher.keyboard.press('ArrowLeft');
 
-// ---- the call starts with the time machine (played by test/film.mjs); there the phone may press at once ----
+// ---- the call starts with the map (played by test/way.mjs); there the phone may press at once ----
 await same('t-hello');
 const now = () => teacher.evaluate(() => window.dars.hub.state);
-assert.equal((await now()).lesson, 'time');
+assert.equal((await now()).lesson, 'way');
 assert.equal((await now()).turn, true);
 await teacher.selectOption('.which', 'box'); // played with real hands by test/pc.mjs
 await teacher.waitForFunction(() => window.dars.hub.state.lesson === 'box');
