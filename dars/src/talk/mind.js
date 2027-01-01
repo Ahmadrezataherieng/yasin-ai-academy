@@ -1,14 +1,15 @@
 // A real, tiny language model: it has read four sentences, counts which piece
-// comes next, and speaks by guessing one piece after the other. It looks back
-// one word only, so it can build sentences nobody ever wrote. Pure and the
+// stands how often in each place, and speaks by guessing one piece after the
+// other. It never looks at the other pieces, so it builds sentences nobody ever
+// wrote, and often nonsense (the smarter one is in sense.js). Pure and the
 // same on every device.
 
 export const LINES = 4; // sentences in the book
 export const COLS = 3; // who · went into where · and did what
 export const GO = LINES * COLS; // the slot of «رفت توی», which stands in every sentence
 export const GO_TEXT = 'رفت توی';
-/** Sentences that lie ready when nobody has an idea. */
-export const READY = ['بابا', 'یخچال', 'آواز خوند', 'گربه', 'مدرسه', 'دیکته نوشت', 'داداشم', 'استخر', 'ماکارونی پخت', 'یه دایناسور', 'نونوایی', 'توی صف وایساد'];
+/** Sentences that lie ready when nobody has an idea. They make sense: the nonsense has to come from the robot. */
+export const READY = ['مامان', 'بازار', 'سبزی خرید', 'بابا', 'آشپزخونه', 'ماکارونی پخت', 'گربه', 'حیاط', 'موش گرفت', 'داداشم', 'استخر', 'شنا کرد'];
 
 /** Always four whole sentences: what he wrote, then the ready ones. */
 export const bookOf = ({ bk }) => [...bk, ...READY.slice(bk.length)];

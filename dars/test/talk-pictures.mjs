@@ -7,7 +7,7 @@ await mkdir(out, { recursive: true });
 const say = (type, rest = {}) => ({ type: `w.${type}`, ...rest });
 const go = (s) => ({ type: 'go', s });
 const times = (n, x) => Array(n).fill(x);
-const write = ['من', 'کلاس', 'گل زد', 'بابا', 'یخچال', 'خوابید', 'من', 'فضا', 'بستنی خورد', 'معلممون', 'قابلمه', 'دیکته نوشت'].map((text) => say('put', { text }));
+const write = ['مامان', 'بازار', 'سبزی خرید', 'بابا', 'دانشگاه', 'درس خوند', 'من', 'استخر', 'شنا کرد', 'گربه', 'حیاط', 'موش گرفت'].map((text) => say('put', { text }));
 const at = (s, ...x) => [go(1), ...write, go(s), ...x];
 const voice = (i) => say('voice', { i, id: 'aaaaaa', a: 0, b: 0.8 });
 const trap = [say('trap', { v: false }), 6, say('vote', { v: true })];
@@ -15,9 +15,9 @@ const moments = {
   tale: [[], 3], fridge: [times(2, say('open')), 3], ends: [times(3, say('open')), 3],
   book: [[go(1)], 3], where: [[go(1), ...write.slice(0, 4)], 3], map: [[go(1), ...write], 3],
   voice: [at(2), 3], rec: [at(2, voice(0), voice(12), say('rec', { i: 1 })), 3], voiced: [at(2, ...write.map((_, i) => voice(i)), voice(12)), 3],
-  talk: [at(3), 3], one: [at(3, say('next')), 3], busy: [at(3, 1, say('run')), 1.6], fresh: [at(3, say('run')), 7], like: [at(3, say('run'), 7, say('like')), 2],
-  ask: [at(4), 3], asked: [at(4, say('ask')), 6], trap: [at(4, say('ask'), 6, say('trap', { v: false })), 6], fooled: [at(4, say('ask'), 6, ...trap), 2], end: [at(4, say('ask'), 6, ...trap, say('end')), 2], safe: [at(4, say('ask'), 6, ...trap, say('end'), say('safe')), 2],
-  gift: [at(5), 3], air: [at(5, 1, say('film')), 4.6], credits: [at(5, 1, say('film')), 15.5],
+  talk: [at(3), 3], one: [at(3, say('next')), 3], busy: [at(3, 1, say('run')), 1.6], fresh: [at(3, say('run')), 7], like: [at(3, say('run'), 7, say('sure', { v: false }), say('like')), 2],
+  clash: [at(3, ...[0, 4, 2].map((i) => say('pick', { i })), 7), 2], caught: [at(3, ...[0, 4, 2].map((i) => say('pick', { i })), 7, say('sure', { v: false })), 2], which: [[...at(3, ...[0, 4, 2].map((i) => say('pick', { i })), say('sure', { v: false })), go(4)], 3], smart: [[...at(3, ...[0, 4, 2].map((i) => say('pick', { i })), say('sure', { v: false })), go(4), say('tap', { i: 1 })], 3], cat: [[...at(3, ...[9, 1, 5].map((i) => say('pick', { i })), say('sure', { v: false })), go(4), say('tap', { i: 0 })], 3], ask: [at(5), 3], asked: [at(5, say('ask')), 6], trap: [at(5, say('ask'), 6, say('trap', { v: false })), 6], fooled: [at(5, say('ask'), 6, ...trap), 2], end: [at(5, say('ask'), 6, ...trap, say('end')), 2], safe: [at(5, say('ask'), 6, ...trap, say('end'), say('safe')), 2],
+  gift: [at(6), 3], air: [at(6, 1, say('film')), 4.6], credits: [at(6, 1, say('film')), 15.5],
 };
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });

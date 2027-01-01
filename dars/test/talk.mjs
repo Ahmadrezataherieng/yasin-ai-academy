@@ -120,9 +120,17 @@ await has(() => window.dars.hub.state.w.say[1] === 4);
 await press(teacher, { type: 'w.run' });
 await has(() => window.dars.hub.state.w.say.length === 3);
 await phone.waitForFunction(() => window.dars.show.stage.told === 3, null, { timeout: 60000 });
+if (await teacher.evaluate(() => window.dars.hub.state.w.ok === null)) await press(phone, { type: 'w.sure', v: false }), await has(() => window.dars.hub.state.w.ok === false);
 await press(phone, { type: 'w.like' });
 await has(() => window.dars.hub.state.w.like.length === 1);
 await same('3-talk');
+
+// which piece does not fit? He says it on the phone, then the smarter robot
+await enter();
+await has(() => window.dars.hub.state.s === 4);
+await phone.locator('[data-p="w.tap-1"]').tap();
+await has(() => window.dars.hub.state.w.tap === 1);
+await same('3-sense');
 
 // it makes things up, then Yasin sets a trap
 await enter();
@@ -139,7 +147,7 @@ await same('4-trap');
 await press(teacher, { type: 'w.end' });
 await enter();
 await enter();
-await has(() => window.dars.hub.state.s === 5);
+await has(() => window.dars.hub.state.s === 6);
 await same('5-gift');
 
 // the show is kept as a film on the laptop, with sound
@@ -159,7 +167,7 @@ await teacher.selectOption('.which', 'talk');
 await has(() => window.dars.hub.state.lesson === 'talk' && window.dars.hub.state.w.vo.filter(Boolean).length === 13);
 
 // the link: the robot without the voice; a friend gives it an own one
-await teacher.selectOption('.where', '5');
+await teacher.selectOption('.where', '6');
 await teacher.click('.do [data-radio]');
 const radio = await teacher.evaluate(() => navigator.clipboard.readText());
 assert.match(radio, /^https:\/\/dars\.ahmadreza\.de\/#radio=1\./);
