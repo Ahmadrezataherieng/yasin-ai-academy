@@ -10,6 +10,12 @@
 [data-lesson="box"] { --pane: #e9fbf3; --wall: #bdf0de; --btn: #0b7566; --hot: #c0390f; }
 [data-lesson="bits"] { --pane: #fff8dc; --wall: #ffe9a3; --btn: #1f62c4; --hot: #b02a10; }
 [data-lesson="num"] { --pane: #e9f9ff; --wall: #b5e9fb; --btn: #0a5f86; --hot: #b02a10; }
+[data-lesson="words"] { --pane: #eaf6ff; --wall: #a9dcff; --btn: #1b5fae; --hot: #b02a10; }
+[data-lesson="heat"] { --pane: #fff3ea; --wall: #ffc9a3; --btn: #a8420c; --hot: #a82d0c; }
+[data-lesson="bug"] { --pane: #eefaea; --wall: #bfe8b0; --btn: #246b2c; --hot: #a82d0c; }
+[data-lesson="agent"] { --pane: #f3f0ff; --wall: #d3c8ff; --btn: #5a3cbf; --hot: #5a2fb5; }
+[data-lesson="zoo"] { --pane: #fff9de; --wall: #ffe08a; --btn: #7a5200; --hot: #a13a08; }
+[data-lesson="safe"] { --pane: #e8faf6; --wall: #a8e6dc; --btn: #0b6b63; --hot: #a82d0c; }
 [data-lesson="ai"] { --pane: #eef3ff; --wall: #cfe0ff; --btn: #3c4fd0; --hot: #b81e5b; }
 [data-lesson="talk"] { --pane: #fff0f6; --wall: #ffd3e4; --btn: #a8246f; --hot: #a01a5f; }
 [data-lesson="paint"] { --pane: #f6f0ff; --wall: #e3d3ff; --btn: #6b3ac4; --hot: #6528bd; }
@@ -372,3 +378,9 @@ label.btn { display: inline-flex; align-items: center; cursor: pointer; }
 .three { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .8) calc(var(--u) * 1.8); font-weight: 750; font-size: calc(var(--u) * 2.1); } .three span { display: inline-flex; align-items: center; gap: .4em; } .three i { width: .9em; height: .9em; border-radius: 50%; background: var(--c); } .three b { color: var(--hot); }
 .show[data-lesson="num"] .btn:not(.main) { background: var(--btn); color: #fff; } .show[data-lesson="num"] .btn[aria-pressed="true"] { background: #ffc04d; color: #2a1703; }
 .show[data-lesson="num"] .panel .total { font-size: calc(var(--u) * 2.2); }
+/* ---------- the six short lessons of src/lang/ ---------- */
+.show:is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .btn:not(.main) { background: var(--btn); color: #fff; } .show:is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .btn[aria-pressed="true"] { background: var(--amber); color: #2a1703; }
+.show:not(.wide):is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .panel { gap: calc(var(--u) * 1); } .show:not(.wide):is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .panel h1 { font-size: calc(var(--u) * 3.9); line-height: 1.2; } .show:not(.wide):is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .panel p { line-height: 1.55; }
+.show:not(.wide):is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .btn { padding-inline: calc(var(--u) * 1.5); } .show:not(.wide):is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .mission { font-size: calc(var(--u) * 1.8); line-height: 1.5; padding: calc(var(--u) * .9) calc(var(--u) * 1.4); }
+.wide:is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) .panel h1 { font-size: calc(var(--u) * 4.2); line-height: 1.2; }
+.preview:is([data-lesson="words"], [data-lesson="heat"], [data-lesson="bug"], [data-lesson="agent"], [data-lesson="zoo"], [data-lesson="safe"]) :is(.btn, .page button, .name input) { min-height: 0; min-width: 0; }

@@ -11,6 +11,7 @@ import { quizPage } from './duel/quiz.js';
 import { duelClock } from './duel/clock.js';
 import { initial } from './state.js';
 import { TALK_SCREENS, initialTalk, readRadio } from './talk/state.js';
+import { LANG, LANG_LESSONS } from './lang/index.js';
 import { AI_SCREENS, initialAi, readBrain } from './ai/state.js';
 
 const root = document.getElementById('app');
@@ -122,6 +123,7 @@ async function start() {
         ['ai', 'هوش مصنوعیِ خودم', 'فقط خودِ درس، بدون یادداشت'],
         ['talk', 'رباتِ سخنگو', 'فقط خودِ درس، بدون یادداشت'],
         ['paint', 'روزنامه‌ی عجیب', 'فقط خودِ درس، بدون یادداشت'],
+        ...LANG_LESSONS.map((id) => [id, LANG[id].name, LANG[id].about]),
         ['duel', 'دوئلِ بزرگ', 'مسابقه‌ی عملی، و مسابقه‌ی خودت'],
         ['nameh', 'نامه‌ی مخفی', 'با لامپ بنویس و بفرست'],
       ]);

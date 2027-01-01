@@ -102,6 +102,13 @@ The sixth lesson, `state.lesson === 'paint'`; its state is `state.p`, its action
 - Who may see the secret drawing: `mine` in `stage.js` (the phone and `#solo`); the teacher and show windows only say that he is drawing.
 - Tests: `test/paint.test.mjs`, `test/news.mjs` (three windows, real touch, made-up painter), pictures: `test/paint-pictures.mjs`.
 
+## Six short lessons: text, agents, safety (`src/lang/`)
+
+`words` (pieces, numbers, map of meaning) · `heat` (chance, temperature, «I do not know») · `bug` (order, endless loop, >=, halving, testing what an AI wrote) · `agent` (think, do, look; tools; limits) · `zoo` (one page: which AI for which job, names only in the teacher's notes) · `safe` (deepfake, second way to check, private things, hidden orders). Five pages each. The one that is on has its state in `state.l`, actions start with `l.`.
+
+- One file per lesson: `on` (rules), `scene` (a plain list of cards, pictures, bars, lines, robots), `panel` (words), `beat` and `notes` (teacher). `index.js` joins them to the course, `stage.js` draws any scene in 3D. A new page needs no 3D code.
+- Tests: `test/lang.test.mjs`; pictures of all moments on one sheet per lesson: `node test/lang-pictures.mjs /tmp/p 390 780 [lesson]`.
+
 ## The duel (`src/duel/`)
 
 Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, its actions start with `d.`. No a, b, c: both do the same small task at the same time, each on his own screen, and at the end Yasin leaves with a quiz of his own as a link. Six screens: `ring` (he fills the pool) · `comp` and `ai` (five tasks each: switch lamps on, find the right ones, tap in order) · `trap` (he writes sentences, true or false; his brother has to guess) · `oral` (six cards, one for each thing he made in the lessons; on his brother's cards he looks for the mistake) · `cert` (splash, link, certificate, sheet for school).
