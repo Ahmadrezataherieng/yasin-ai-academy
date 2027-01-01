@@ -28,7 +28,9 @@ function mount(ctx) {
   let first = 0;
   const box = () => {
     const wide = W > H * 1.25;
-    const size = Math.floor((wide ? Math.min(H - 24, W - 230) : Math.min(W - 20, H - 74)) / N);
+    const bare = W < 420 && H < 330; // a small phone: the maze is what counts, the bars get only their line of text
+    const size = Math.floor((bare ? Math.min(W - 20, H - 32) : wide ? Math.min(H - 24, W - 230) : Math.min(W - 20, H - 74)) / N);
+    if (bare) return { size, x: (W - size * N) / 2, y: 4, wide: false, bare };
     return { size, x: wide ? 14 : (W - size * N) / 2, y: wide ? (H - size * N) / 2 : 8, wide };
   };
   const arrow = (x, y, way, r, alpha) => {
@@ -113,7 +115,7 @@ function mount(ctx) {
     }
     robot(b.x + (shown.x + 0.5) * s, b.y + (shown.y + 0.5) * s, s);
     // how many steps every round took: the learning curve
-    const area = b.wide ? { x: b.x + s * N + 24, y: H / 2 - 90, w: W - (b.x + s * N) - 44, h: 160 } : { x: b.x + 4, y: b.y + s * N + 24, w: s * N - 8, h: Math.max(16, H - (b.y + s * N) - 30) };
+    const area = b.wide ? { x: b.x + s * N + 24, y: H / 2 - 90, w: W - (b.x + s * N) - 44, h: 160 } : { x: b.x + 4, y: b.y + s * N + 24, w: s * N - 8, h: b.bare ? 0 : Math.max(16, H - (b.y + s * N) - 30) };
     g.fillStyle = '#17233f';
     g.textAlign = 'right';
     g.direction = 'rtl';
@@ -123,7 +125,7 @@ function mount(ctx) {
     g.fillRect(area.x, area.y, area.w, area.h);
     const last = graph.slice(-120);
     const each = area.w / Math.max(50, last.length);
-    last.forEach(([n, end], i) => {
+    if (!b.bare) last.forEach(([n, end], i) => {
       const h = Math.max(2, (Math.min(200, n) / 200) ** 0.6 * area.h);
       g.fillStyle = end === 'T' ? '#17703a' : end === 'a' ? '#e08a00' : '#b3200f';
       g.fillRect(area.x + i * each, area.y + area.h - h, Math.max(1, each - 1), h);

@@ -77,7 +77,7 @@
 .show:not(.wide) .one .doc.cert canvas { width: calc(var(--u) * 44); } .show:not(.wide) .one .doc.sheet canvas { width: calc(var(--u) * 44); }
 
 /* the way back to the map, only where nobody else turns the pages */
-.home { position: absolute; z-index: 6; top: calc(var(--u) * 1.4); right: calc(var(--u) * 1.4); min-height: 44px; padding: 0 1.1em; border-radius: 9em; background: #10163af2; color: #ffe08a; font-weight: 750; font-size: max(14px, calc(var(--u) * 1.7)); }
+.home { position: absolute; z-index: 6; bottom: calc(var(--u) * 1.4); left: calc(var(--u) * 1.6); min-height: 44px; padding: 0 1.1em; border-radius: 9em; background: #10163af2; color: #ffe08a; font-weight: 750; font-size: max(14px, calc(var(--u) * 1.7)); }
 
 /* teacher window */
 .desk { display: grid; gap: 8px; width: 100%; } .desk label { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 8px; font-weight: 650; }
