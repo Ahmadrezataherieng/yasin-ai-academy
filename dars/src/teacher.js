@@ -44,7 +44,7 @@ import { quizLink } from './duel/state.js';
 import { wayBeat, WAY_NOTES } from './way/script.js';
 import { landsOf, nextStop } from './way/state.js';
 import { wayControls } from './way/teach.js';
-import { desk, fillDesk } from './way/desk.js';
+import { desk } from './way/desk.js';
 import { timeControls } from './time/teach.js';
 import { LESSON_NAMES } from './names.js';
 import { orders } from './panel/guide.js';
@@ -198,7 +198,7 @@ export function teacher(root, hub) {
   // ---- the film: painter, files, this laptop's microphone ----
   const studio = new Studio(hub);
   const pictures = new Pictures(hub, () => {});
-  desk(root, hub, pictures, () => $('iframe').contentWindow.dars?.show.pages(true));
+  const papers = desk(root, hub, pictures);
   const mic = new Voice(() => draw(hub.state));
   const older = () => {
     try {
@@ -271,8 +271,7 @@ export function teacher(root, hub) {
       const field = type && $(`.do [data-send="${type}"] input`);
       if (field) (field.value = words), field.focus();
     }
-    if (html.includes('data-desk') && !$('.do').filled) fillDesk(root);
-    $('.do').filled = html.includes('data-desk');
+    papers.tell();
     const time = state.lesson === 'time';
     const gate = (q, on, text) => ($(q).setAttribute('aria-pressed', on), ($(q).innerHTML = text));
     gate('[data-hold]', state.hold, state.hold ? '<b>پرده کشیده‌ست: یاسین نمی‌بینه</b><span>بزن تا نشونش بدی</span>' : '<b>یاسین همین رو می‌بینه</b><span>بزن تا پرده کشیده بشه</span>');

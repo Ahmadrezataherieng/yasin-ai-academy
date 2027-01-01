@@ -11,6 +11,7 @@ const [OPENED, FINISHED, MADE] = [1, 2, 4];
 export const initialWay = () => ({
   land: 0, // the land of the map that is shown
   q: null, // the quiz: l = questions, i = which one, ok = right at once, no = wrong taps, x = lamps or order so far, r = solved?, end
+  give: null, // the finished pages he has got: { cert, sheet } = names of the files in media.js; null = he waits
   big: '', // the page that is shown large: 'cert' or 'sheet'
 });
 /** f = flags by stop, p = pages seen by lesson (bits), q = best quiz [right, of]. */
@@ -94,6 +95,10 @@ export function reduceWay({ m, g }, screen, action, lessons) {
       return screen === 'map' && Number.isInteger(at) && at >= 0 && at < lands.length && at !== m.land ? { m: { ...m, land: at }, g } : same;
     case 'm.big':
       return screen === 'papers' ? { m: { ...m, big: ['cert', 'sheet'].includes(action.id) && m.big !== action.id ? action.id : '' }, g } : same;
+    case 'm.give': { // only the teacher window, see desk.js; without files it takes the pages back
+      const ok = ['cert', 'sheet'].every((x) => typeof action[x] === 'string' && /^[0-9a-z]{6,16}$/.test(action[x]));
+      return ok || action.off ? { m: { ...m, big: '', give: ok ? { cert: action.cert, sheet: action.sheet } : null }, g } : same;
+    }
     case 'm.load': // from the browser of the teacher
       return { m, g: joined(g, action.g) };
     case 'm.star': { // from a studio, on the laptop or on his phone: n = how many stars

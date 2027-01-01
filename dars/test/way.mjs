@@ -87,11 +87,23 @@ await until(phone, () => window.dars.show.state.m.q.end);
 assert.deepEqual((await state()).g.q, [count - 1, count]);
 await shot('result');
 
-// the two pages: names and signature stay on the laptop
+// the two pages: he writes everything himself, and Yasin sees nothing of it before he gives them to him
 await teacher.keyboard.press('ArrowLeft');
-await until(phone, () => document.querySelectorAll('[data-doc]').length === 2);
-await teacher.fill('.desk [name=yasin]', 'یاسین آزمایشی‌پور');
-await teacher.fill('.desk [name=me]', 'احمدرضا آزمایشی‌پور');
+await until(phone, () => window.dars.show.screen === 'papers');
+await phone.waitForTimeout(300);
+assert.equal(await phone.locator('canvas[data-doc]').count(), 0);
+await teacher.click('[data-edit=cert]');
+await teacher.waitForSelector('.editor [name="cert.did"]');
+const facts = await teacher.inputValue('[name="cert.facts"]');
+assert.match(facts, /ستاره/); // worked out by the app
+await teacher.fill('.editor [name=yasin]', 'یاسین آزمایشی‌پور');
+await teacher.fill('.editor [name=me]', 'احمدرضا آزمایشی‌پور');
+await teacher.fill('[name="cert.facts"]', 'نمره: ۲۰ از ۲۰');
+await teacher.press('[name="cert.facts"]', 'Enter'); // turns no page
+await teacher.fill('[name="cert.title"]', 'لوح');
+await teacher.click('[data-auto="cert.title"]');
+assert.equal(await teacher.inputValue('[name="cert.title"]'), 'گواهی‌نامه');
+await teacher.fill('[name="cert.did"]', 'یک متنِ خیلی بلند که باید کوچک شود و جا بگیرد. '.repeat(20).slice(0, 400));
 await teacher.locator('[data-sign]').scrollIntoViewIfNeeded();
 const pad = await teacher.locator('[data-sign]').boundingBox();
 await teacher.mouse.move(pad.x + 30, pad.y + 60);
@@ -100,7 +112,18 @@ for (const [x, y] of [[80, 20], [120, 70], [170, 25], [230, 60]]) await teacher.
 await teacher.mouse.up();
 assert.match(await teacher.evaluate(() => JSON.parse(localStorage.getItem('dars-names')).sign), /^data:image\/png/);
 await teacher.waitForTimeout(700);
-await shot('pages');
+if (out) await teacher.screenshot({ path: `${out}/editor-cert.png` });
+await teacher.click('[data-tab=sheet]');
+await teacher.fill('.editor [name=school]', 'دبستانِ آزمایشی');
+await teacher.fill('[name="sheet.value1"]', '۲۰ از ۲۰');
+await teacher.fill('[name="sheet.hello"]', 'سلام معلمِ عزیز، این برگه کارِ یاسین است.');
+await teacher.waitForTimeout(500);
+if (out) await teacher.screenshot({ path: `${out}/editor-sheet.png` });
+await teacher.click('[data-done]');
+assert.equal((await state()).s, 2);
+assert.equal(await phone.locator('canvas[data-doc]').count(), 0);
+assert.ok(sent.length > 5 && !sent.some((x) => /آزمایشی|image\/|"md"/.test(x)), 'something left the laptop too early');
+await shot('waiting');
 for (const [kind, name] of [['cert', 'govahi-yasin.pdf'], ['sheet', 'barge-madrese-yasin.pdf']]) {
   const [file] = await Promise.all([teacher.waitForEvent('download'), teacher.click(`[data-pdf=${kind}]`)]);
   assert.equal(file.suggestedFilename(), name);
@@ -108,8 +131,47 @@ for (const [kind, name] of [['cert', 'govahi-yasin.pdf'], ['sheet', 'barge-madre
   assert.ok(bytes.subarray(0, 5).toString() === '%PDF-' && bytes.length > 200000, `${name} ${bytes.length}`);
   if (out) await file.saveAs(`${out}/${name}`);
 }
-assert.ok(sent.length > 5 && !sent.some((x) => /آزمایشی|image\/png/.test(x)), 'a name or the signature left the laptop');
-assert.equal(await phone.evaluate(() => localStorage.getItem('dars-names')), null);
+
+// he gives them: the phone has both, keeps them, and saves them by itself
+await teacher.click('.message .quiet, .speech .quiet');
+const ready = () => document.querySelectorAll('[data-savedoc]:not([disabled])').length === 2;
+await phone.waitForFunction(ready, null, { timeout: 30000 });
+await teacher.waitForFunction(() => document.querySelector('[data-deskline]').textContent.includes('رسید. خودش'));
+await shot('given');
+const save = async (kind, name) => {
+  const [file] = await Promise.all([phone.waitForEvent('download'), phone.tap(`[data-savedoc=${kind}]`)]);
+  assert.equal(file.suggestedFilename(), name);
+  const bytes = await readFile(await file.path());
+  assert.ok(bytes.subarray(0, 5).toString() === '%PDF-' && bytes.length > 100000, `${name} ${bytes.length}`);
+  console.log('ok', name, Math.round(bytes.length / 1024), 'kB');
+  if (out) await file.saveAs(`${out}/phone-${name}`);
+};
+await save('cert', 'govahi-yasin.pdf');
+await save('sheet', 'barge-madrese-yasin.pdf');
+await phone.tap('[data-p="doc-sheet"]');
+await until(phone, () => document.querySelector('.one [data-savedoc=sheet]:not([disabled])'));
+await shot('big');
+await phone.tap('[data-p="doc-sheet"]');
+assert.ok(!sent.some((x) => /آزمایشی/.test(x)), 'a name went out as text');
+const stored = await (await fetch(`${relay}/state?room=${new URLSearchParams(new URL(phone.url()).hash.slice(1)).get('y')}`)).text();
+assert.ok(!/image|آزمایشی/.test(stored), 'the relay keeps a page');
+const before = sent.length;
+await phone.reload();
+await phone.waitForFunction(ready, null, { timeout: 30000 });
+assert.ok(!sent.slice(before).some((x) => x.includes('"md"')), 'after a reload the phone has its own copy');
+
+// a change afterwards reaches him only with another press; the pages can be taken back
+await teacher.click('[data-edit=cert]');
+await teacher.click('[data-auto="cert.facts"]');
+assert.equal(await teacher.inputValue('[name="cert.facts"]'), facts);
+await teacher.click('[data-done]');
+await until(teacher, () => document.querySelector('[data-deskline]').textContent.includes('نسخه‌ی قبلی'));
+const first = (await state()).m.give.cert;
+await teacher.click('[data-give]');
+await until(teacher, (id) => window.dars.hub.state.m.give.cert !== id, first);
+await phone.waitForFunction(ready, null, { timeout: 30000 });
+await teacher.click('[data-takeback]');
+await until(phone, () => !document.querySelector('[data-doc]'));
 
 // tomorrow, in a new window, the stars are still there
 await teacher.close();

@@ -59,6 +59,13 @@ Yasin's phone has one button «کمک» at the bottom left, over the curtain and
 - Teacher to phone: `help: {got, seen}` beside the lesson in the state message, so it also arrives through `/state`. It is not a part of the lesson state. The relay is unchanged.
 - Tests: `test/call.test.mjs`, `test/call.mjs` (35 s, local relay); the last part looks for buttons and words under it on every page.
 
+## Push to talk (`src/voice/`)
+For when the call drops out: «حرف بزن» in the teacher window (over the small copy) and on Yasin's phone (right beside «کمک»). One tap starts, one tap sends, at most 90 seconds. The other side plays the voice when all of it is there: a little late, never broken up.
+- Everything goes over plain requests to `/voice` of the relay (**relay/worker.js and the page belong together, publish both**), also where live lines are blocked. The voice goes out while it is spoken, in pieces counted in bytes; after a break it goes on from the last byte. `{k:'voice', id, from, size, end, mark}` on the live line, and `voices` in `/state`, say what is there. The relay keeps a voice two minutes in memory and never writes it.
+- Opus, one channel, 48 kHz, 96 kbit/s at the start; 128 on a good line, down to 32 on a bad one (`nextRate`). Phones that know no webm (`can` in `seen`) get mp4. Loudness is brought up when it is played.
+- Nothing plays while the microphone is open; what was cut off plays again afterwards. The marks got, wait, play, done are what the speaker reads. «wait» = the phone wants a tap before it may play.
+- Tests: `test/voice.test.mjs`, `relay/relay.test.mjs`, `test/voice.mjs` (made-up microphone; `ONLY=good` 40 s, `ONLY=weak` 2 min, side by side), `test/voice-places.mjs` (covers no button on any page).
+
 ## The time machine film (`src/time/`)
 
 The first lesson of the call, `state.lesson === 'time'`; its state is `state.t`, its actions start with `t.`. One goal: a film of five scenes that Yasin directs, fills up a film strip and is kept as a file. Five screens: `cast` (machine, hero, look), `shots` (his sentence, its English prompt, the picture), `voice`, `show` (premiere, stars, save), `mind` (the machine's own chatbot with three rules).
@@ -191,5 +198,6 @@ A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `
 - `list.js` is the one list of all lessons and studios: map, stars, quiz and school sheet come from it. `questions.js`: the tasks of the quiz; only lessons he was in are asked, at most 24.
 - `state.g` holds what he reached. It outlives every lesson (`reduce` in `src/state.js`) and is kept in the teacher's browser (`keep.js`, `dars-way`). Studios write their stars into `dars-labs`; a phone brings its own along when the map is open.
 - `paper.js` draws both pages and makes the PDF. They only say what he really finished. The beads around the seal are his first name in UTF-8.
-- `desk.js`: full names and signature stay in `localStorage` of the laptop (`dars-names`). They are never in the state, so they reach neither relay nor phone nor this public repository; `test/way.mjs` checks it.
+- `desk.js`: the editor of the two pages in the teacher window: names, signature, and every text with its worked-out value and a way back to it. All of it stays in `localStorage` of the laptop (`dars-names`, own texts under `text`), never in the state or in this public repository. The list of fields comes from the drawing itself: a new text in `paper.js` goes through `T(id, label, value, longest)` and is editable. Long texts get smaller; below 8 units the editor warns.
+- **Giving**: until «بده به یاسین» everybody but `#solo` sees a waiting page, also the small copy and the monitor. The press makes two JPEGs (200 dpi), puts their ids into `state.m.give` and sends them over the live line in pieces; the relay passes them on and stores nothing. The phone keeps them (IndexedDB), makes the PDF itself and answers `got`. A change afterwards needs another press. A phone whose line refuses sockets does not get them (as with all pictures): then he sends the PDF himself.
 - Tests: `test/way.test.mjs`, `test/way.mjs` (three windows, a real finger, both files; about 30 s), pictures: `test/way-pictures.mjs`.
