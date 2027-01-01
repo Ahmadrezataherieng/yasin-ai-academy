@@ -5,7 +5,7 @@ const CSS = `
 .nameh2 .lights.byte b { font-size: clamp(15px, 4.2vw, 24px); }
 .nameh2 .big { font: 400 clamp(40px, 11vw, 70px)/1.1 Lalezar, Vazirmatn; color: var(--ink); } .nameh2 .big b { color: var(--hot); }
 .nameh2 .so-far { font: 700 clamp(20px, 6vw, 32px)/1.3 ui-monospace, Consolas, monospace; text-align: center; overflow-wrap: anywhere; max-width: 100%; } .nameh2 .so-far .now { background: #ffc04d; color: #2a1703; border-radius: 6px; }
-.nameh2 .abc.latin { display: grid; grid-template-columns: repeat(7, 1fr); width: min(100%, 560px); } .nameh2 .abc.latin b { font-family: Vazirmatn, sans-serif; }
+.nameh2 .abc.latin { display: grid; grid-template-columns: repeat(7, 1fr); width: min(100%, 560px); } .nameh2 .abc.latin b { font-family: Vazirmatn, sans-serif; } .nameh2 .abc.latin i { color: #dbe8ff; font-size: 14px; }
 .nameh2 .bin { font: 600 15px/1.7 ui-monospace, Consolas, monospace; text-align: center; max-width: min(100%, 560px); max-height: 32vh; overflow: auto; user-select: text; -webkit-user-select: text; } .nameh2 .bin:empty { display: none; }
 .nameh2 .row { gap: 10px; } .nameh2 .btn { min-height: 48px; }
 .guide { height: 100%; overflow: auto; background: linear-gradient(#d3efff, #effaff); color: #17233f; padding: 24px 16px 60px; line-height: 1.9; font-size: 17px; }
@@ -19,7 +19,7 @@ const CSS = `
 .guide summary i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #1c5cb0; color: #fff; font-style: normal; } .guide [data-done] summary i { background: #1d7a4f; }
 .guide .in { padding: 0 18px 16px; } .guide .in p { margin-top: 8px; } .guide .in p b { color: #b3261e; }
 .guide button, .guide a.go { font: 700 16px/1.4 Vazirmatn; min-height: 46px; padding: 8px 18px; border-radius: 12px; background: #1c5cb0; color: #fff; cursor: pointer; margin: 10px 0 0 8px; } .guide button:disabled { background: #6c7a96; cursor: default; }
-.guide a { color: #1c5cb0; } .guide ol, .guide ul { padding-inline-start: 1.5em; } .guide li { margin-top: 6px; }
+.guide a { color: #1c5cb0; } .guide ol, .guide ul { padding-inline-start: 1.5em; } .guide ol { list-style: persian; } .guide li { margin-top: 6px; }
 .guide label.tick { display: flex; gap: 12px; align-items: start; padding: 9px 0; cursor: pointer; } .guide label.tick input { flex: none; width: 24px; height: 24px; margin-top: 4px; }
 .guide table { border-collapse: collapse; width: 100%; margin-top: 10px; background: #fff; border-radius: 12px; overflow: hidden; } .guide :is(td, th) { padding: 8px 12px; text-align: start; border-bottom: 1px solid #17233f1a; }
 .guide pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; background: #eef4fb; border-radius: 10px; padding: 10px; font: 13px/1.6 ui-monospace, Consolas, monospace; margin-top: 8px; }
