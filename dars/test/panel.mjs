@@ -66,6 +66,14 @@ for (const lesson of names) {
 }
 console.log('ok every page');
 
+// after a click in the small copy Enter is still the green button
+await teacher.selectOption('.which', 'paint');
+await teacher.selectOption('.where', '1');
+await teacher.frameLocator('iframe').locator('.panel [data-act]').nth(1).click();
+await teacher.waitForFunction(() => window.dars.hub.state.p.w === 1);
+await teacher.keyboard.press('Enter');
+await teacher.waitForFunction(() => window.dars.hub.state.s === 2);
+
 // the next lesson: asks in the middle, goes at once on the last page, and Enter never does it
 await teacher.selectOption('.which', 'box');
 await teacher.click('[data-leave]');

@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { forPhones } from '../src/state.js';
+import { write } from './write.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const out = process.argv[2];
@@ -93,8 +94,7 @@ await press(phone, b('more'));
 await phone.waitForSelector('.panel [name=q]');
 await say(phone, 'گشنمه');
 await until(() => window.dars.hub.state.b.m[2] === 'گشنمه');
-await teacher.fill('.do [data-send="b.say"] input', 'بخواب');
-await teacher.keyboard.press('Enter');
+await write(teacher, 'b.say', 'بخواب');
 await until(() => window.dars.hub.state.b.m[3] === 'بخواب');
 await same('1-own');
 await next();
@@ -125,8 +125,7 @@ for (const ch of 'یاسین') {
   await until((c) => window.dars.hub.state.b.word.endsWith(c), ch);
 }
 await same('3-name');
-await teacher.fill('.do [data-send="b.ask"] input', 'کره');
-await teacher.keyboard.press('Enter');
+await write(teacher, 'b.ask', 'کره');
 await until(() => window.dars.hub.state.b.q?.t === 'کره');
 await phone.waitForSelector('.abc button');
 await same('3-secret');
@@ -199,9 +198,8 @@ for (const wrong of ['#nameh', '#nameh=1.zz']) {
   await friend.waitForSelector('[name=text]');
 }
 await friend.close();
-await teacher.focus('body');
-await teacher.keyboard.press('Enter');
-await until(() => window.dars.hub.state.lesson === 'ai');
+await teacher.click('[data-leave]');
+await until(() => window.dars.hub.state.lesson === 'num');
 assert.equal((await now()).turn, true); // there he builds, too
 assert.deepEqual(errors.filter((x) => !x.includes('ERR_INTERNET_DISCONNECTED')), []); // it was offline on purpose
 console.log('RESULT=OK bits');

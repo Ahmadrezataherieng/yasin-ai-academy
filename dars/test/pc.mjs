@@ -181,8 +181,7 @@ await friend.evaluate(() => (window.dars.game.lives = 0));
 await friend.waitForFunction(() => window.dars.game.over);
 if (out) await friend.screenshot({ path: `${out}/gift.png` });
 await friend.close();
-await teacher.focus('body');
-await teacher.keyboard.press('Enter');
+await teacher.click('[data-leave]');
 await until(() => window.dars.hub.state.lesson === 'bits');
 assert.deepEqual(errors.filter((x) => !x.includes('ERR_INTERNET_DISCONNECTED')), []); // it was offline on purpose
 console.log('RESULT=OK pc');

@@ -283,6 +283,7 @@ export function teacher(root, hub) {
     for (const b of root.querySelectorAll('.do [data-act], .do [data-send]')) b.hidden = has.includes(key(b)) || b.dataset.act === green;
     for (const set of root.querySelectorAll('.do .set')) set.hidden = ![...set.querySelectorAll('button, form, label')].some((b) => !b.hidden);
   }
+  hub.on('enter', () => forward());
   hub.on('has', (list) => {
     has = list;
     unique();
@@ -298,7 +299,7 @@ export function teacher(root, hub) {
     $('.leave').classList.toggle('ready', over);
     const line = (x) => (x.startsWith('>') ? `<p class="way"><b>حواست باشه:</b> ${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2><p class="label">این رو بگو</p>${b.say.map(line).join('')}
-      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : 'فعلاً نوبتِ یاسینه. کارش که تموم شد، قدمِ بعدی همین‌جا میاد.'}</p>`}
+      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : 'یه کم صبر کن. قدمِ بعدی که آماده شد، همین‌جا میاد.'}</p>`}
       ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}`;
     if (html === shown) return;
     shown = html;

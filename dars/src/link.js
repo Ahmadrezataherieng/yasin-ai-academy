@@ -180,6 +180,7 @@ export class Hub extends Emitter {
     } else if (this.windows.has(e.source)) {
       if (m.k === 'act') this.dispatch(m.a);
       if (m.k === 'has') this.emit('has', m.list);
+      if (m.k === 'enter') this.emit('enter');
       if (m.k === 'want') this.media(m.id).then((blob) => blob && this.post(e.source, { k: 'media', id: m.id, blob }));
       if (m.k === 'offer') this.offer(m.blob, m.a);
       if (m.k === 'point') this.point({ ...m, app: undefined, who: 'teacher' }, e.source);
