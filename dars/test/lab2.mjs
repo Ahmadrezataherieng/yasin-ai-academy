@@ -1,5 +1,5 @@
 // Studios B with real hands: a phone and a laptop, every button pressed once.
-//   node test/lab2.mjs [folder for pictures]
+//   node test/lab2.mjs [folder for pictures]      ONLY=draw|bot|filter|game for one studio
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -15,10 +15,10 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const errors = [];
 const SIZES = { phone: { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }, laptop: { viewport: { width: 1366, height: 700 } } };
-// a PNG with one dark half, made by the browser itself
-for (const [name, size] of Object.entries(SIZES)) {
+async function hands(name, size, only) {
   const context = await browser.newContext({ ...size, permissions: ['camera'] });
   const page = await context.newPage();
+  page.setDefaultTimeout(9000);
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   const press = (q) => (size.hasTouch ? page.tap(q) : page.click(q));
   const text = (q) => page.textContent(q);
@@ -44,6 +44,7 @@ for (const [name, size] of Object.entries(SIZES)) {
   const noPhoto = { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('no picture') };
 
   // ---- the model maker ----
+  if (only === 'draw') {
   await open('draw');
   const stroke = async (points) => {
     const r = await page.locator('.pad2').boundingBox();
@@ -88,6 +89,7 @@ for (const [name, size] of Object.entries(SIZES)) {
   await page.waitForFunction(() => document.querySelector('[data-do=flip]'));
   await page.waitForTimeout(300);
   for (const i of [0, 1, 2]) {
+    await page.locator(`[data-add="${i}"]`).scrollIntoViewIfNeeded();
     const b = await page.locator(`[data-add="${i}"]`).boundingBox();
     await page.mouse.move(b.x + 20, b.y + 20);
     await page.mouse.down();
@@ -111,7 +113,9 @@ for (const [name, size] of Object.entries(SIZES)) {
   assert.ok(await page.evaluate(() => window.stopped), 'the camera is off');
   if (out) await page.screenshot({ path: `${out}/shelf-${name}.png` });
 
+  }
   // ---- the chatbot ----
+  if (only === 'bot') {
   await open('bot');
   const lastBot = () => page.locator('.chat .bot[data-kind]').last();
   const said = async (n) => { await page.waitForFunction((k) => document.querySelectorAll('.chat .why').length === k, n); return lastBot().textContent(); };
@@ -154,7 +158,9 @@ for (const [name, size] of Object.entries(SIZES)) {
   await press('[data-do=drop]');
   assert.equal(await page.locator('.know').count(), 3);
 
+  }
   // ---- the filter ----
+  if (only === 'filter') {
   await open('filter');
   const red = (i, x = 30, y = 60) => page.evaluate(([n, a, b]) => document.querySelectorAll('[data-pic]')[n].getContext('2d').getImageData(a, b, 1, 1).data[0], [i, x, y]);
   assert.equal(await red(0), await red(1), 'nothing is changed at first');
@@ -182,7 +188,9 @@ for (const [name, size] of Object.entries(SIZES)) {
   await page.waitForFunction(() => /فقط همین‌جاست/.test(document.querySelector('[data-note]').textContent));
   assert.equal(await red(0), 221);
 
+  }
   // ---- the game ----
+  if (only === 'game') {
   await open('game');
   const state = (s) => page.waitForFunction((x) => document.querySelector('.play').dataset.state === x, s);
   await fits('game-ready');
@@ -205,7 +213,7 @@ for (const [name, size] of Object.entries(SIZES)) {
   await page.fill('textarea', code.replace('score + 1', 'scor + 1').replace('let every = 40', 'let every = 1').replace('random(30, 370)', 'player.x'));
   await press('[data-side] [data-do=start]');
   await state('wrong');
-  assert.match(await text('.bad'), /خطِ ۲۱: «scor»/);
+  assert.match(await text('.bad'), /خطِ ۲۲: «scor»/);
   await fits('game-wrong');
   await page.fill('textarea', code.replace('let goal = 10', 'let goal = = 10'));
   await press('[data-side] [data-do=start]');
@@ -232,9 +240,12 @@ for (const [name, size] of Object.entries(SIZES)) {
   await fits('game-win');
   await press('header [data-home]');
   await page.waitForSelector('.shelf');
+  }
   await context.close();
 }
-assert.deepEqual(errors, []);
+const jobs = Object.entries(SIZES).flatMap(([name, size]) => ['draw', 'bot', 'filter', 'game'].filter((id) => !process.env.ONLY || process.env.ONLY === id).map((id) => hands(name, size, id).catch((e) => errors.push(`${name} ${id}: ${e.stack.split('\n').filter((l) => !/node_modules|node:/.test(l)).join('\n')}`))));
+await Promise.all(jobs);
 await browser.close();
 server.close();
-console.log('RESULT=OK');
+console.log(errors.join('\n') || 'RESULT=OK');
+process.exitCode = errors.length ? 1 : 0;

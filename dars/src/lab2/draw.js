@@ -100,9 +100,11 @@ export function drawStudio(box, { sound }) {
       if (!now) return say('هنوز عکسی نیست. دوربین رو روشن کن یا از گالری عکس بده.');
       kind.list.push(now);
     }
-    ui.sound.play('hop');
+    sound.play('hop');
     note = ready() ? '' : `خوبه! هر اسم دست‌کم ${fa(ENOUGH)} تا نمونه می‌خواد.`;
-    changed();
+    if (!burst) return changed();
+    say(note); // a held button stays the same button under the finger
+    ui.$(`[data-do=show][data-v="${i}"]`).textContent = `${fa(kind.list.length)} تا`;
   }
   function shot() {
     const from = photo ?? (stream && video.videoWidth ? video : null);
@@ -138,7 +140,7 @@ export function drawStudio(box, { sound }) {
       here.stale = false;
       const mark = here.model.exam;
       note = mark ? `امتحان با ${fa(mark.all)} تا نمونه که ندیده بود: ${fa(mark.right)} تا درست.${mark.right < mark.all * 0.75 ? ' نمونه‌ی بیشتر و جورواجورتر بهش بده.' : ''}` : 'یاد گرفت! از هر اسم ۴ تا نمونه داشته باشه، امتحانِ واقعی هم می‌گیرم.';
-      ui.sound.play('good');
+      sound.play('good');
       draw();
     };
     requestAnimationFrame(go);
@@ -218,10 +220,9 @@ export function drawStudio(box, { sound }) {
     if (plus && e.button === 0) {
       e.preventDefault();
       const i = +plus.dataset.add;
-      add(i);
       clearInterval(burst);
-      if (mode === 'cam') burst = setInterval(() => (set().kinds[i]?.list.length < FULL && !photo ? add(i) : (clearInterval(burst), (burst = 0))), 260); // held: one after the other
-      return;
+      burst = mode === 'cam' && stream ? setInterval(() => add(i), 260) : 0; // held: one after the other
+      return add(i);
     }
     if (!e.target.closest('.pad2') || mode !== 'pen') return;
     try { e.target.setPointerCapture(e.pointerId); } catch {}
@@ -236,14 +237,14 @@ export function drawStudio(box, { sound }) {
     guess();
   };
   const up = () => {
-    clearInterval(burst);
-    burst = 0;
+    if (burst) clearInterval(burst), (burst = 0), changed();
     if (last) (last = null), guess();
   };
   ui.el.addEventListener('pointerdown', down);
   ui.el.addEventListener('pointermove', move);
   addEventListener('pointerup', up);
   addEventListener('pointercancel', up);
+  ui.el.addEventListener('contextmenu', (e) => e.target.closest('[data-add], .pad2') && e.preventDefault());
   ui.el.addEventListener('keydown', (e) => {
     const plus = e.target.closest('[data-add]');
     if (plus && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(), add(+plus.dataset.add);

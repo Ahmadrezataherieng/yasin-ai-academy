@@ -38,3 +38,8 @@
 .l2 .knob output{min-width:54px;text-align:center;font-weight:800;font-size:20px;direction:ltr}.l2 .knob.hot code{background:#ffe08a;border-radius:6px}
 .l2 textarea.code{direction:ltr;text-align:left;font:500 15px/1.65 ui-monospace,Consolas,monospace;min-height:min(50vh,430px);white-space:pre;overflow:auto;resize:vertical;tab-size:2}
 .l2 :is(input,textarea,button,canvas):focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media(max-width:819px){
+.l2 .in{gap:9px;padding:9px 10px 14px}.l2 .two{gap:9px}.l2 .card{padding:9px 11px;gap:7px}.l2 .pad2{width:min(100%,34vh)}.l2-draw [data-says]{flex:1 0 9em}.l2 .play{width:min(100%,38vh)}
+.l2 .pics{gap:7px;max-width:42vh;margin:auto;width:100%}.l2 .sum2{font-size:14px;line-height:1.7;min-height:3.4em}.l2-filter .b{padding:4px 11px}.l2 .nine button{min-height:46px}
+:is(.l2-game.stay,.l2-filter) .two>.card:first-child{position:sticky;top:0;z-index:1;box-shadow:0 8px 16px #17233f26}
+}

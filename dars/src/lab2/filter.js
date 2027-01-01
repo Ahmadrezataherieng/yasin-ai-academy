@@ -55,14 +55,13 @@ export function filterStudio(box, { sound }) {
   }, sound);
   function load() { data = g.getImageData(0, 0, SIZE, SIZE).data; show(); }
 
-  ui.page.innerHTML = `<p class="say">کامپیوتر برای هر نقطه، خودش و ۸ تا همسایه‌ش رو در این ۹ تا عدد ضرب می‌کنه و جمع می‌زنه.</p>
-    <div class="two"><div class="card"><div class="pics"><figure><canvas width="${SIZE}" height="${SIZE}" data-pic="0" aria-label="عکسِ اول"></canvas>قبل</figure><figure><canvas width="${SIZE}" height="${SIZE}" data-pic="1" aria-label="عکس بعد از فیلتر"></canvas>بعد</figure></div>
-      <p class="small">انگشتت رو روی عکس بکش: ذره‌بین حسابِ همون نقطه رو نشون می‌ده.</p><p class="sum2" data-sum></p>
-      <div class="line2">${btn('scene', 'خونه', 'calm', 'house')}${btn('scene', 'گربه', 'calm', 'cat')}<label class="b calm" style="display:grid;place-items:center">عکسِ خودم<input type="file" accept="image/*" hidden></label></div><p class="small" data-note aria-live="polite"></p></div>
+  ui.page.innerHTML = `<div class="two"><div class="card"><div class="pics"><figure><canvas width="${SIZE}" height="${SIZE}" data-pic="0" aria-label="عکسِ اول"></canvas>قبل</figure><figure><canvas width="${SIZE}" height="${SIZE}" data-pic="1" aria-label="عکس بعد از فیلتر"></canvas>بعد</figure></div></div>
     <div class="card"><div class="nine">${k.map((_, i) => `<button type="button" data-do="cell" data-v="${i}"></button>`).join('')}</div>
       <div class="line2" style="justify-content:center">${btn('more', '+۱')}<b data-cell style="min-width:4.5em;text-align:center"></b>${btn('less', '−۱')}${btn('zero', 'همه صفر', 'calm')}</div>
       <div class="line2">${READY.map((r) => btn('ready', r.name, 'calm', r.id)).join('')}</div><p class="small" data-what></p>
-      <div data-jobs style="display:grid;gap:6px"></div></div></div>`;
+      <div data-jobs style="display:grid;gap:4px"></div>
+      <p class="small">برای هر نقطه، خودش و ۸ تا همسایه‌ش ضربدرِ ۹ تا عددِ تو می‌شن و جمع. روی عکس بزن؛ این حسابِ قرمزیِ همون نقطه‌ست:</p><p class="sum2" data-sum></p>
+      <div class="line2">${btn('scene', 'خونه', 'calm', 'house')}${btn('scene', 'گربه', 'calm', 'cat')}<label class="b calm" style="display:grid;place-items:center">عکسِ خودم<input type="file" accept="image/*" hidden></label></div><p class="small" data-note aria-live="polite"></p></div></div>`;
 
   function show() {
     result = filter(data, k);

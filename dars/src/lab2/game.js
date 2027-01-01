@@ -96,6 +96,7 @@ export function gameStudio(box, { sound }) {
           t.setSelectionRange(at, at + rows[line - 1].length);
           t.scrollTop = (line - 4) * 25;
         }
+        ui.$('[data-note]').scrollIntoView({ block: 'nearest' });
         paint();
       },
     });
@@ -138,10 +139,11 @@ export function gameStudio(box, { sound }) {
   function side() {
     ui.$('[data-which]').innerHTML = GAMES.map((x) => btn('which', x.name, x === which ? 'on' : 'calm', x.id)).join('');
     const list = knobs(code());
+    ui.el.classList.toggle('stay', tab === 'knobs'); // the game stays in sight while the knobs are scrolled
     ui.$('[data-side]').innerHTML = `${tabs([['knobs', 'پیچ‌ها'], ['code', 'کد']], tab)}${tab === 'knobs'
       ? `<p class="say">هر پیچ، یه خط از کدِ واقعیه.</p>${list.map((k) => `<div class="knob ${hot === k.name ? 'hot' : ''}"><div><b>${NAMES[k.name]?.[0] ?? esc(k.name)}</b><code>${esc(k.line)}</code></div>${btn('knob', '−', 'calm', `${k.name}:-1`)}<output>${typeof k.value === 'number' ? fa(k.value, 2) : esc(SKIES.find((s) => s[0] === k.value)?.[1] ?? k.value)}</output>${btn('knob', '+', 'calm', `${k.name}:1`)}</div>`).join('') || '<p>توی کد هیچ خطی مثل let speed = 4 نیست، پس پیچی هم نیست.</p>'}`
-      : `<p class="say">عوضش کن و «اجرا» رو بزن. خرابش کنی هم مهم نیست.</p><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="کدِ بازی">${esc(code())}</textarea>
-        <div class="line2">${btn('start', 'اجرا', 'main')}${btn('reset', 'کدِ اول رو برگردون', 'calm')}</div>`}<p class="${state === 'wrong' ? 'bad' : 'small'}" data-note aria-live="polite">${esc(note)}</p>`;
+      : `<p class="say">عوضش کن و «اجرا» رو بزن. خرابش کنی هم مهم نیست.</p><p class="${state === 'wrong' ? 'bad' : 'small'}" data-note aria-live="polite">${esc(note)}</p><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="کدِ بازی">${esc(code())}</textarea>
+        <div class="line2">${btn('start', 'اجرا', 'main')}${btn('reset', 'کدِ اول رو برگردون', 'calm')}</div>`}`;
     ui.el.querySelectorAll('[data-side] [data-do=knob]').forEach((b) => b.setAttribute('aria-label', `${NAMES[b.dataset.v.split(':')[0]]?.[0] ?? b.dataset.v.split(':')[0]} ${b.textContent === '+' ? 'بیشتر' : 'کمتر'}`));
   }
 

@@ -114,4 +114,14 @@ Yasin against his brother, `state.lesson === 'duel'`; its state is `state.d`, it
 - `paper.js` draws the board, the certificate and the sheet, and saves them as pictures (`data-paper`). `stage.js` is the ring with rope, players and pool.
 - Tests: `test/duel.test.mjs`, `test/duel.mjs` (three windows, a real finger, the link; about 1 min), pictures: `test/duel-pictures.mjs`.
 
+## Studios B (`src/lab2/`)
+
+Four pages inside the frame of `src/lab/frame.js` (`#lab=draw`, `bot`, `filter`, `game`), for Yasin alone, without the teacher. Each exports `open(box, { sound })` and returns a function that stops everything. Nothing is sent anywhere; drawings, bot, filter and code stay in the browser (`dars-lab2-*`), photos are never kept.
+
+- `draw.js` the model maker: 2 to 5 names, drawn or from the camera, percent live. `net.js` is a real network with back-propagation; the line is its real error, the exam asks only about examples that a second network never saw.
+- `bot.js`, `botmind.js` the chatbot: shields first, then the cards. An answer names the card and the words of the question that stand on it; no invented percent. Without the shield "I do not know" it glues two cards together and says so.
+- `filter.js`, `kernel.js` the 3 x 3 filter with a magnifier that writes the true sum of one dot, and three jobs.
+- `game.js`, `run.js` the game maker: three short games in real JavaScript. Every `let name = value` line is a knob. The code runs in a worker without net and is stopped when a loop never ends; errors come in Persian with their line.
+- Tests: `test/lab2.test.mjs`, `test/lab2.mjs` (phone and laptop, no relay needed, about 20 s, a folder as argument for pictures).
+
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `teacher.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).

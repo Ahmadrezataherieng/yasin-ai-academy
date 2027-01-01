@@ -49,12 +49,12 @@ export function botStudio(box, { sound }) {
     chat.push({ who: 'me', say: r.shown });
     chat = chat.slice(-60);
     typed = '';
-    draw();
+    if (tab === 'talk') ui.$('[name=say]').value = '', log();
     timer = setTimeout(() => {
       timer = 0;
       chat.push({ who: 'bot', ...r, q: text });
       sound.play(r.kind === 'card' ? 'hop' : r.kind === 'made' ? 'bad' : 'click');
-      if (tab === 'talk') takeText(), draw();
+      if (tab === 'talk') log();
     }, 350);
   }
   ui.el.addEventListener('submit', (e) => {
@@ -76,8 +76,14 @@ export function botStudio(box, { sound }) {
     if (e.target.name === 'name') (bot.name = e.target.value.trim().slice(0, 20) || START.name), save();
   });
 
+  // only the log is written again, so the keyboard of the phone stays open
+  function log() {
+    const l = ui.$('.chat');
+    l.innerHTML = `${chat.map((m, i) => (m.who === 'me' ? `<div class="me">${esc(m.say)}</div>` : `<div class="bot" data-kind="${m.kind ?? ''}">${esc(m.say)}${m.why ? `<span class="why">${esc(m.why)}</span>` : ''}${m.teach ? `<div class="line2" style="margin-top:7px">${btn('teach', 'یادش می‌دم', '', i)}</div>` : ''}</div>`)).join('')}${timer ? '<div class="bot">…</div>' : ''}`;
+    l.scrollTop = l.scrollHeight;
+  }
   const talk = () => `<div class="card"><div class="line2"><b class="grow">${esc(bot.name)}</b>${btn('clear', 'گپِ تازه', 'calm')}</div>
-    <div class="chat" role="log">${chat.map((m, i) => (m.who === 'me' ? `<div class="me">${esc(m.say)}</div>` : `<div class="bot" data-kind="${m.kind ?? ''}">${esc(m.say)}${m.why ? `<span class="why">${esc(m.why)}</span>` : ''}${m.teach ? `<div class="line2" style="margin-top:7px">${btn('teach', 'یادش می‌دم', '', i)}</div>` : ''}</div>`)).join('')}${timer ? '<div class="bot">…</div>' : ''}</div>
+    <div class="chat" role="log"></div>
     <form data-chat class="line2"><input class="grow" name="say" maxlength="140" autocomplete="off" placeholder="از رباتت بپرس…" aria-label="سؤال" value="${esc(typed)}"><button class="b main">بفرست</button></form>
     <div class="line2">${btn('ask', 'یه سؤالِ راحت', 'calm', 0)}${btn('ask', 'یه راز بهش بگو', 'calm', 1)}${btn('ask', 'یه چیزی که بلد نیست', 'calm', 2)}</div></div>`;
   const know = () => (edit ? `<form class="card"><label>اگه بپرسن…<input name="q" maxlength="100" autocomplete="off" value="${esc(edit.q)}" placeholder="مثلاً: گربه‌ی ما اسمش چیه؟"></label><label>جواب بده…<textarea name="a" rows="3" maxlength="240" placeholder="هر چی خودت می‌خوای">${esc(edit.a)}</textarea></label><p class="bad" aria-live="polite">${note}</p>
@@ -88,8 +94,7 @@ export function botStudio(box, { sound }) {
 
   function draw() {
     ui.page.innerHTML = tabs([['talk', 'گپ'], ['know', 'دانش'], ['rules', 'سپر'], ['who', 'کیه؟']], tab) + { talk, know, rules, who }[tab]();
-    const log = ui.$('.chat');
-    if (log) log.scrollTop = log.scrollHeight;
+    if (tab === 'talk') log();
   }
   draw();
   return () => {
