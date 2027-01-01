@@ -1,10 +1,10 @@
-// The brother's plan: which call comes when, and how he sees that Yasin has got it.
-// One row = one lesson. Which lessons make one call, and the story, is in ../way/story.js; lessons in no call are extras.
+// The brother's plan: what every lesson is for, and how he sees that Yasin has got it.
+// One row = one lesson. The order of the day and the story are in ../way/story.js; lessons that are not there are extras.
 // A row whose lesson does not exist (yet) is not shown.
 //   min   minutes of the lesson
 //   why   what this lesson is for
 //   test  [question to ask at the end, what a good answer sounds like]
-//   home  what he does until the next call
+//   home  what he does alone afterwards
 export const STAGES = [
   {
     t: 'مرحله‌ی ۱: کامپیوتر از صفر',
@@ -45,7 +45,7 @@ export const STAGES = [
     rows: [
       { id: 'bug', min: 20, why: 'باگ رو خودش پیدا می‌کنه، هم توی دستورِ خودش، هم توی کدِ ربات.', test: ['توی صد خط کد، باگ رو چجوری زود پیدا می‌کنی؟', 'هر بار نصفش می‌کنم و می‌بینم توی کدوم نصفه‌ست.'], home: 'برای درست کردنِ چای قدم‌به‌قدم دستور بنویس و بده یکی مو به مو اجرا کنه.' },
       { id: 'agent', min: 18, why: 'فرقِ رباتی که حرف می‌زنه با رباتی که کار می‌کنه.', test: ['ایجنت قبل از کدوم کارها باید بپرسه؟', 'کارهایی که برنمی‌گردن: پاک کردن، فرستادن، پول دادن.'], home: 'یه ایجنت برای خونه طراحی کن: هدفش چیه، چه ابزاری داره، کجا باید وایسه.' },
-      { id: 'zoo', min: 5, why: 'یه بازیِ کوتاه: برای هر کار کدوم هوش مصنوعی. می‌شه به تماسِ قبل یا بعد چسبوندش.', test: ['یه هوش مصنوعی همه‌ی کارها رو بلده؟', 'نه، هر کدوم برای یه کار ساخته شده.'], home: 'سه تا هوش مصنوعی توی خونه پیدا کن.' },
+      { id: 'zoo', min: 5, why: 'یه بازیِ کوتاه: برای هر کار کدوم هوش مصنوعی. می‌شه به درسِ قبل یا بعد چسبوندش.', test: ['یه هوش مصنوعی همه‌ی کارها رو بلده؟', 'نه، هر کدوم برای یه کار ساخته شده.'], home: 'سه تا هوش مصنوعی توی خونه پیدا کن.' },
       { id: 'safe', min: 17, why: 'دیپ‌فیک، تله‌ها و رازهای خودش. این یکی رو جا ننداز.', test: ['یه ویدیو از من اومد که رمزت رو می‌خوام. چی‌کار می‌کنی؟', 'رمز رو نمی‌دم. خودم به شماره‌ی همیشگیت زنگ می‌زنم.'], home: 'با خانواده یه رمزِ خانوادگی بذارید. توی چت ننویسیدش.' },
     ],
   },

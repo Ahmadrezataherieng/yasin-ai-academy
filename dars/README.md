@@ -191,7 +191,7 @@ Six lessons of five or six screens: `see` (what 1, an apple and a cat are for a 
 - `stage.js` is a flat picture, always 120 x 100, drawn with `pen.js`; `pen.hit()` notes while drawing what can be pressed. `math.js` holds the real sums (k-means, logistic regression, curve fitting, filters, face score).
 - Tests: `test/learn.test.mjs`; pictures and a check for too much text: `test/learn-pictures.mjs`.
 
-The story: `src/way/story.js` makes one series out of the lessons («رازِ نقاشِ بی‌چشم», Yasin plays the lead). One row is one call: its lessons, his role, the first and last sentence, the surprise, the clue. The map, the teacher window and the guide read it. Lessons in no row are extras (`extra: true` in `way/list.js`): the way, the total of stars and «next lesson» pass them. A new lesson goes into a row or into the land `more`; `test/story.test.mjs` checks that order and list agree.
+The story: `src/way/story.js` makes one series out of the lessons («رازِ نقاشِ بی‌چشم», Yasin plays the lead). One row is one episode of day 1 or 2: its lesson, pages to skip, his role, the first and last sentence, the surprise, the clue. The map, the teacher window and the guide read it. Lessons in no row are extras (`extra: true` in `way/list.js`): the way, the total of stars and «next lesson» pass them. A new lesson goes into a row or into the land `more`; `test/story.test.mjs` checks that order and list agree.
 
 A new lesson needs: its name in `LESSONS`, an entry in `screensOf`, `goTo` and `reduce` (`state.js`), its defaults in `restore` (`link.js`), a world and a panel in `show.js`, and beats, controls, notes and a name in `LESSON_NAMES` in `names.js`; one door in `main.js`; the relay takes at most 4000 bytes per message (tested in `test/ai.test.mjs`).
 

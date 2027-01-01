@@ -15,7 +15,7 @@ import { LANG_GUEST, LANG_LESSONS, LANG_SCREENS, enterLang, initialLang, isLang,
 import { WAY_SCREENS, WAY_GUEST, initialWay, initialGot, forgetLesson, landOf, reduceWay, watch } from './way/state.js';
 import { TIME_SCREENS, TIME_GUEST, initialTime, enter, reduceTime } from './time/state.js';
 
-export const LESSONS = ['way', 'time', 'box', 'bits', 'num', 'see', 'ai', 'ways', 'fair', 'talk', 'paint', 'agent', 'safe', 'over', 'net', 'eye', 'words', 'heat', 'bug', 'zoo', 'duel']; // in the order of the way, see way/story.js; over … zoo are extras
+export const LESSONS = ['way', 'time', 'box', 'bits', 'num', 'ai', 'talk', 'paint', 'safe', 'see', 'ways', 'fair', 'over', 'net', 'eye', 'words', 'heat', 'bug', 'agent', 'zoo', 'duel']; // in the order of the way, see way/story.js; see … zoo are extras
 const HANDS_ON = ['way', 'time', 'box', 'bits', 'num', 'ai', 'talk', 'paint', ...LEARN_LESSONS, ...LANG_LESSONS]; // lessons in which he makes something with his own hands
 export const initial = () => ({
   lesson: 'box', // 'box' = build a computer and a game for it, 'time' = the time machine, 'bits' = zero and one, 'num' = the numbers of the computer, 'ai' = his own AI, 'talk' = the robot that talks, 'paint' = the strange newspaper, 'duel' = the duel with school questions

@@ -1,6 +1,6 @@
 // «راهنمای احمدرضا»: where to start, how far to go, how to make the film with
 // Veo, and the links and texts for him alone. Ticks stay in this browser.
-import { LESSONS, initial } from '../state.js';
+import { LESSONS, initial, screensOf } from '../state.js';
 import { filled } from '../time/state.js';
 import { moveOrder } from '../time/words.js';
 import { guideHtml, orders } from '../panel/guide.js';
@@ -10,6 +10,18 @@ import { LESSON_NAMES } from '../names.js';
 import { STAGES, GOALS } from './plan.js';
 import { CALLS, CASE } from '../way/story.js';
 import { LANDS } from '../way/list.js';
+import { NUM_NOTES } from '../num/script.js';
+import { TIME_NOTES } from '../time/script.js';
+import { BITS_NOTES } from '../bits/script.js';
+import { AI_NOTES } from '../ai/script.js';
+import { TALK_NOTES } from '../talk/script.js';
+import { PAINT_NOTES } from '../paint/script.js';
+import { DUEL_NOTES } from '../duel/script.js';
+import { langNotes } from '../lang/index.js';
+
+const NOTES = { time: TIME_NOTES, bits: BITS_NOTES, num: NUM_NOTES, ai: AI_NOTES, talk: TALK_NOTES, paint: PAINT_NOTES, duel: DUEL_NOTES };
+/** What a page is called in the teacher window. */
+const pageName = (id, screen) => (NOTES[id] ?? langNotes(id))[screensOf({ lesson: id }).indexOf(screen)].name;
 import { extraStyle } from './css.js';
 
 const KEY = 'dars-rahnama';
@@ -54,8 +66,13 @@ export function mountGuide(el, stateNow) {
   const row = (x, now) => {
     const done = isDone(x);
     return `<details ${done ? 'data-done' : ''} ${x === now ? 'open' : ''}><summary><i>${done ? '✓' : fa(rows.indexOf(x) + 1)}</i>${title(x)}<em>${fa(x.min)} دقیقه</em></summary><div class="in">
-      <p><b>بعد از سلام:</b> ${x.open}</p><p><b>نقشِ یاسین، ${x.role}:</b> ${x.act}</p><p><b>غافلگیری، لو نده:</b> ${x.wow}</p>${x.rows.map(test).join('')}<p><b>جمله‌ی آخر:</b> ${x.end}</p><p><b>تا تماسِ بعد:</b> ${x.rows.at(-1).home}${x.lab ? ` یا استودیوی «${studio(x.lab).t}» رو باز کن.` : ''}</p>
-      <button data-done="${x.id}">${done ? 'هنوز تموم نشده' : 'این تماس تموم شد'}</button></div></details>`;
+      <p><b>بعد از سلام:</b> ${x.open}</p><p><b>نقشِ یاسین، ${x.role}:</b> ${x.act}</p><p><b>غافلگیری، لو نده:</b> ${x.wow}</p>${x.skip.length ? `<p><b>وقت کم بود، رد کن:</b> ${x.skip.map((name) => pageName(x.ids[0], name)).join('، ')}</p>` : ''}${x.rows.map(test).join('')}<p><b>جمله‌ی آخر:</b> ${x.end}</p><p><b>بعداً، تنهایی:</b> ${x.rows.at(-1).home}${x.lab ? ` یا استودیوی «${studio(x.lab).t}» رو باز کن.` : ''}</p>
+      <button data-done="${x.id}">${done ? 'هنوز تموم نشده' : 'این قسمت تموم شد'}</button></div></details>`;
+  };
+  const day = (now) => (n) => {
+    const list = rows.filter((x) => x.day === n);
+    const min = list.reduce((sum, x) => sum + x.min, 0);
+    return `<h3>${n === 1 ? 'روزِ اول' : 'روزِ دوم، یا همون روز اگه سرحال بود'}</h3><p>حدود ${fa(min)} دقیقه درس، و بینِ قسمت‌ها ده دقیقه استراحت: روی هم حدود ${fa(min + 10 * (list.length - 1))} دقیقه.</p>${list.map((x) => row(x, now)).join('')}`;
   };
   const more = (x) => `<details><summary><i>+</i>${LESSON_NAMES[x.id]}<em>${fa(x.min)} دقیقه</em></summary><div class="in"><p>${x.why}</p>${test(x)}<p><b>بعدش:</b> ${x.home}</p></div></details>`;
   function draw() {
@@ -64,21 +81,21 @@ export function mountGuide(el, stateNow) {
     film = stateNow().t;
     moves = film.shots.map((_, i) => moveOrder(film, i));
     el.innerHTML = `<h1>راهنمای تو</h1>
-      <p>از کجا شروع کنی، هر تماس چی‌کار کنی، و کِی تمومه. فقط برای خودته، یاسین این صفحه رو نمی‌بینه.</p>
-      <div class="now"><b>${now ? `قسمتِ ${fa(rows.indexOf(now) + 1)}: ${title(now)}` : 'همه‌ی تماس‌ها تموم شد!'}</b>${now ? `تماسِ بعدی، از ${fa(rows.length)} تا. توی صفحه‌ی معلم، بالا، از لیست انتخابش کن.` : 'حالا لیستِ «آخرش یاسین چی بلده» رو با هم تیک بزنید.'}</div>
+      <p>از کجا شروع کنی، توی هر قسمت چی‌کار کنی، و کِی تمومه. فقط برای خودته، یاسین این صفحه رو نمی‌بینه.</p>
+      <div class="now"><b>${now ? `قسمتِ ${fa(rows.indexOf(now) + 1)}: ${title(now)}` : 'همه‌ی قسمت‌ها تموم شد!'}</b>${now ? `الان نوبتِ اینه، از ${fa(rows.length)} قسمت. توی صفحه‌ی معلم، بالا، از لیست انتخابش کن.` : 'حالا لیستِ «آخرش یاسین چی بلده» رو با هم تیک بزنید.'}</div>
 
-      <h2>هر تماس، همین پنج قدم</h2>
-      <ol><li>ده دقیقه قبلش صفحه‌ی معلم رو باز کن و درس رو یه بار تنها بزن جلو.</li>
+      <h2>هر قسمت، همین پنج قدم</h2>
+      <ol><li>صفحه‌ی معلم رو باز کن و از لیستِ بالا، درسِ این قسمت رو انتخاب کن.</li>
       <li>لینکِ یاسین رو کپی کن و بفرست. وقتی نوشت «یاسین وصله»، شروع کن.</li>
       <li>نوشته‌ی درشتِ سمتِ یادداشت رو بگو، بعد دکمه‌ی سبز. همین! دکمه‌ی سبز همیشه قدمِ بعدیه.</li>
       <li>قبل از اینکه جواب بدی، تا پنج بشمر. بذار اول خودش حدس بزنه، غلطش هم خوبه.</li>
-      <li>آخرش سؤالِ همون تماس رو بپرس. با حرفِ خودش گفت؟ تیکش رو بزن. نگفت؟ دفعه‌ی بعد با همون شروع کن.</li></ol>
-      <p>هفته‌ای یکی دو تماس بسه. خسته شد، همون‌جا تمومش کن. وسطِ درس وایسادن اشکال نداره.</p>
+      <li>آخرش سؤالِ همون قسمت رو بپرس، جمله‌ی آخر رو بگو و ده دقیقه استراحت کنید.</li></ol>
+      <p>خسته شد؟ همون‌جا استراحت. وسطِ درس وایسادن اشکال نداره، چیزی پاک نمی‌شه.</p>
 
       <h2>سریالِ «${CASE}»</h2>
-      <p>کلِ دوره یه سریاله و یاسین بازیگرِ نقشِ اوله. هر تماس یه قسمت: یه نقشِ تازه، یه غافلگیری، یه سرنخ، و یه پایانِ باز.</p>
-      ${rows.map((x) => row(x, now)).join('')}
-      <h3>اضافه‌ها، فقط اگه دلش بیشتر خواست</h3><p>توی سریال لازم نیستن. روی نقشه توی «گنج‌های کنارِ راه» هستن.</p>
+      <p>کلِ دوره یه سریاله و یاسین بازیگرِ نقشِ اوله. هر قسمت یه نقشِ تازه داره، یه غافلگیری و یه سرنخ.</p>
+      ${[1, 2].map(day(now)).join('')}
+      <h3>اضافه‌ها، فقط اگه دلش بیشتر خواست</h3><p>توی سریال لازم نیستن. روی نقشه توی دو تا «گنج» هستن، و متنِ تو هم براشون آماده‌ست.</p>
       ${extras().map(more).join('')}
 
       <h2>آخرش یاسین چی بلده؟</h2>
@@ -86,7 +103,7 @@ export function mountGuide(el, stateNow) {
       ${GOALS.map(([name, list], g) => `<h3>${name}</h3>${list.map(([id, text], i) => (LESSONS.includes(id) ? `<label class="tick"><input type="checkbox" data-know="${g}.${i}" ${keep.know.includes(`${g}.${i}`) ? 'checked' : ''}><span>${text}</span></label>` : '')).join('')}`).join('')}
 
       <h2>فیلم با Veo</h2>
-      <p>عکسِ هر صحنه‌ی فیلمِ ماشین زمان رو می‌تونی به یه کلیپِ هشت‌ثانیه‌ای تبدیل کنی. بعد از تماس انجامش بده، نه وسطش: هر کلیپ چند دقیقه طول می‌کشه.</p>
+      <p>عکسِ هر صحنه‌ی فیلمِ ماشین زمان رو می‌تونی به یه کلیپِ هشت‌ثانیه‌ای تبدیل کنی. بعد از کلاس انجامش بده، نه وسطش: هر کلیپ چند دقیقه طول می‌کشه.</p>
       <ol><li><a href="https://flow.google.com" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">flow.google.com</bdi></a> رو توی کروم باز کن و با حسابِ خودت برو تو. برای ۱۸ سال به بالاست، پس همیشه خودت بزن، نه یاسین.</li>
       <li><bdi dir="ltr">New project</bdi> رو بزن.</li>
       <li>توی جعبه‌ی نوشتن، روی اسمِ مدل بزن، بعد <bdi dir="ltr">Video</bdi>، بعد <bdi dir="ltr">Frames</bdi>.</li>

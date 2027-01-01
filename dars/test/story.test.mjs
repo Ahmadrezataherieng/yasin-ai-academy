@@ -16,13 +16,14 @@ test('one story: calls, map and lesson list have the same order, and nothing is 
   for (const x of calls()) {
     for (const key of ['role', 'act', 'open', 'wow', 'end']) assert.ok(x[key]?.length > 2, `${x.id} ${key}`);
     assert.ok(x.min <= 45 && x.rows.every((y) => y?.test && y.home), x.id);
+    for (const name of x.skip) assert.ok(screensOf(reduce(initial(), { type: 'lesson', id: x.id })).includes(name), name);
     assert.ok(!x.lab || LANDS.find((l) => l.id === 'lab').stops.some((y) => y.id === x.lab), x.lab);
   }
 });
 
 test('next lesson: past the extras, from an extra back to the way, past what is closed', () => {
-  assert.equal(lessonAfter(LESSONS, 'fair', initialGot()), 'talk');
-  assert.equal(lessonAfter(LESSONS, 'fair', { ...initialGot(), lock: ['talk'] }), 'paint');
+  assert.equal(lessonAfter(LESSONS, 'ai', initialGot()), 'talk');
+  assert.equal(lessonAfter(LESSONS, 'ai', { ...initialGot(), lock: ['talk'] }), 'paint');
   assert.equal(lessonAfter(LESSONS, 'net', done('time', 'box')), 'bits');
   assert.equal(lessonAfter(LESSONS, 'duel', initialGot()), 'way');
   assert.equal(lessonAfter(LESSONS, 'zoo', done(...way)), 'way');
@@ -32,7 +33,7 @@ test('next lesson: past the extras, from an extra back to the way, past what is 
 test('clues and roles come one by one; extras only add stars', () => {
   assert.equal(episode(initialGot()).role, 'کارگردان');
   assert.equal(foundClues(done('time')).length, 1);
-  assert.equal(foundClues(done('time', 'ways')).length, 1, 'a call of two lessons needs both');
+  assert.equal(foundClues(done('time', 'ways')).length, 1, 'an extra brings no clue');
   assert.equal(episode(done(...way)), null);
   const [a, b] = [done('time'), done('time', 'net', 'lab-maze')].map((g) => total(landsOf(LESSONS), g));
   assert.deepEqual([b.stars, b.of, b.bonus, b.points], [a.stars, a.of, 6, a.points + 60]);

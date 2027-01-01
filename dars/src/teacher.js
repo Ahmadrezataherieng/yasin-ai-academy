@@ -324,9 +324,9 @@ export function teacher(root, hub) {
     const first = state.s === 0;
     const last = state.s === notes.length - 1;
     const story = storyAt(state.lesson, screensOf(state), state.s);
-    $('.tale').innerHTML = `${story.open ? `<p class="story"><b>قسمتِ ${fa(story.n)}، بعد از سلام بگو</b>${story.call.open}<em><strong>نقشِ امروزِ یاسین، ${story.call.role}:</strong> ${story.call.act}</em><em><strong>غافلگیری، لو نده:</strong> ${story.call.wow}</em></p>` : ''}`;
+    $('.tale').innerHTML = `${story.open ? `<p class="story"><b>قسمتِ ${fa(story.n)}، بعد از سلام بگو</b>${story.call.open}<em><strong>نقشِ امروزِ یاسین، ${story.call.role}:</strong> ${story.call.act}</em><em><strong>غافلگیری، لو نده:</strong> ${story.call.wow}</em></p>` : ''}${story.skip ? '<p class="story"><b>وقت کمه؟</b>این صفحه رو می‌تونی رد کنی. «صفحه‌ی بعدی» رو بزن، چیزی کم نمی‌شه.</p>' : ''}`;
     $('.extra').innerHTML = `
-      ${story.end ? `<p class="story"><b>جمله‌ی آخرِ تماس</b>${story.call.end}<em>${state.lesson === 'duel' ? 'آزمون و گواهی توی صفحه‌ی «نقشه» هستن.' : 'همین‌جا، توی اوج، خداحافظی کن. بقیه‌ش می‌مونه برای قسمتِ بعد.'}</em></p>` : ''}
+      ${story.end ? `<p class="story"><b>جمله‌ی آخرِ این قسمت</b>${story.call.end}<em>${state.lesson === 'duel' ? 'آزمون و گواهی توی صفحه‌ی «نقشه» هستن.' : story.next.day > story.call.day ? 'برای امروز عالی بود! اگه هنوز سرحاله، ده دقیقه استراحت و ادامه بدید. اگه نه، بقیه‌ش فردا.' : 'حالا ده دقیقه استراحت. بعدش پایینِ صفحه «درسِ بعدی» رو بزن.'}</em></p>` : ''}
       <h2>باید بدونی</h2>
       <p class="goal">${n.goal} <em>حدود ${fa(n.min)} دقیقه</em></p>
       ${first && (time || ['way', 'box'].includes(state.lesson)) && (time || state.lesson === 'way' || sessionStorage.getItem('dars-travelled') !== '1') ? `<details class="before" ${greeted ? '' : 'open'}><summary>قبل از زنگ</summary><ol>${[...BEFORE_CALL, ...(time ? TIME_BEFORE : [])].map((x) => `<li>${x}</li>`).join('')}</ol></details>` : ''}
@@ -358,7 +358,7 @@ export function teacher(root, hub) {
     stuck();
     const line = (x) => (x.startsWith('>') ? `<p class="way"><b>حواست باشه:</b> ${x.slice(1).trim()}</p>` : `<p class="read">${x}</p>`);
     const html = `<h2>${b.title}</h2><p class="label">این رو بگو</p>${b.say.map(line).join('')}
-      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${storyAt(state.lesson, screensOf(state), state.s).end && state.s === screensOf(state).length - 1 ? 'این قسمت تموم شد. جمله‌ی آخرِ تماس پایینه: بگو و خداحافظی کن.' : over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : state.s === screensOf(state).length - 1 ? 'این صفحه‌ی آخرِ این درسه. کارش که تموم شد، پایینِ صفحه «درسِ بعدی» رو بزن.' : 'صبر کن تا یاسین کارِ این صفحه رو بکنه. اگه خواستی ازش بگذری، «صفحه‌ی بعدی» رو بزن.'}</p>`}
+      ${next?.quiet ? act(next.action, next.label, 'quiet') : next ? `<button class="go" data-next><span><small>قدمِ بعدی</small>${next.label}</span><kbd>Enter</kbd></button>` : `<p class="wait">${storyAt(state.lesson, screensOf(state), state.s).end && state.s === screensOf(state).length - 1 ? 'این قسمت تموم شد. جمله‌ی آخر همین پایینه: بگو، و برید استراحت.' : over ? 'این درس تموم شد. هر وقت خواستید، پایینِ صفحه «درسِ بعدی» رو بزن.' : state.lesson === LESSONS.at(-1) && state.s === screensOf(state).length - 1 ? 'این آخرین صفحه‌ست.' : state.s === screensOf(state).length - 1 ? 'این صفحه‌ی آخرِ این درسه. کارش که تموم شد، پایینِ صفحه «درسِ بعدی» رو بزن.' : 'صبر کن تا یاسین کارِ این صفحه رو بکنه. اگه خواستی ازش بگذری، «صفحه‌ی بعدی» رو بزن.'}</p>`}
       ${(b.hear ?? []).map(([q, a]) => `<p class="hear"><b>اگه گفت «${q}»:</b> ${a}</p>`).join('')}`;
     if (html === shown) return;
     shown = html;
